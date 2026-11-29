@@ -1117,6 +1117,10 @@ async function main() {
         ),
       ),
     );
+    // Fixture writes must be visible without waiting for the process cache TTL.
+    // Cache reuse/expiry has its own unit tests; this checks the real aggregation.
+    const rankingCache = load("src/lib/catalogRanking.ts");
+    rankingCache.recentCatalogRanking = rankingCache.createCatalogRankingCache();
     const ranking = await (
       await productRoute.GET(new Request("https://elarca.test/api/products"))
     ).json();

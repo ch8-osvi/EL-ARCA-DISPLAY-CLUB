@@ -19,9 +19,10 @@ async function main() {
   const columns = [0, 220, 650, 1050, 1400];
   const rows = [
     ["MARCA", "MODELO", "CALIDAD", "PRECIO"],
-    ["SAMSUNG", "A12", "ORIGINAL S/M", "12.50 USD"],
+    ["SAMSUNG", "A55", "ORIGINAL S/M", "12.50 USD"],
     ["MOTOROLA", "G20", "INCELL C/M", "8 USD"],
   ];
+  // Avoid 1/l ambiguity in this layout fixture across platform font substitutes.
   const cells = rows
     .flatMap((row, y) =>
       row.map(
@@ -48,7 +49,7 @@ async function main() {
     const result = await readCapture(prepared, "available");
     assert.equal(result.length, 2, JSON.stringify(result));
     for (const [model, cents, quality, brand] of [
-      ["A12", 1250, "ORIGINAL S/M", "SAMSUNG"],
+      ["A55", 1250, "ORIGINAL S/M", "SAMSUNG"],
       ["G20", 800, "INCELL C/M", "MOTOROLA"],
     ]) {
       const row = result.find((item) => normalizeLabel(item.models) === model);
@@ -81,7 +82,7 @@ async function main() {
         synthetic: true,
         checks,
         limitation:
-          "Synthetic legible tables; representative competitor images and manual review still required",
+          "Synthetic legible tables; font-dependent 1/l confusion and representative competitor images still require manual review",
       },
       null,
       2,

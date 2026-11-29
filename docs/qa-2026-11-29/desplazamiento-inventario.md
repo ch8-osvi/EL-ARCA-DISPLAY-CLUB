@@ -46,4 +46,12 @@ npm run test:e2e -- scripts/e2e/dialog-scroll.spec.ts scripts/e2e/accessibility.
 
 Este informe cubre la selección anterior; las suites completas del 23/11 mantienen su evidencia histórica y no se presentan como ejecutadas de nuevo. La reducción de viewport no sustituye una comprobación con teclado virtual, Safari o iPhone físicos.
 
-No se desplegó. Para que el arreglo aparezca en el dominio público hay que publicar la versión consolidada en la etapa prevista, con su verificación y reversión.
+## Publicación posterior
+
+Después de la validación local, el usuario autorizó publicar y sincronizar cada cambio. La versión consolidada se subió a `main` de GitHub y su integración conectada con Vercel publicó el arreglo en [el inventario real](https://elarca-displayclub.vercel.app/admin/pos/inventario).
+
+La publicación pasó 57 comprobaciones HTTP y un recorrido de navegador a 831 × 571 y 390 × 420 px: desplazamiento con rueda, navegación con teclado, valores intactos, cierre y restauración del foco. Las escrituras del negocio estuvieron bloqueadas durante el recorrido; solo se abrió y cerró una sesión de verificación. Las capturas reales permanecen privadas en `scratch/implementation-2026-11-29-scroll`.
+
+La primera publicación corresponde al commit `f775792`; las siguientes corrigen únicamente el aislamiento de caché y la imagen sintética de OCR de las pruebas automáticas. Las fuentes de la aplicación conservan el arreglo comprobado. [Historial de versiones](https://github.com/ch8-osvi/EL-ARCA-DISPLAY-CLUB/commits/main/) y [comprobaciones automáticas](https://github.com/ch8-osvi/EL-ARCA-DISPLAY-CLUB/actions/workflows/quality.yml).
+
+El despliegue anterior al lanzamiento, `dpl_9GJPBC7Ygk6jsWN12LWZ38Kmggr5`, se identificó antes de publicar para conservar una referencia de reversión. La preferencia de publicación automática queda documentada en [AGENTS.md](../../AGENTS.md).

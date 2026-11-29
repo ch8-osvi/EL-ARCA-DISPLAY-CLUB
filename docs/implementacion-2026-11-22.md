@@ -2,7 +2,7 @@
 
 Se implementaron las correcciones locales de fiabilidad, seguridad, recuperación y usabilidad del plan. El estado local previo se preservó antes de editar. No se desplegó, no se hicieron ventas reales ni se enviaron mensajes a clientes.
 
-Continuación del 29/11: [desplazamiento interno y foco del formulario de edición de inventario](qa-2026-11-29/desplazamiento-inventario.md), atendiendo la captura del formulario publicado. La corrección permanece local hasta la etapa de publicación.
+Continuación del 29/11: [desplazamiento interno y foco del formulario de edición de inventario](qa-2026-11-29/desplazamiento-inventario.md), atendiendo la captura del formulario publicado. Después de la autorización del usuario, la versión consolidada se sincronizó con GitHub y se publicó en Vercel. El formulario real pasó el recorrido de rueda y teclado en el tamaño de la captura y con altura reducida, sin guardar cambios del negocio.
 
 La consolidación textual con producción se completó el 23/11: se recuperaron íntegros 203 archivos, se verificaron sus hashes y el despliegue que sigue asociado al dominio. Se conservaron las mejoras locales y se integraron el acceso profundo, las etiquetas manuales, su selección rápida con teclado y los saltos de línea. El detalle por archivo está en [consolidación de fuentes](qa-2026-11-23/consolidacion.md). La publicación permanece como etapa posterior.
 

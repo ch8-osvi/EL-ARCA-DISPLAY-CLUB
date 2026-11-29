@@ -18,6 +18,17 @@ La configuración privada vive en whatsapp-bridge/.env. BRIDGE_SECRET debe coinc
 
 ## Persistencia y recuperación
 
+### Inicio automático en Windows
+
+Desde la raíz: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-bot-autostart.ps1`.
+Instala la tarea **El Arca WhatsApp**, con permisos normales del usuario y ventana oculta.
+Al iniciar sesión ejecuta `scripts/bot-supervisor.ps1`; si el puente termina, espera 15 segundos y vuelve a iniciarlo.
+El supervisor evita duplicarse y espera si ya hay un puente escuchando en el puerto 7860.
+Registra arranques y cierres en `whatsapp-bridge/supervisor.local.log` y rota el archivo al superar 10 MB entre arranques.
+Para mantenimiento, detén primero la tarea en el Programador de tareas; de lo contrario reiniciará el puente.
+No elimina credenciales ni vuelve a vincular una sesión cerrada desde el teléfono.
+La PC debe seguir encendida, con Internet y sin suspensión. Arranca al entrar a Windows.
+
 - auth_session conserva credenciales y claves mediante escritura atómica y bloqueo por archivo.
 - spool conserva entradas pendientes y el progreso de envíos por fragmentos. No borres estas carpetas durante una reconexión.
 - message-cache conserva durante siete días el contenido original de los envíos para que `getMessage` de Baileys pueda reenviarlo si otro dispositivo no lo descifra. Se escribe antes de enviar y se limpia al iniciar y cada hora. No se sube a Git. Esto corrige la ausencia del mecanismo de recuperación; no permite prometer que WhatsApp nunca mostrará un aviso temporal de cifrado.
@@ -43,3 +54,9 @@ Pide una operación normalmente. Revisa producto, variante, cantidad, precio, mo
 Las consultas no necesitan confirmación. Un cliente puede escribir HUMANO para pausar las respuestas automáticas; el equipo reactiva el bot desde el panel.
 
 Consulta también ../README.md y ../docs/whatsapp-remediation.md.
+
+## Protocolo 3: fotos y campañas
+
+Declara capacidades de texto, imagen y campañas con una sola sesión. Las imágenes se descargan mediante firma y token privado; el mensaje preparado y sus claves se guardan en la caché cifrada antes del relay y se reutilizan con el mismo ID nativo. El servidor autoriza otra vez antes de publicar para comprobar atención humana, exclusiones y vigencia. Una entrega incierta de campaña pausa para revisión.
+
+La campaña espera mientras hay atención pendiente y respeta diez segundos entre destinatarios, sin ráfagas tras reconectar. Los controles de recuperación y las pruebas están en [Fotos y campañas](../docs/README-whatsapp-fotos-campanas-2026-11-01.md). No borrar sesión, spool ni caché para forzar reenvíos.

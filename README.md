@@ -2,6 +2,30 @@
 
 Catálogo, inventario, ventas y asistente de WhatsApp. La aplicación funciona en Vercel; el puente WhatsApp se ejecuta en la PC del negocio y consulta una cola segura en la nube. No requiere publicar puertos de la PC.
 
+**Auditoría (02/11/2026):** [Seguridad, resiliencia del acceso, recuperación de errores y comprobaciones automáticas](docs/README-auditoria-2026-11-02.md).
+
+**Bandeja y bot (01/11/2026):** [Conversaciones, perfiles privados, cola concurrente, auditoría de respuestas y verificación](docs/README-whatsapp-atencion-2026-11-01.md).
+
+**Apertura y campañas (01/11/2026):** [Comprobación de C21Y, agotados, negrita, límites de publicación y propuestas de campañas/fotos](docs/README-whatsapp-release-campanas-2026-11-01.md).
+
+**Capacidad de WhatsApp (31/10/2026):** [Prueba aislada con 20 usuarios, límites actuales y plan de apertura gradual a clientes](docs/README-capacidad-whatsapp-2026-10-31.md).
+
+**Auditoría y plan iOS (31/10/2026):** [Hallazgos corregidos, 60 consultas de clientes, prioridades futuras y opciones para iPhone/iPad](docs/README-auditoria-plan-ios-2026-10-31.md).
+
+**Fotos de producto (30/10/2026):** [Miniaturas opcionales junto al icono, edición de fotos, S3 y pruebas](docs/README-imagenes-producto-2026-10-30.md).
+
+**Atención a clientes (30/10/2026):** [Auditoría de consultas reales, contexto, búsquedas XR y reglas de respuesta del bot](docs/README-bot-clientes-2026-10-30.md).
+
+**Transiciones del POS e inventario (30/10/2026):** [Selectores deslizantes, importes sin saltos y cambio suave de vistas](docs/README-transiciones-pos-inventario-2026-10-30.md).
+
+**Portada y etiquetas de estado (30/10/2026):** [Texto adaptado al catálogo y una sola etiqueta de estado por producto](docs/README-catalogo-estados-2026-10-30.md).
+
+**Panel y POS compacto (30/10/2026):** [Cabeceras simplificadas, vistas de inventario y controles de cobro agrupados](docs/README-panel-pos-compacto-2026-10-30.md).
+
+**Calidades por categoría (30/10/2026):** [Baterías, Repuestos y Accesorios, etiquetas violetas y alta con la categoría del filtro activo](docs/README-calidades-categoria-2026-10-30.md).
+
+**Historial y cierre de caja (30/10/2026):** [Historial completo paginado, diseño adaptable y cierre de caja por WhatsApp a petición](docs/README-historial-cierre-caja-2026-10-30.md).
+
 **POS y comprobante digital (30/10/2026):** [Nuevo formulario responsive, cliente/WhatsApp, impresión compacta, totales y envío por el bot](docs/README-pos-comprobante-whatsapp-2026-10-30.md).
 
 **Inventario fluido (30/10/2026):** [Guardado sin recarga de tarjetas, atajos de teclado y búsqueda parcial de variantes](docs/README-inventario-fluido-2026-10-30.md).
@@ -77,7 +101,7 @@ Una cotización o lista pegada sin esa intención no se ejecuta directamente. De
 
 | Variable                 | Uso                                                                        |
 | ------------------------ | -------------------------------------------------------------------------- |
-| `MONGODB_URI`            | Base del negocio; mantenida sin rotación                                   |
+| `MONGODB_URI`            | Conexión privada; rotación coordinada pendiente por credencial histórica    |
 | `ADMIN_PASSWORD`         | Contraseña administrativa de al menos 8 caracteres                         |
 | `ADMIN_SESSION_SECRET`   | Firma de sesiones; al menos 32 caracteres aleatorios                       |
 | `ADMIN_PHONE_NUMBER`     | Teléfono completo del propietario; comparación exacta                      |
@@ -123,3 +147,17 @@ El detalle de las correcciones y la matriz de auditoría están en [docs/whatsap
 - `src/lib/models/BotState.ts`: estados persistentes del bot; no se confía en memoria de una instancia de Vercel.
 - `whatsapp-bridge`: sesión local, firma HTTPS, spool y reconexión.
 - `scripts/tests`: pruebas unitarias y de regresión; `scripts/verify-bot-integration.cjs`: integración real aislada.
+
+## Fotos y campañas de WhatsApp
+
+Editor en `/admin/whatsapp/campanas`, fotos solicitadas del producto exacto y despacho con prioridad de atención. Uso, pruebas y recuperación en [README de fotos y campañas](docs/README-whatsapp-fotos-campanas-2026-11-01.md).
+
+Fotos de perfil privadas en lista, cabecera y ficha de conversaciones: [cambios y verificación](docs/README-whatsapp-avatares-2026-11-01.md).
+
+## Fiabilidad y auditoría integral
+
+Altas, entradas, ventas y devoluciones conservan un comprobante para recuperar operaciones tras una recarga. Si aparece «Resultado pendiente de confirmar», comprueba el resultado antes de registrar otra operación. Conserva el almacenamiento del navegador hasta resolverla; un reintento utiliza el mismo identificador.
+
+Cambios, pruebas reproducibles, matriz completa de rutas y pendientes de consolidación/publicación: [implementación del 22/11/2026](docs/implementacion-2026-11-22.md).
+
+La [continuación del 23/11](docs/qa-2026-11-23/continuacion.md) completa la comparación de 203 archivos publicados, mejora los errores de duplicados/ocultos y verifica el OCR local real. Resultado consolidado: 217 pruebas unitarias y 94 de navegador aprobadas.

@@ -1,0 +1,106 @@
+{
+  "date": "2026-11-29",
+  "scope": "Desplazamiento interno y foco del formulario de edición de inventario",
+  "environment": "Compilación local de producción; Chrome; base temporal aislada con datos ficticios",
+  "deployed": false,
+  "typecheck": "passed",
+  "build": "passed",
+  "unit": {
+    "file": "scripts/tests/inventory-interactions.test.cjs",
+    "passed": 1,
+    "failed": 0
+  },
+  "browser": {
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0,
+    "startTime": "2026-11-29T20:25:52.06Z",
+    "durationMs": 69157.592,
+    "cases": [
+      {
+        "title": "accesibilidad del diálogo de alta",
+        "status": "passed",
+        "durationMs": 3973
+      },
+      {
+        "title": "accesibilidad del diálogo de entrada",
+        "status": "passed",
+        "durationMs": 3166
+      },
+      {
+        "title": "accesibilidad del diálogo de edición",
+        "status": "passed",
+        "durationMs": 4489
+      },
+      {
+        "title": "accesibilidad del diálogo de eliminación",
+        "status": "passed",
+        "durationMs": 3638
+      },
+      {
+        "title": "edición: rueda y teclado dentro del recuadro 320x568",
+        "status": "passed",
+        "durationMs": 3748
+      },
+      {
+        "title": "edición: rueda y teclado dentro del recuadro 390x844",
+        "status": "passed",
+        "durationMs": 5246
+      },
+      {
+        "title": "edición: rueda y teclado dentro del recuadro 768x844",
+        "status": "passed",
+        "durationMs": 3658
+      },
+      {
+        "title": "edición: rueda y teclado dentro del recuadro 831x571",
+        "status": "passed",
+        "durationMs": 5376
+      },
+      {
+        "title": "edición: rueda y teclado dentro del recuadro 1440x900",
+        "status": "passed",
+        "durationMs": 3525
+      },
+      {
+        "title": "edición: se adapta al reducir la altura con el formulario abierto",
+        "status": "passed",
+        "durationMs": 3164
+      },
+      {
+        "title": "inventario 320px: foco contenido, etiquetas accesibles y conservación de datos al cancelar",
+        "status": "passed",
+        "durationMs": 2156
+      },
+      {
+        "title": "inventario 390px: foco contenido, etiquetas accesibles y conservación de datos al cancelar",
+        "status": "passed",
+        "durationMs": 2272
+      },
+      {
+        "title": "inventario 768px: foco contenido, etiquetas accesibles y conservación de datos al cancelar",
+        "status": "passed",
+        "durationMs": 1996
+      },
+      {
+        "title": "inventario 1440px: foco contenido, etiquetas accesibles y conservación de datos al cancelar",
+        "status": "passed",
+        "durationMs": 2387
+      }
+    ]
+  },
+  "sources": [
+    {
+      "file": "src/components/AdminDialog.tsx",
+      "sha256": "c77508ee75538f8f2c754d5d567de7e6272379bfba3c0bac2be5094af09cd444"
+    },
+    {
+      "file": "src/app/admin/pos/inventario/page.tsx",
+      "sha256": "45e60d574154fb7973d7a3a056fb4881d85e23c1d4da78b889664344b02d6d10"
+    },
+    {
+      "file": "scripts/e2e/dialog-scroll.spec.ts",
+      "sha256": "7341f6139fe662becb7e54fec01fc588f50908961d08719d35c9ba6ae27e3222"
+    }
+  ]
+}

@@ -1,5 +1,10 @@
 node_modules
+/scratch/
+/scratch/implementation-*/
+/test-results/
+/playwright-report/
 .next
+.next-*/
 .env.local
 .env
 .DS_Store

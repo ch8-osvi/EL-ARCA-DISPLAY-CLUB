@@ -4,6 +4,7 @@ import {
 } from "../refundDestinations";
 import { STORED_CATEGORY_IDS, type ProductCategory } from "../categories";
 import mongoose, { Schema, Document, Model } from "mongoose";
+import { nextCashEvents, type CashEvent } from "../saleCash";
 
 export interface ISaleRefund {
   requestId?: string;
@@ -46,6 +47,7 @@ export interface ISale extends Document {
   totalUSD: number;
   totalCUP: number;
   paid: boolean;
+  cashEvents?: CashEvent[];
   notes: string;
   status: "COMPLETED" | "PARTIALLY_REFUNDED" | "REFUNDED" | "CANCELLED";
   totalRefundedUSD: number;
@@ -110,6 +112,30 @@ const SaleSchema = new Schema<ISale>(
     totalUSD: { type: Number, required: true, min: 0 },
     totalCUP: { type: Number, required: true, min: 0 },
     paid: { type: Boolean, default: false },
+    cashEvents: {
+      type: [
+        new Schema(
+          {
+            at: { type: Date, required: true },
+            usd: { type: Number, required: true },
+            cup: { type: Number, required: true },
+            kind: {
+              type: String,
+              enum: [
+                "payment",
+                "payment-reversal",
+                "refund",
+                "cancellation",
+                "legacy",
+              ],
+              required: true,
+            },
+          },
+          { _id: false },
+        ),
+      ],
+      default: undefined,
+    },
     notes: { type: String, default: "" },
     status: {
       type: String,
@@ -124,7 +150,40 @@ const SaleSchema = new Schema<ISale>(
 );
 
 SaleSchema.index({ createdAt: -1 });
+SaleSchema.index({ "cashEvents.at": 1 });
 SaleSchema.index({ requestId: 1 }, { unique: true, sparse: true });
+
+SaleSchema.pre("save", async function () {
+  if (
+    !this.isNew &&
+    ![
+      "paid",
+      "status",
+      "totalUSD",
+      "totalCUP",
+      "totalRefundedUSD",
+      "totalRefundedCUP",
+    ].some((field) => this.isModified(field))
+  )
+    return;
+  let previous = null;
+  if (!this.isNew) {
+    const query = (this.constructor as Model<ISale>)
+      .findById(this._id)
+      .select(
+        "paid status totalUSD totalCUP totalRefundedUSD totalRefundedCUP createdAt cashEvents",
+      )
+      .lean();
+    const session = this.$session();
+    if (session) query.session(session);
+    previous = await query;
+  }
+  this.cashEvents = nextCashEvents(
+    previous,
+    this,
+    this.isNew ? this.createdAt || new Date() : new Date(),
+  );
+});
 
 export const Sale: Model<ISale> =
   mongoose.models.Sale || mongoose.model<ISale>("Sale", SaleSchema);

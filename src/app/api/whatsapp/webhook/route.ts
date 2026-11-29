@@ -3,10 +3,12 @@ import { receiveMessage } from "@/lib/whatsapp/inbox";
 import { allowRequest } from "@/lib/security/limits";
 import { timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
-import { BotOutbound } from "@/lib/models/BotState";
+import { applyMetaReceipt } from "@/lib/whatsapp/providerReceipt";
 import { processNextMessage } from "@/lib/whatsapp/inbox";
 import { dispatchProviderMessages } from "@/lib/whatsapp/providers";
 import connect from "@/lib/mongoose";
+import { isHumanRequest } from "@/lib/whatsapp/attention";
+import { isCampaignOptOut } from "@/lib/whatsapp/campaignImport";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 export async function GET(req: Request) {
@@ -32,10 +34,14 @@ export async function POST(req: Request) {
     if (body.source === "baileys_bridge") {
       if (provider !== "bridge" || !verifyBridge(req, raw))
         return Response.json({ error: "No autorizado" }, { status: 401 });
+      const control =
+        isHumanRequest(String(body.userText || "")) ||
+        isCampaignOptOut(String(body.userText || ""));
       if (
         !(await allowRequest(
-          "inbound:" + String(body.senderPhone).slice(0, 30),
-          60,
+          (control ? "human-inbound:" : "inbound:") +
+            String(body.senderPhone).slice(0, 30),
+          control ? 10 : 60,
           60,
         ))
       )
@@ -47,6 +53,7 @@ export async function POST(req: Request) {
         "bridge",
         body.audio,
         body.chatJid,
+        { name: body.senderName, receivedAt: body.receivedAt },
       );
       return Response.json({ status: "queued", id }, { status: 202 });
     }
@@ -68,11 +75,7 @@ export async function POST(req: Request) {
       for (const entry of body.entry || [])
         for (const change of entry.changes || [])
           for (const status of change.value?.statuses || []) {
-            if (["delivered", "read", "failed"].includes(status.status))
-              await BotOutbound.updateOne(
-                { provider: "meta", providerId: status.id },
-                { $set: { status: status.status } },
-              );
+            await applyMetaReceipt(status.id, status.status);
           }
       after(async () => {
         await processNextMessage();

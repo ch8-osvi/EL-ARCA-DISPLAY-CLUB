@@ -1,0 +1,567 @@
+{
+  "generatedAt": "2026-11-23T07:40:01.545Z",
+  "pages": [
+    {
+      "route": "/admin/acceso",
+      "file": "src/app/admin/acceso/page.tsx"
+    },
+    {
+      "route": "/admin/duplicados",
+      "file": "src/app/admin/duplicados/page.tsx"
+    },
+    {
+      "route": "/admin/etiquetas",
+      "file": "src/app/admin/etiquetas/page.tsx"
+    },
+    {
+      "route": "/admin/ia",
+      "file": "src/app/admin/ia/page.tsx"
+    },
+    {
+      "route": "/admin/ocultos",
+      "file": "src/app/admin/ocultos/page.tsx"
+    },
+    {
+      "route": "/admin",
+      "file": "src/app/admin/page.tsx"
+    },
+    {
+      "route": "/admin/pos/historial",
+      "file": "src/app/admin/pos/historial/page.tsx"
+    },
+    {
+      "route": "/admin/pos/inventario",
+      "file": "src/app/admin/pos/inventario/page.tsx"
+    },
+    {
+      "route": "/admin/pos",
+      "file": "src/app/admin/pos/page.tsx"
+    },
+    {
+      "route": "/admin/seguimiento",
+      "file": "src/app/admin/seguimiento/page.tsx"
+    },
+    {
+      "route": "/admin/whatsapp/campanas",
+      "file": "src/app/admin/whatsapp/campanas/page.tsx"
+    },
+    {
+      "route": "/admin/whatsapp/chat",
+      "file": "src/app/admin/whatsapp/chat/page.tsx"
+    },
+    {
+      "route": "/admin/whatsapp",
+      "file": "src/app/admin/whatsapp/page.tsx"
+    },
+    {
+      "route": "/",
+      "file": "src/app/page.tsx"
+    }
+  ],
+  "api": [
+    {
+      "route": "/api/admin/seguimiento",
+      "file": "src/app/api/admin/seguimiento/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": [
+        "addText",
+        "confirm",
+        "createCompetitor",
+        "createDraft",
+        "discard",
+        "metadata",
+        "processPart",
+        "removePart",
+        "rereadPart",
+        "reviewPart",
+        "saveRow"
+      ]
+    },
+    {
+      "route": "/api/ai/chat",
+      "file": "src/app/api/ai/chat/route.ts",
+      "methods": [
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/analytics",
+      "file": "src/app/api/analytics/route.ts",
+      "methods": [
+        {
+          "method": "POST",
+          "observedGuardStatus": 400
+        },
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/auth/session",
+      "file": "src/app/api/auth/session/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 200
+        },
+        {
+          "method": "POST",
+          "observedGuardStatus": 400
+        },
+        {
+          "method": "DELETE",
+          "observedGuardStatus": 200
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/duplicados/ignored",
+      "file": "src/app/api/duplicados/ignored/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "DELETE",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/eltoque",
+      "file": "src/app/api/eltoque/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 503
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/exchange-rate",
+      "file": "src/app/api/exchange-rate/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 200
+        },
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/operations",
+      "file": "src/app/api/operations/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/product-images/upload",
+      "file": "src/app/api/product-images/upload/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/product-images/[id]/[size]",
+      "file": "src/app/api/product-images/[id]/[size]/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 404
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/products/bulk-add",
+      "file": "src/app/api/products/bulk-add/route.ts",
+      "methods": [
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/products/hidden",
+      "file": "src/app/api/products/hidden/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/products/merge",
+      "file": "src/app/api/products/merge/route.ts",
+      "methods": [
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/products/repair",
+      "file": "src/app/api/products/repair/route.ts",
+      "methods": [
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/products",
+      "file": "src/app/api/products/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 200
+        },
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "DELETE",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": [
+        "add",
+        "delete",
+        "delete-permanent",
+        "restore",
+        "sync",
+        "unhide",
+        "update"
+      ]
+    },
+    {
+      "route": "/api/sales/close",
+      "file": "src/app/api/sales/close/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/sales/receipt",
+      "file": "src/app/api/sales/receipt/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/sales",
+      "file": "src/app/api/sales/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": [
+        "create",
+        "refund",
+        "toggle-paid"
+      ]
+    },
+    {
+      "route": "/api/stock",
+      "file": "src/app/api/stock/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": [
+        "add"
+      ]
+    },
+    {
+      "route": "/api/whatsapp/admin/campaigns/image",
+      "file": "src/app/api/whatsapp/admin/campaigns/image/route.ts",
+      "methods": [
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/whatsapp/admin/campaigns",
+      "file": "src/app/api/whatsapp/admin/campaigns/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": [
+        "cancel",
+        "clone",
+        "create",
+        "pause",
+        "preview",
+        "restore_consent",
+        "resume",
+        "save",
+        "skip_failed",
+        "start",
+        "test"
+      ]
+    },
+    {
+      "route": "/api/whatsapp/admin/config",
+      "file": "src/app/api/whatsapp/admin/config/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": [
+        "add_admin",
+        "add_blacklist",
+        "pause",
+        "remove_admin",
+        "remove_blacklist",
+        "resume"
+      ]
+    },
+    {
+      "route": "/api/whatsapp/admin/conversations",
+      "file": "src/app/api/whatsapp/admin/conversations/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "PATCH",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": [
+        "pause",
+        "photo",
+        "photos",
+        "profile",
+        "resume"
+      ]
+    },
+    {
+      "route": "/api/whatsapp/admin/health",
+      "file": "src/app/api/whatsapp/admin/health/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/whatsapp/admin/knowledge",
+      "file": "src/app/api/whatsapp/admin/knowledge/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "PUT",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/whatsapp/admin/photo",
+      "file": "src/app/api/whatsapp/admin/photo/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/whatsapp/admin/send",
+      "file": "src/app/api/whatsapp/admin/send/route.ts",
+      "methods": [
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/whatsapp/admin/stats",
+      "file": "src/app/api/whatsapp/admin/stats/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "DELETE",
+          "observedGuardStatus": 401
+        },
+        {
+          "method": "PATCH",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/whatsapp/bridge/media",
+      "file": "src/app/api/whatsapp/bridge/media/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/whatsapp/bridge",
+      "file": "src/app/api/whatsapp/bridge/route.ts",
+      "methods": [
+        {
+          "method": "POST",
+          "observedGuardStatus": 401
+        }
+      ],
+      "actions": [
+        "ack",
+        "authorize_send",
+        "delivery_failure",
+        "heartbeat",
+        "media_fallback",
+        "process",
+        "profile_pull",
+        "profile_result",
+        "pull",
+        "receipt",
+        "work"
+      ]
+    },
+    {
+      "route": "/api/whatsapp/contact",
+      "file": "src/app/api/whatsapp/contact/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 200
+        }
+      ],
+      "actions": []
+    },
+    {
+      "route": "/api/whatsapp/webhook",
+      "file": "src/app/api/whatsapp/webhook/route.ts",
+      "methods": [
+        {
+          "method": "GET",
+          "observedGuardStatus": 200
+        },
+        {
+          "method": "POST",
+          "observedGuardStatus": 403
+        }
+      ],
+      "actions": []
+    }
+  ],
+  "totals": {
+    "pages": 14,
+    "routes": 32,
+    "methods": 52,
+    "observedMethods": 52
+  },
+  "evidence": "test-results/api-guards.json",
+  "evidenceModifiedAt": "2026-11-23T07:36:02.988Z",
+  "limitation": "HTTP status proves the tested access/error contract, not the success of every business action. Functional evidence and pending cases are in acciones.md."
+}

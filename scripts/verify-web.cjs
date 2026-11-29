@@ -36,6 +36,10 @@ const pages = [
   "/admin/etiquetas",
   "/admin/ia",
   "/admin/whatsapp",
+  "/admin/whatsapp/chat",
+  "/admin/whatsapp/campanas",
+  "/admin/acceso",
+  "/admin/seguimiento",
 ];
 const protectedApis = [
   "/api/products?all=true",
@@ -44,8 +48,15 @@ const protectedApis = [
   "/api/stock",
   "/api/analytics",
   "/api/duplicados/ignored",
+  "/api/whatsapp/admin/campaigns",
   "/api/whatsapp/admin/config",
   "/api/whatsapp/admin/stats",
+  "/api/whatsapp/admin/conversations",
+  "/api/whatsapp/admin/knowledge",
+  "/api/whatsapp/admin/health",
+  "/api/product-images/upload",
+  "/api/admin/seguimiento",
+  "/api/operations?kind=sale&requestId=qa-unrecorded-operation",
 ];
 (async () => {
   for (const path of protectedApis) {
@@ -107,7 +118,14 @@ const protectedApis = [
       assert.match(response.headers.get("content-type") || "", /text\/html/);
       checks++;
     }
-    for (const path of protectedApis) await json(path);
+    for (const path of protectedApis) {
+      const result = await json(path);
+      if (path === "/api/product-images/upload") {
+        assert.equal(typeof result.configured, "boolean");
+        if (base.hostname === "elarca-displayclub.vercel.app")
+          assert.equal(result.configured, true, "S3 de producción configurado");
+      }
+    }
     const session = await json("/api/auth/session");
     assert.equal(session.authenticated, true);
     const csrf = await request("/api/products", {

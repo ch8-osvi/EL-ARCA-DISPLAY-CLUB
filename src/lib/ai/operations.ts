@@ -12,9 +12,15 @@ import {
   acquireMutationLock,
 } from "@/lib/security/mutation-lock";
 import { getActiveExchangeRate } from "@/lib/exchangeRate";
+import { proposalText, proposalParts } from "./proposalFormat";
+import { filterCustomerModelVariants } from "../whatsapp/customerCatalog";
 
 // Resolve names once, during preview. The confirmation operates on stable IDs.
-export async function proposeActions(actor: string, input: Action[]) {
+export async function proposeActions(
+  actor: string,
+  input: Action[],
+  sourceText?: string,
+) {
   const actions = validateActions(structuredClone(input));
   for (const action of actions) {
     const p = action.payload;
@@ -58,44 +64,44 @@ export async function proposeActions(actor: string, input: Action[]) {
   const snapshot = await Product.find({ id: { $in: ids } })
     .select("id marca modelo calidad categoria precio stock isHidden")
     .lean();
-  const rate = await getActiveExchangeRate();
-  let totals = "";
-  for (const action of actions) {
-    const p = action.payload;
-    if (action.type === "CREAR_ORDEN" || action.type === "VENTA_RAPIDA") {
-      if (!rate)
-        throw new Error(
-          "Configura la tasa del negocio antes de proponer una venta.",
-        );
-      const items =
-        action.type === "CREAR_ORDEN"
-          ? p.items
-          : [{ productQuery: p.modeloProducto, qty: p.cantidad }];
-      const total = items.reduce(
-        (n: number, i: any) =>
-          n +
-          (i.precioOverride ??
-            snapshot.find((s) => s.id === i.productQuery)?.precio ??
-            0) *
-            i.qty,
-        0,
-      );
-      totals += `\nTotal propuesto: $${total.toFixed(2)} USD / ${(total * rate.rate).toFixed(2)} CUP. Tasa: ${rate.rate}.\n`;
-    }
-  }
-  const code = randomBytes(4).toString("hex").toUpperCase();
-  const preview =
-    actions
-      .map((a) => a.type + "\n" + JSON.stringify(a.payload, null, 2))
-      .join("\n\n") +
-    "\n\nProductos identificados:\n" +
-    snapshot
-      .map(
-        (p) =>
-          `${p.id}: ${p.marca} ${p.modelo} (${p.calidad}) — $${p.precio} USD; stock ${p.stock}`,
+  if (sourceText)
+    for (const action of actions) {
+      if (
+        !["AJUSTAR_STOCK", "OCULTAR_PRODUCTO", "ACTUALIZAR_PRECIO"].includes(
+          action.type,
+        )
       )
-      .join("\n") +
-    totals;
+        continue;
+      const product = snapshot.find(
+        (p) => p.id === action.payload.queryProducto,
+      );
+      const explicitId = product && sourceText.includes(product.id);
+      const request = explicitId
+        ? sourceText.replace(product.id, "")
+        : sourceText;
+      const constraints =
+        explicitId ||
+        !/[a-z]+\s*\d|\d\s*[a-z]|\biphone\b|\bnote\b/i.test(request)
+          ? request.replace(/\d+/g, "")
+          : request;
+      if (
+        product &&
+        !filterCustomerModelVariants([product], constraints).length
+      )
+        throw new Error(
+          "El producto propuesto no coincide con la versión, calidad o marco solicitado. Confirma su referencia exacta.",
+        );
+    }
+  const rate = await getActiveExchangeRate();
+  if (
+    !rate &&
+    actions.some((a) => a.type === "CREAR_ORDEN" || a.type === "VENTA_RAPIDA")
+  )
+    throw new Error(
+      "Configura la tasa del negocio antes de proponer una venta.",
+    );
+  const code = randomBytes(4).toString("hex").toUpperCase();
+  const preview = proposalParts(proposalText(actions, snapshot, rate?.rate));
   if (preview.length > 16000)
     throw new Error(
       "La propuesta es demasiado extensa para revisarla por WhatsApp. Divide el lote en grupos más pequeños.",

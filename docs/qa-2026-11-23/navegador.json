@@ -1,0 +1,574 @@
+{
+  "generatedAt": "2026-11-23T07:40:01.553Z",
+  "startTime": "2026-11-23T07:32:34.228Z",
+  "total": 94,
+  "passed": 94,
+  "failed": 0,
+  "skipped": 0,
+  "tests": [
+    {
+      "title": "accesibilidad automática /",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 4141
+    },
+    {
+      "title": "accesibilidad automática /admin",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 4386
+    },
+    {
+      "title": "accesibilidad automática /admin/acceso",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 2265
+    },
+    {
+      "title": "accesibilidad automática /admin/pos",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 3924
+    },
+    {
+      "title": "accesibilidad automática /admin/pos/inventario",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 3701
+    },
+    {
+      "title": "accesibilidad automática /admin/pos/historial",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 2996
+    },
+    {
+      "title": "accesibilidad automática /admin/duplicados",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 3204
+    },
+    {
+      "title": "accesibilidad automática /admin/ocultos",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 2828
+    },
+    {
+      "title": "accesibilidad automática /admin/etiquetas",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 3243
+    },
+    {
+      "title": "accesibilidad automática /admin/ia",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 2788
+    },
+    {
+      "title": "accesibilidad automática /admin/whatsapp",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 5721
+    },
+    {
+      "title": "accesibilidad automática /admin/whatsapp/chat",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 2388
+    },
+    {
+      "title": "accesibilidad automática /admin/whatsapp/campanas",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 2056
+    },
+    {
+      "title": "accesibilidad automática /admin/seguimiento",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 2374
+    },
+    {
+      "title": "accesibilidad del diálogo de alta",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 3942
+    },
+    {
+      "title": "accesibilidad del diálogo de entrada",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 3741
+    },
+    {
+      "title": "accesibilidad del diálogo de edición",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 3228
+    },
+    {
+      "title": "accesibilidad del diálogo de eliminación",
+      "file": "accessibility.spec.ts",
+      "status": "passed",
+      "durationMs": 3811
+    },
+    {
+      "title": "inventario 320px: foco contenido, etiquetas accesibles y conservación de datos al cancelar",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 2456
+    },
+    {
+      "title": "inventario 390px: foco contenido, etiquetas accesibles y conservación de datos al cancelar",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1911
+    },
+    {
+      "title": "inventario 768px: foco contenido, etiquetas accesibles y conservación de datos al cancelar",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 2121
+    },
+    {
+      "title": "inventario 1440px: foco contenido, etiquetas accesibles y conservación de datos al cancelar",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 2142
+    },
+    {
+      "title": "inventario: mermas bloqueadas no bloquean el stock; un fallo se muestra sin inventar cero",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 2234
+    },
+    {
+      "title": "inventario: una lectura de mermas todavía pendiente permite usar stock válido",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1652
+    },
+    {
+      "title": "alta: respuesta perdida, recarga y recuperación producen una sola entrada",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 5096
+    },
+    {
+      "title": "venta: respuesta perdida se recupera después de recargar sin otro descuento",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 5059
+    },
+    {
+      "title": "etiqueta manual: sobrevive a una recarga y no crea productos",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 2944
+    },
+    {
+      "title": "entrada de stock: recuperar tras una recarga añade las unidades una vez",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 4861
+    },
+    {
+      "title": "devolución: recuperar tras una recarga devuelve stock y dinero una vez",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 9172
+    },
+    {
+      "title": "acceso directo: iniciar sesión recupera el destino, cerrar sesión revoca el acceso",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 3108
+    },
+    {
+      "title": "contrato HTTP: todos los métodos declarados protegen el acceso y sus cabeceras",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1831
+    },
+    {
+      "title": "pantalla /",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 985
+    },
+    {
+      "title": "pantalla /admin",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1657
+    },
+    {
+      "title": "pantalla /admin/acceso",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1001
+    },
+    {
+      "title": "pantalla /admin/pos",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1451
+    },
+    {
+      "title": "pantalla /admin/pos/inventario",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1512
+    },
+    {
+      "title": "pantalla /admin/pos/historial",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1388
+    },
+    {
+      "title": "pantalla /admin/duplicados",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1447
+    },
+    {
+      "title": "pantalla /admin/ocultos",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1589
+    },
+    {
+      "title": "pantalla /admin/etiquetas",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1815
+    },
+    {
+      "title": "pantalla /admin/ia",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1362
+    },
+    {
+      "title": "pantalla /admin/whatsapp",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 2085
+    },
+    {
+      "title": "pantalla /admin/whatsapp/chat",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1248
+    },
+    {
+      "title": "pantalla /admin/whatsapp/campanas",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1139
+    },
+    {
+      "title": "pantalla /admin/seguimiento",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1078
+    },
+    {
+      "title": "pantalla /",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1371
+    },
+    {
+      "title": "pantalla /admin",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1627
+    },
+    {
+      "title": "pantalla /admin/acceso",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1075
+    },
+    {
+      "title": "pantalla /admin/pos",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1587
+    },
+    {
+      "title": "pantalla /admin/pos/inventario",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1740
+    },
+    {
+      "title": "pantalla /admin/pos/historial",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1500
+    },
+    {
+      "title": "pantalla /admin/duplicados",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1118
+    },
+    {
+      "title": "pantalla /admin/ocultos",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1676
+    },
+    {
+      "title": "pantalla /admin/etiquetas",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1249
+    },
+    {
+      "title": "pantalla /admin/ia",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1337
+    },
+    {
+      "title": "pantalla /admin/whatsapp",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 2165
+    },
+    {
+      "title": "pantalla /admin/whatsapp/chat",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1797
+    },
+    {
+      "title": "pantalla /admin/whatsapp/campanas",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1131
+    },
+    {
+      "title": "pantalla /admin/seguimiento",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1086
+    },
+    {
+      "title": "pantalla /",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1419
+    },
+    {
+      "title": "pantalla /admin",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1758
+    },
+    {
+      "title": "pantalla /admin/acceso",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1362
+    },
+    {
+      "title": "pantalla /admin/pos",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 2030
+    },
+    {
+      "title": "pantalla /admin/pos/inventario",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1489
+    },
+    {
+      "title": "pantalla /admin/pos/historial",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1538
+    },
+    {
+      "title": "pantalla /admin/duplicados",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1512
+    },
+    {
+      "title": "pantalla /admin/ocultos",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1615
+    },
+    {
+      "title": "pantalla /admin/etiquetas",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1478
+    },
+    {
+      "title": "pantalla /admin/ia",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1449
+    },
+    {
+      "title": "pantalla /admin/whatsapp",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 2566
+    },
+    {
+      "title": "pantalla /admin/whatsapp/chat",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1078
+    },
+    {
+      "title": "pantalla /admin/whatsapp/campanas",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1148
+    },
+    {
+      "title": "pantalla /admin/seguimiento",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1316
+    },
+    {
+      "title": "pantalla /",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1588
+    },
+    {
+      "title": "pantalla /admin",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 2129
+    },
+    {
+      "title": "pantalla /admin/acceso",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1136
+    },
+    {
+      "title": "pantalla /admin/pos",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 2268
+    },
+    {
+      "title": "pantalla /admin/pos/inventario",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1968
+    },
+    {
+      "title": "pantalla /admin/pos/historial",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1779
+    },
+    {
+      "title": "pantalla /admin/duplicados",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1809
+    },
+    {
+      "title": "pantalla /admin/ocultos",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1492
+    },
+    {
+      "title": "pantalla /admin/etiquetas",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1490
+    },
+    {
+      "title": "pantalla /admin/ia",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1294
+    },
+    {
+      "title": "pantalla /admin/whatsapp",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 2770
+    },
+    {
+      "title": "pantalla /admin/whatsapp/chat",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1082
+    },
+    {
+      "title": "pantalla /admin/whatsapp/campanas",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1507
+    },
+    {
+      "title": "pantalla /admin/seguimiento",
+      "file": "project.spec.ts",
+      "status": "passed",
+      "durationMs": 1345
+    },
+    {
+      "title": "duplicados: el error no desaparece y se puede descartar sin alterar stock",
+      "file": "workflows.spec.ts",
+      "status": "passed",
+      "durationMs": 3954
+    },
+    {
+      "title": "duplicados: respuesta perdida al ignorar se comprueba antes de continuar",
+      "file": "workflows.spec.ts",
+      "status": "passed",
+      "durationMs": 3646
+    },
+    {
+      "title": "ocultos: un fallo conserva el aviso y exige verificar la lista",
+      "file": "workflows.spec.ts",
+      "status": "passed",
+      "durationMs": 2088
+    },
+    {
+      "title": "ocultos: respuesta perdida recupera la visibilidad sin sumar existencias",
+      "file": "workflows.spec.ts",
+      "status": "passed",
+      "durationMs": 4419
+    },
+    {
+      "title": "fusión: validación conserva el formulario y su error hasta corregirlo",
+      "file": "workflows.spec.ts",
+      "status": "passed",
+      "durationMs": 2522
+    },
+    {
+      "title": "fusión: una respuesta perdida no permite repetir la operación sin actualizar",
+      "file": "workflows.spec.ts",
+      "status": "passed",
+      "durationMs": 5056
+    },
+    {
+      "title": "etiquetas consolidadas: texto rápido con teclado y líneas manuales persistentes sin alterar stock",
+      "file": "workflows.spec.ts",
+      "status": "passed",
+      "durationMs": 5419
+    }
+  ]
+}

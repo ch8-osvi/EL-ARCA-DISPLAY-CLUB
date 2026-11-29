@@ -97,6 +97,39 @@ test("badges: bajo stock de una o dos unidades; agotado nunca recibe promoción"
     false,
   );
 });
+test("badges: un solo estado, con prioridad más vendido, nuevo ingreso y bajo stock", () => {
+  for (const stock of [0, 1, 2, 3]) {
+    for (const top of [false, true]) {
+      for (const recent of [false, true]) {
+        const badges = getProductBadges(
+          {
+            stock,
+            isTopSeller: top,
+            createdAt: new Date(now - (recent ? 1 : 20) * 86400000),
+          },
+          now,
+        );
+        const selected = Object.keys(badges).filter((key) => badges[key]);
+        const expected =
+          stock <= 0
+            ? []
+            : top
+              ? ["isTopSeller"]
+              : recent
+                ? ["isNewArrival"]
+                : stock <= 2
+                  ? ["isLowStock"]
+                  : [];
+        assert.deepEqual(
+          selected,
+          expected,
+          JSON.stringify({ stock, top, recent }),
+        );
+      }
+    }
+  }
+});
+
 const { createContactStore } = load("src/lib/contactStore.ts");
 test("contacto: un fallo inicial no bloquea WhatsApp; deduplica, caduca y avisa del cambio", async () => {
   let calls = 0,

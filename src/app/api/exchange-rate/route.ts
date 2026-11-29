@@ -28,6 +28,11 @@ async function handleGET() {
 async function handlePOST(req: Request) {
   try {
     const body = await req.json();
+    if (!body || typeof body !== "object" || Array.isArray(body))
+      return NextResponse.json(
+        { success: false, error: "Solicitud inválida" },
+        { status: 400 },
+      );
     let rate = body.rate;
     if (body.source === "eltoque") {
       const reference = await getElToqueRate();
@@ -50,7 +55,12 @@ async function handlePOST(req: Request) {
       );
     const doc = await saveActiveExchangeRate(rate);
     return NextResponse.json({ success: true, rate: doc!.rate });
-  } catch {
+  } catch (error) {
+    if (error instanceof SyntaxError)
+      return NextResponse.json(
+        { success: false, error: "JSON inválido" },
+        { status: 400 },
+      );
     return NextResponse.json(
       { success: false, error: "Error guardando tasa" },
       { status: 500 },

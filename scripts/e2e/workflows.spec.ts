@@ -1,0 +1,341 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import path from "node:path";
+import { ensureAuth } from "./auth";
+
+const auth = path.resolve("test-results/workflows-auth.json");
+test.use({ storageState: auth, viewport: { width: 390, height: 844 } });
+test.beforeAll(async ({ playwright }) => ensureAuth(playwright, auth));
+
+test("duplicados: el error no desaparece y se puede descartar sin alterar stock", async ({
+  page,
+  request,
+}) => {
+  const before = await (await request.get("/api/stock")).json();
+  await page.goto("/admin/duplicados");
+  const ignore = page.getByRole("button", {
+    name: "Ignorar sugerencia",
+    exact: true,
+  });
+  await expect(ignore).toBeVisible();
+  await page.clock.install();
+  await page.route(
+    "**/api/duplicados/ignored",
+    (route) =>
+      route.fulfill({
+        status: 400,
+        json: { success: false, error: "Error QA conservado" },
+      }),
+    { times: 1 },
+  );
+  await ignore.click();
+  const alert = page
+    .getByRole("alert")
+    .filter({ hasText: "Error QA conservado" });
+  await expect(alert).toBeVisible();
+  await page.clock.fastForward(6000);
+  await expect(alert).toBeVisible();
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+  await page.getByRole("button", { name: "Cerrar aviso", exact: true }).click();
+  await expect(alert).toHaveCount(0);
+  const after = await (await request.get("/api/stock")).json();
+  expect(
+    after.products.map((p: { id: string; stock: number }) => [p.id, p.stock]),
+  ).toEqual(
+    before.products.map((p: { id: string; stock: number }) => [p.id, p.stock]),
+  );
+});
+
+test("duplicados: respuesta perdida al ignorar se comprueba antes de continuar", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/admin/duplicados");
+  const ignore = page.getByRole("button", {
+    name: "Ignorar sugerencia",
+    exact: true,
+  });
+  await expect(ignore).toBeVisible();
+  let posts = 0;
+  await page.route(
+    "**/api/duplicados/ignored",
+    async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      posts++;
+      expect((await route.fetch()).ok()).toBe(true);
+      await route.abort("failed");
+    },
+    { times: 1 },
+  );
+  await ignore.click();
+  await expect(
+    page.getByText("Hay una sugerencia pendiente de comprobar.", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(ignore).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Revisar y Unir", exact: true }),
+  ).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Reintentar carga", exact: true })
+    .click();
+  await expect(ignore).toHaveCount(0);
+  await page.getByRole("button", { name: /Sugerencias Ignoradas/ }).click();
+  await page
+    .getByRole("button", { name: "Restaurar a Automáticas", exact: true })
+    .click();
+  await expect(
+    page.getByText("Sugerencia restaurada a Automáticas", { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(ignore).toBeVisible();
+  expect(
+    (await (await request.get("/api/duplicados/ignored")).json()).ignoredIds,
+  ).toHaveLength(0);
+  expect(posts).toBe(1);
+});
+
+test("ocultos: un fallo conserva el aviso y exige verificar la lista", async ({
+  page,
+}) => {
+  await page.goto("/admin/ocultos");
+  const restore = page.getByRole("button", {
+    name: "Reactivar en Catálogo",
+    exact: true,
+  });
+  await expect(restore).toBeVisible();
+  await page.clock.install();
+  await page.route(
+    "**/api/products",
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: {
+          success: false,
+          outcome: "unknown",
+          error: "Recuperación QA pendiente",
+        },
+      }),
+    { times: 1 },
+  );
+  await restore.click();
+  await expect(
+    page.getByText("Recuperación QA pendiente", { exact: true }),
+  ).toBeVisible();
+  await page.clock.fastForward(6000);
+  await expect(
+    page.getByText("Recuperación QA pendiente", { exact: true }),
+  ).toBeVisible();
+  await expect(restore).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Reintentar carga", exact: true })
+    .click();
+  await expect(restore).toBeEnabled();
+  await expect(
+    page.getByText("Recuperación QA pendiente", { exact: true }),
+  ).toHaveCount(0);
+});
+
+test("ocultos: respuesta perdida recupera la visibilidad sin sumar existencias", async ({
+  page,
+  request,
+}) => {
+  const before = (await (await request.get("/api/stock")).json()).products.find(
+    (p: { id: string }) => p.id === "qa-ui-hidden",
+  );
+  try {
+    await page.goto("/admin/ocultos");
+    const restore = page.getByRole("button", {
+      name: "Reactivar en Catálogo",
+      exact: true,
+    });
+    await expect(restore).toBeVisible();
+    await page.route(
+      "**/api/products",
+      async (route) => {
+        expect((await route.fetch()).ok()).toBe(true);
+        await route.abort("failed");
+      },
+      { times: 1 },
+    );
+    await restore.click();
+    await expect(
+      page.getByText("Hay una recuperación pendiente de comprobar.", {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Reintentar carga", exact: true })
+      .click();
+    await expect(restore).toHaveCount(0);
+    const after = (
+      await (await request.get("/api/stock")).json()
+    ).products.find((p: { id: string }) => p.id === before.id);
+    expect(after.stock).toBe(before.stock);
+    expect(after.isHidden).toBe(false);
+    expect(
+      (await (await request.get("/api/products")).json()).products.some(
+        (p: { id: string }) => p.id === before.id,
+      ),
+    ).toBe(true);
+  } finally {
+    expect(
+      (
+        await request.post("/api/products", {
+          headers: { origin: "http://localhost:3102" },
+          data: { action: "delete", id: before.id },
+        })
+      ).ok(),
+    ).toBe(true);
+  }
+});
+
+test("fusión: validación conserva el formulario y su error hasta corregirlo", async ({
+  page,
+}) => {
+  await page.goto("/admin/duplicados");
+  await page
+    .getByRole("button", { name: "Revisar y Unir", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: "Fusión y Unificación de Repuestos",
+    exact: true,
+  });
+  await page.clock.install();
+  await dialog.getByLabel("Precio final de la fusión").fill("-1");
+  await dialog
+    .getByRole("button", { name: "Confirmar y Fusionar", exact: true })
+    .click();
+  await expect(
+    dialog.getByText("Ingresa un precio válido", { exact: true }),
+  ).toBeVisible();
+  await page.clock.fastForward(6000);
+  await expect(
+    dialog.getByText("Ingresa un precio válido", { exact: true }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
+});
+
+test("fusión: una respuesta perdida no permite repetir la operación sin actualizar", async ({
+  page,
+  request,
+}) => {
+  const before = (await (await request.get("/api/stock")).json()).products;
+  const initial = before.filter((p: { id: string }) =>
+    ["qa-ui-duplicate-a", "qa-ui-duplicate-b"].includes(p.id),
+  );
+  await page.goto("/admin/duplicados");
+  await page
+    .getByRole("button", { name: "Revisar y Unir", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog");
+  let posts = 0;
+  await page.route(
+    "**/api/products/merge",
+    async (route) => {
+      posts++;
+      expect((await route.fetch()).ok()).toBe(true);
+      await route.abort("failed");
+    },
+    { times: 1 },
+  );
+  await dialog
+    .getByRole("button", { name: "Confirmar y Fusionar", exact: true })
+    .click();
+  await expect(
+    dialog.getByText("No pudimos confirmar la fusión.", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Confirmar y Fusionar", exact: true }),
+  ).toBeDisabled();
+  await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Reintentar carga", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Revisar y Unir", exact: true }),
+  ).toHaveCount(0);
+  const after = (await (await request.get("/api/stock")).json()).products;
+  const merged = after.filter((p: { id: string }) =>
+    ["qa-ui-duplicate-a", "qa-ui-duplicate-b"].includes(p.id),
+  );
+  expect(merged).toHaveLength(1);
+  expect(merged[0].stock).toBe(
+    initial.reduce((n: number, p: { stock: number }) => n + p.stock, 0),
+  );
+  expect(
+    after.reduce((n: number, p: { stock: number }) => n + p.stock, 0),
+  ).toBe(before.reduce((n: number, p: { stock: number }) => n + p.stock, 0));
+  expect(posts).toBe(1);
+});
+
+test("etiquetas consolidadas: texto rápido con teclado y líneas manuales persistentes sin alterar stock", async ({
+  page,
+  request,
+}) => {
+  const before = await (await request.get("/api/stock")).json();
+  await page.goto("/admin/etiquetas");
+  await page.getByRole("button", { name: /Stickers para Bolsitas/ }).click();
+  const search = page.getByLabel(
+    "Buscar modelo o escribir texto para el sticker",
+    { exact: true },
+  );
+  await search.fill("LOTE RÁPIDO QA");
+  await search.press("Tab");
+  const quick = page.getByRole("button", {
+    name: "Usar «LOTE RÁPIDO QA» como texto del sticker",
+    exact: true,
+  });
+  await expect(quick).toBeFocused();
+  await quick.press("Enter");
+  await page
+    .getByLabel("Cantidad de stickers a añadir", { exact: true })
+    .fill("2");
+  await page
+    .getByLabel("Cantidad de stickers a añadir", { exact: true })
+    .press("Enter");
+  await expect(
+    page.getByText("LOTE RÁPIDO QA", { exact: true }).first(),
+  ).toBeVisible();
+  const multiline = "CAJA QA\nLÍNEA DOS";
+  await page
+    .getByLabel("Texto de la etiqueta", { exact: true })
+    .fill(multiline);
+  await page
+    .getByRole("button", { name: "Añadir etiqueta manual", exact: true })
+    .click();
+  const printed = page
+    .locator(".single-sticker-label span")
+    .filter({ hasText: "CAJA QA" })
+    .first();
+  await expect(printed).toHaveJSProperty("textContent", multiline);
+  await expect(printed).toHaveCSS("white-space", "pre-wrap");
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await page.reload();
+  await page.getByRole("button", { name: /Stickers para Bolsitas/ }).click();
+  await expect(printed).toHaveJSProperty("textContent", multiline);
+  const after = await (await request.get("/api/stock")).json();
+  expect(
+    after.products.map((p: { id: string; stock: number }) => [p.id, p.stock]),
+  ).toEqual(
+    before.products.map((p: { id: string; stock: number }) => [p.id, p.stock]),
+  );
+});

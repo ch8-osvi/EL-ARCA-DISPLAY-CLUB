@@ -119,8 +119,14 @@ const html = (patch = {}) =>
 test("POS: la moneda elegida gobierna el total principal y el equivalente conserva jerarquía", () => {
   const usd = html(),
     cup = html({ currency: "CUP" });
-  assert.ok(usd.indexOf("$26.50") < usd.indexOf("22,100.00"));
-  assert.ok(cup.indexOf("22,100.00") < cup.indexOf("$26.50"));
+  const visible = (markup, region) =>
+    markup
+      .slice(markup.indexOf(region))
+      .match(/data-swap-value=""[^>]*>([^<]+)/)[1];
+  assert.equal(visible(usd, "data-pos-primary-total"), "$26.50");
+  assert.equal(visible(usd, "data-pos-secondary-total"), "22,100.00");
+  assert.equal(visible(cup, "data-pos-primary-total"), "22,100.00");
+  assert.equal(visible(cup, "data-pos-secondary-total"), "$26.50");
   assert.match(usd, /data-pos-secondary-total/);
   assert.match(usd, /text-xl/);
 });

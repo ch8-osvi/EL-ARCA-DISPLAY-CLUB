@@ -930,6 +930,8 @@ export async function executeFusionarProductos(params: {
     primary.modelo = finalModelo;
     primary.precio = finalPrecio;
     primary.stock = combinedStock;
+    if (!primary.imageId && secondary.imageId)
+      primary.imageId = secondary.imageId;
 
     await primary.save();
 
@@ -1045,6 +1047,7 @@ export async function executeNormalizarCatalogoExistente() {
           existing.precio = prod.precio;
         }
         // Preserve deliberate catalog visibility.
+        if (!existing.imageId && prod.imageId) existing.imageId = prod.imageId;
         await existing.save();
 
         // Migrar StockHistory

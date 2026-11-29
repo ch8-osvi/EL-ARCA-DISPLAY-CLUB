@@ -1,6 +1,20 @@
 import { randomUUID } from "node:crypto";
+import {
+  businessReply,
+  splitCustomerQueries,
+  customerContext,
+  withoutReservationOffers,
+} from "./customerPolicy";
+import { BotKnowledge } from "../models/BotKnowledge";
+import {
+  wantsProductPhoto,
+  productPhotoSearch,
+  requestedProductImage,
+  photoCaption,
+} from "./productPhotos";
 import connect from "@/lib/mongoose";
 import { Product } from "@/lib/models/Product";
+import { ProductImage } from "../models/ProductImage";
 import { Sale } from "@/lib/models/Sale";
 import { WhatsAppLog } from "@/lib/models/WhatsAppLog";
 import { getWhatsAppConfig } from "@/lib/models/WhatsAppConfig";
@@ -23,6 +37,16 @@ import { validateAudio, type VoiceAudio } from "./audio";
 import { formatWhatsAppText } from "./format";
 import { interactionId } from "./transport";
 import {
+  customerCatalogReply,
+  filterCustomerModelVariants,
+  normalizeCustomerQuery,
+} from "./customerCatalog";
+import {
+  cashCloseSnapshot,
+  cashCloseText,
+  isCashCloseCommand,
+} from "../cashClose";
+import {
   productCategory,
   categoryFilter,
   categoryLabel,
@@ -33,7 +57,9 @@ import {
   CUSTOMER_INSTRUCTIONS,
   customerSearchText,
   customerSocialReply,
+  customerCatalogConstraints,
   detectCategoryIntent,
+  wantsChargingCatalog,
 } from "./customer";
 export { normalizePhoneNumber, resolveCanonicalPhone } from "./identity";
 
@@ -96,25 +122,33 @@ export async function sendWhatsAppMessage(
   return true;
 }
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-async function catalogFor(prompt: string, admin: boolean) {
-  const tokens = prompt
-    .toUpperCase()
-    .replace(/\bRM\b/g, "REDMI")
-    .replace(/\b(SAM|SM)\b/g, "SAMSUNG")
-    .replace(/\b(IP|IPH)\b/g, "IPHONE")
-    .replace(/[¿?¡!,.:;()[\]{}]/g, " ")
-    .split(/\s+/)
-    .filter(
-      (t) =>
-        t.length > 1 &&
-        !/^(HOLA|TIENES|PANTALLAS?|DISPLAYS?|BATER[IÍ]AS?|TAPAS?|TRASERAS?|REPUESTOS?|ACCESORIOS?|HERRAMIENTAS?|REGI[OÓ]N(?:ES)?|DE|Y|PARA|PRECIO|CUANTO|CUESTA|CAMBIAR|ACTUALIZAR|AGREGAR|MODELO|STOCK|CON|LOS|LAS|DEL|UNA|QUE|POR|USD|CUP)$/.test(
-          t,
-        ),
-    )
-    .slice(0, 12);
+async function catalogFor(
+  prompt: string,
+  admin: boolean,
+  chargingBrowse = false,
+) {
+  if (!admin) prompt = normalizeCustomerQuery(prompt);
+  const tokens = chargingBrowse
+    ? []
+    : prompt
+        .toUpperCase()
+        .replace(/\bRM\b/g, "REDMI")
+        .replace(/\b(SAM|SM)\b/g, "SAMSUNG")
+        .replace(/\b(IP|IPH)\b/g, "IPHONE")
+        .replace(/[¿?¡!,.:;()[\]{}]/g, " ")
+        .split(/\s+/)
+        .filter(
+          (t) =>
+            t.length > 1 &&
+            !/^(HOLA|TIENES|PANTALLAS?|DISPLAYS?|BATER[IÍ]AS?|TAPAS?|TRASERAS?|REPUESTOS?|ACCESORIOS?|HERRAMIENTAS?|REGI[OÓ]N(?:ES)?|DE|Y|PARA|PRECIO|CUANTO|CUESTA|CAMBIAR|ACTUALIZAR|AGREGAR|MODELO|STOCK|CON|LOS|LAS|DEL|UNA|QUE|POR|USD|CUP)$/.test(
+              t,
+            ),
+        )
+        .slice(0, 12);
   const category = detectCategoryIntent(prompt);
   const base = {
     ...(admin ? {} : { isHidden: false }),
+    ...(chargingBrowse ? { stock: { $gt: 0 } } : {}),
     ...(category ? categoryFilter(category) : {}),
     ...(category === "REPUESTO" ? partNameFilter(prompt) : {}),
   };
@@ -123,15 +157,18 @@ async function catalogFor(prompt: string, admin: boolean) {
       [f]: new RegExp(escaped(t), "i"),
     })),
   }));
-  const identifiers = tokens.filter((t) => /\d/.test(t));
+  const identifiers = tokens.filter(
+    (t) => /\d/.test(t) && (admin || !/^\d+HZ$/.test(t)),
+  );
   const exactModels = identifiers.map((t) => ({
     $or: ["modelo", "id"].map((field) => ({
       [field]: new RegExp("(^|[^A-Z0-9])" + escaped(t) + "($|[^A-Z0-9])", "i"),
     })),
   }));
+  const customerConstraints = admin ? [] : customerCatalogConstraints(prompt);
   const filter =
-    !admin && exactModels.length
-      ? { $and: [base, ...exactModels] }
+    !admin && (exactModels.length || customerConstraints.length)
+      ? { $and: [base, ...exactModels, ...customerConstraints] }
       : matches.length
         ? { $and: [base, { $or: matches }] }
         : base;
@@ -150,11 +187,11 @@ async function catalogFor(prompt: string, admin: boolean) {
       0,
     ],
   }));
-  return Product.aggregate([
+  const candidates = await Product.aggregate([
     { $match: filter },
     { $addFields: { _relevance: scores.length ? { $add: scores } : 0 } },
     { $sort: { _relevance: -1, modelo: 1, id: 1 } },
-    { $limit: 25 },
+    { $limit: chargingBrowse ? 41 : admin ? 25 : 200 },
     {
       $project: {
         id: 1,
@@ -165,9 +202,24 @@ async function catalogFor(prompt: string, admin: boolean) {
         precio: 1,
         stock: 1,
         isHidden: 1,
+        imageId: 1,
       },
     },
   ]);
+  if (admin || chargingBrowse) return { products: candidates };
+  const products = filterCustomerModelVariants(candidates, prompt).slice(0, 25);
+  const needsNetwork =
+    !products.length &&
+    !/\b[45]G\b/.test(prompt) &&
+    filterCustomerModelVariants(candidates, `${prompt} 4G`).length > 0 &&
+    filterCustomerModelVariants(candidates, `${prompt} 5G`).length > 0 &&
+    /\bNOTE\s+\d+\s+PRO\b/.test(prompt);
+  return {
+    products,
+    clarification: needsNetwork
+      ? "¿Tu teléfono es la versión 4G o 5G?"
+      : undefined,
+  };
 }
 async function financeSummary() {
   const today = getHavanaDateKey();
@@ -298,6 +350,8 @@ export async function processWhatsAppAiMessage(
     conversationId?: string;
     requestId?: string;
     audio?: VoiceAudio;
+    canPublish?: () => Promise<boolean>;
+    onImage?: (image: { imageId: string; productId: string }) => void;
   } = {},
 ) {
   await connect();
@@ -317,15 +371,23 @@ export async function processWhatsAppAiMessage(
     ? "web:" + String(options.conversationId || "default").slice(0, 80)
     : phone;
   if (!(await allowRequest("bot:" + actor, admin ? 40 : 15, 60)))
-    return "Has enviado muchas consultas. Espera un minuto antes de continuar.";
+    return (await allowRequest("bot-notice:" + actor, 1, 60))
+      ? "Has enviado muchas consultas. Espera un minuto antes de continuar."
+      : "";
   const conversation = await BotConversation.findById(actor).lean();
-  const history = (conversation?.turns || []).slice(-8);
+  const history = [
+    ...(!admin && typeof conversation?.context?.query === "string"
+      ? [{ sender: "user", text: conversation.context.query }]
+      : []),
+    ...(conversation?.turns || []).slice(-8),
+  ];
   let audioTokens = 0;
   const finish = async (
     reply: string,
     action = "",
     extra: Record<string, unknown> = {},
   ) => {
+    if (options.canPublish && !(await options.canPublish())) return "";
     if (!options.webAdmin) reply = formatWhatsAppText(reply);
     const turns = [
       { sender: "user", text: text.slice(0, 6000), time: new Date() },
@@ -430,9 +492,35 @@ export async function processWhatsAppAiMessage(
       "ATENCION_HUMANA",
     );
   }
+  if (isCashCloseCommand(text)) {
+    if (!admin)
+      return finish(
+        "El cierre de caja está disponible solo para administradores.",
+      );
+    return finish(
+      cashCloseText(await cashCloseSnapshot()),
+      "CIERRE_CAJA_CONSULTADO",
+    );
+  }
   const confirm = text.match(/^CONFIRMAR\s+([A-F0-9]{8})$/i);
+  if (admin && /^(?:confirmar|cancelar)[.!?]*$/i.test(text)) {
+    const pending = await BotPending.findOne({
+      actor,
+      status: "pending",
+      expiresAt: { $gt: new Date() },
+    })
+      .sort({ createdAt: -1 })
+      .select("_id")
+      .lean();
+    return finish(
+      pending
+        ? `Para ejecutar la propuesta escribe CONFIRMAR ${pending._id}. Para descartarla: CANCELAR ${pending._id}.`
+        : "No hay una propuesta vigente para confirmar. Solicita de nuevo la operación con sus datos.",
+    );
+  }
   if (confirm) {
     if (!admin) return finish("Esta operación requiere un administrador.");
+    if (options.canPublish && !(await options.canPublish())) return "";
     try {
       return finish(
         await confirmActions(actor, confirm[1].toUpperCase()),
@@ -470,6 +558,19 @@ export async function processWhatsAppAiMessage(
     );
   }
   if (!admin) {
+    const knowledge = await BotKnowledge.findById("business").lean();
+    const policy = businessReply(text, knowledge || {});
+    if (policy) return finish(policy, "INFORMACION_VERIFICADA");
+    if (
+      /^hola\b/i.test(text) &&
+      text.trim().split(/\s+/).length <= 3 &&
+      !/\d|\bXR\b|\bXS\b|pantalla|bater[ií]a|tapa|flex/i.test(text)
+    )
+      return finish(
+        history.length
+          ? "Hola. ¿Qué repuesto y modelo necesitas consultar?"
+          : "Hola, te atiende el asistente de El Arca. ¿Qué repuesto y modelo necesitas?",
+      );
     const social = customerSocialReply(text, history.length > 0);
     if (social) return finish(social);
   }
@@ -494,14 +595,22 @@ export async function processWhatsAppAiMessage(
       return finish(
         "Indica de nuevo el producto para comprobar su precio vigente.",
       );
+    if (!admin && !(product.stock > 0)) {
+      await BotConversation.updateOne(
+        { _id: actor },
+        { $unset: { quotedUSD: 1, quotedProductId: 1 } },
+      );
+      return finish("Este modelo está agotado.");
+    }
     return finish(
-      "$" +
+      "*" +
         product.precio.toFixed(2) +
-        " USD = " +
+        " USD* = *" +
         roundCupPrice(product.precio, rate).toLocaleString("es-CU") +
-        " CUP, a tasa del negocio " +
+        " CUP*, a tasa del negocio " +
         rate +
-        ".",
+        "." +
+        (!admin ? "\n*Disponible*" : ""),
     );
   }
   if (
@@ -532,7 +641,66 @@ export async function processWhatsAppAiMessage(
         : "No encontré coincidencias de alta confianza. Esto no garantiza que no existan otros duplicados.",
     );
   }
-  const products = await catalogFor(
+  const photoRequested = !admin && wantsProductPhoto(text);
+  const searchText = admin
+    ? text
+    : customerSearchText(
+        photoRequested ? productPhotoSearch(text) : text,
+        history,
+      );
+  if (!admin && !photoRequested && wantsChargingCatalog(searchText)) {
+    const { products: found } = await catalogFor(searchText, false, true);
+    await BotConversation.updateOne(
+      { _id: actor },
+      {
+        $set: { context: customerContext(text, searchText) },
+        $unset: { quotedUSD: 1, quotedProductId: 1 },
+      },
+      { upsert: true },
+    );
+    const lines = found.slice(0, 40).map((product) => {
+      const model = productDisplayModel(product.modelo, product.categoria)
+        .replace(/[*_`~\r\n]/g, " ")
+        .trim()
+        .slice(0, 100);
+      return `• ${model}`;
+    });
+    const reply = lines.length
+      ? `*Centros de carga disponibles*\n${lines.join("\n")}${found.length > 40 ? "\n\nHay más referencias. Indica la marca para acotar la lista." : ""}`
+      : "No encontré centros de carga disponibles para esa consulta. Si quieres que el equipo lo revise, escribe HUMANO.";
+    return finish(reply, "CATALOGO_CENTROS_CARGA");
+  }
+  if (!admin) {
+    const queries = splitCustomerQueries(
+      photoRequested ? text.replace(/\by\s+del\s+/gi, "y de ") : text,
+    );
+    if (queries.length) {
+      if (photoRequested)
+        return finish(
+          "¿De cuál de esos productos quieres ver la foto primero? Indica modelo, versión y calidad.",
+          "ACLARACION_FOTO",
+        );
+      const answers = await Promise.all(
+        queries.map(async (query) => {
+          const { products: found, clarification } = await catalogFor(
+            query,
+            false,
+          );
+          return `${query}\n${clarification || customerCatalogReply(query, query, found, rate) || "Necesito confirmar el modelo exacto, la versión y la pieza para darte información verificada."}`;
+        }),
+      );
+      return finish(
+        answers.map((a, i) => `${i + 1}. ${a}`).join("\n\n"),
+        "CATALOGO_MULTIPLE",
+      );
+    }
+    await BotConversation.updateOne(
+      { _id: actor },
+      { $set: { context: customerContext(text, searchText) } },
+      { upsert: true },
+    );
+  }
+  const { products: catalogProducts, clarification } = await catalogFor(
     admin
       ? text +
           " " +
@@ -540,9 +708,22 @@ export async function processWhatsAppAiMessage(
             .slice(-2)
             .map((h: any) => h.text.slice(0, 200))
             .join(" ")
-      : customerSearchText(text, history),
+      : searchText,
     admin,
   );
+  const products = admin
+    ? catalogProducts
+    : catalogProducts.filter((product) => product.stock > 0);
+  if (photoRequested && products.length > 1) {
+    await BotConversation.updateOne(
+      { _id: actor },
+      { $unset: { quotedUSD: 1, quotedProductId: 1 } },
+    );
+    return finish(
+      "Encontré varias referencias. ¿De qué modelo, versión y calidad quieres ver la foto?",
+      "ACLARACION_FOTO",
+    );
+  }
   const categories = [
     ...new Set(
       (products.some((p) => p.stock > 0)
@@ -574,7 +755,7 @@ export async function processWhatsAppAiMessage(
     );
   if (
     !admin &&
-    !detectCategoryIntent(text) &&
+    !detectCategoryIntent(searchText) &&
     categories.length > 1 &&
     /\d/.test(text)
   )
@@ -583,6 +764,20 @@ export async function processWhatsAppAiMessage(
         categories.map((c) => categoryLabel(c).toLowerCase()).join(", ") +
         ". ¿Qué tipo de repuesto necesitas?",
     );
+  if (photoRequested && products.length === 1) {
+    const config = await getWhatsAppConfig();
+    const image = requestedProductImage(products, text, rate);
+    if (
+      image &&
+      (await ProductImage.exists({ _id: image.imageId })) &&
+      options.onImage &&
+      Number(config.bridgeProtocol) >= 3 &&
+      process.env.WHATSAPP_MEDIA_ENABLED !== "false"
+    )
+      options.onImage({ imageId: image.imageId, productId: image.productId });
+    const caption = photoCaption(products[0], rate);
+    if (caption) return finish(caption, "FOTO_PRODUCTO");
+  }
   const publicProducts = products.map((p) => ({
     id: p.id,
     marca: p.marca,
@@ -593,21 +788,34 @@ export async function processWhatsAppAiMessage(
     precioCUP: rate ? roundCupPrice(p.precio, rate) : null,
     ...(admin
       ? { stock: p.stock, oculto: p.isHidden }
-      : {
-          disponibilidad:
-            p.stock <= 0
-              ? "Agotado"
-              : p.stock <= 2
-                ? "Bajo stock"
-                : "Disponible",
-        }),
+      : { disponibilidad: p.stock <= 2 ? "Bajo stock" : "Disponible" }),
   }));
   const context: Record<string, unknown> = {
     catalogoParcial: true,
     productos: publicProducts,
     tasa: rate ?? null,
     fecha: getHavanaDateKey(),
+    ...(!admin ? { consultaResuelta: searchText } : {}),
   };
+  if (!admin) {
+    if (clarification) return finish(clarification, "ACLARACION_VERSION");
+    const verifiedReply = customerCatalogReply(
+      text,
+      searchText,
+      catalogProducts,
+      rate,
+    );
+    if (verifiedReply) return finish(verifiedReply, "CATALOGO_VERIFICADO");
+    // Product facts never fall through to free-form generation.
+    if (
+      /\d|\bXR\b|\bXS\b|\bSE\b/i.test(searchText) &&
+      !/diferencia|significa|explica|tecnolog[ií]a/i.test(text)
+    )
+      return finish(
+        "Para responder con precisión, confirma el modelo completo, su versión y la pieza que necesitas. Si prefieres, escribe HUMANO.",
+        "ACLARACION_MODELO",
+      );
+  }
   if (admin) {
     const inventory = await Product.aggregate([
       {
@@ -668,7 +876,7 @@ export async function processWhatsAppAiMessage(
     if (result.actions.length && admin) {
       try {
         return finish(
-          await proposeActions(actor, result.actions),
+          await proposeActions(actor, result.actions, text),
           "PROPUESTA",
           { aiModel: result.model, tokens: result.tokens },
         );
@@ -679,9 +887,26 @@ export async function processWhatsAppAiMessage(
         );
       }
     }
+    let rawReply = result.text.replace(/\[ACCION:[\s\S]*?\]/g, "");
+    if (!admin) rawReply = withoutReservationOffers(rawReply);
+    if (
+      !admin &&
+      /\d|\b(?:disponible|agotad[oa]s?|reservad[oa]|registrad[oa])\b|no (?:tenemos|contamos)|te (?:he )?registrado/i.test(
+        rawReply,
+      )
+    )
+      rawReply =
+        "Para darte precios, disponibilidad o compatibilidad necesito verificar el modelo y la pieza exactos. Escribe esos datos o HUMANO para consultar al equipo.";
     const reply =
-      result.text.replace(/\[ACCION:[\s\S]*?\]/g, "").slice(0, 14000) ||
-      "Necesito más datos para ayudarte.";
+      (admin
+        ? rawReply
+        : rawReply.replace(
+            /_?Asistente autom[aá]tico de El Arca Display Club_?/gi,
+            "",
+          )
+      )
+        .trim()
+        .slice(0, 14000) || "Necesito más datos para ayudarte.";
     return finish(
       reply +
         (admin || history.length > 0
@@ -693,9 +918,11 @@ export async function processWhatsAppAiMessage(
   } catch (err) {
     console.warn("[Bot AI]", { status: (err as any)?.status || 503 });
     return finish(
-      err instanceof Error
-        ? err.message
-        : "Atención IA temporalmente no disponible.",
+      !admin
+        ? "No pude completar la consulta en este momento. Puedes intentarlo de nuevo o escribir HUMANO para recibir atención del equipo."
+        : err instanceof Error
+          ? err.message
+          : "Atención IA temporalmente no disponible.",
       "ERROR_IA",
       { status: "failed" },
     );

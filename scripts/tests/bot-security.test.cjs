@@ -12,6 +12,7 @@ function load(file, mocks = {}) {
   m.paths = module.paths;
   const original = m.require.bind(m);
   const sourcedRequire = (id) => {
+    if (id === "./tokenBudget") return { reserveTokens: async () => async () => {} };
     const workspaceRoot = path.resolve(__dirname, "../..");
     const source = id.startsWith(".")
       ? path.resolve(path.dirname(filename), id + ".ts")

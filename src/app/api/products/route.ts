@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { MutationReceipt } from "@/lib/models/MutationReceipt";
+import { requestFingerprint } from "@/lib/security/request-fingerprint";
 import { atomicResponse } from "@/lib/security/atomic-response";
 import { requireAdmin } from "@/lib/security/admin";
 import { NextResponse } from "next/server";
@@ -17,6 +19,9 @@ import {
   assertProductNumbers,
 } from "@/lib/categories";
 import { importCatalog } from "@/lib/catalogImport";
+import { ProductImage } from "@/lib/models/ProductImage";
+import { recentCatalogRanking } from "@/lib/catalogRanking";
+import { validateProductImageReference } from "@/lib/productImages";
 
 export const dynamic = "force-dynamic"; // Evita que Next.js guarde la respuesta en caché
 
@@ -54,46 +59,48 @@ async function handleGET(request: Request) {
     const [activeProducts, deletedCount, topSales] = await Promise.all([
       Product.find(queryFilter).sort({ createdAt: -1 }).lean(),
       Product.countDocuments({ isHidden: true, stock: { $gt: 0 } }),
-      Sale.aggregate([
-        { $match: { status: { $nin: ["CANCELLED", "REFUNDED"] } } },
-        { $unwind: "$items" },
-        {
-          $group: {
-            _id: "$items.productId",
-            totalSold: {
-              $sum: {
-                $max: [
-                  0,
-                  {
-                    $subtract: [
-                      "$items.qty",
-                      { $ifNull: ["$items.returnedQty", 0] },
-                    ],
-                  },
-                ],
+      recentCatalogRanking(async () =>
+        Sale.aggregate([
+          { $match: { status: { $nin: ["CANCELLED", "REFUNDED"] } } },
+          { $unwind: "$items" },
+          {
+            $group: {
+              _id: "$items.productId",
+              totalSold: {
+                $sum: {
+                  $max: [
+                    0,
+                    {
+                      $subtract: [
+                        "$items.qty",
+                        { $ifNull: ["$items.returnedQty", 0] },
+                      ],
+                    },
+                  ],
+                },
               },
             },
           },
-        },
-        { $match: { totalSold: { $gt: 0 } } },
-        {
-          $lookup: {
-            from: Product.collection.name,
-            localField: "_id",
-            foreignField: "id",
-            as: "currentProduct",
-          },
-        },
-        {
-          $match: {
-            currentProduct: {
-              $elemMatch: { isHidden: false, stock: { $gt: 0 } },
+          { $match: { totalSold: { $gt: 0 } } },
+          {
+            $lookup: {
+              from: Product.collection.name,
+              localField: "_id",
+              foreignField: "id",
+              as: "currentProduct",
             },
           },
-        },
-        { $sort: { totalSold: -1, _id: 1 } },
-        { $limit: 15 },
-      ]).catch(() => []),
+          {
+            $match: {
+              currentProduct: {
+                $elemMatch: { isHidden: false, stock: { $gt: 0 } },
+              },
+            },
+          },
+          { $sort: { totalSold: -1, _id: 1 } },
+          { $limit: 15 },
+        ]),
+      ).catch(() => []),
     ]);
 
     const topSoldMap = new Map<string, number>();
@@ -139,7 +146,42 @@ async function handlePOST(request: Request) {
         { success: false, error: "Solicitud inválida" },
         { status: 400 },
       );
-    const { action, id, product, initialList } = body;
+    const { action, id, product, initialList, requestId } = body;
+    if (
+      requestId !== undefined &&
+      (typeof requestId !== "string" ||
+        !/^[a-z0-9:_-]{8,100}$/i.test(requestId))
+    )
+      return NextResponse.json(
+        { success: false, error: "Identificador de operación inválido" },
+        { status: 400 },
+      );
+    // Fingerprint the original intent before normalizing any product fields.
+    const addHash =
+      action === "add" ? requestFingerprint({ action, product }) : "";
+    if (action === "add" && requestId) {
+      const receipt = await MutationReceipt.findById(
+        "product-add:" + requestId,
+      );
+      if (receipt) {
+        if (receipt.requestHash !== addHash)
+          return NextResponse.json(
+            {
+              success: false,
+              error:
+                "Este identificador corresponde a otra alta. Comprueba su resultado antes de continuar.",
+            },
+            { status: 409 },
+          );
+        return NextResponse.json({
+          success: true,
+          replayed: true,
+          entityId: receipt.entityId,
+          product: await Product.findOne({ id: receipt.entityId }),
+          message: "Alta ya registrada; no se añadieron unidades otra vez.",
+        });
+      }
+    }
     if (
       ["delete", "delete-permanent", "unhide", "update"].includes(action) &&
       (typeof id !== "string" || !id.trim() || id.length > 200)
@@ -165,6 +207,19 @@ async function handlePOST(request: Request) {
         { status: 400 },
       );
     try {
+      const imageId =
+        action === "add"
+          ? product?.imageId
+          : action === "update"
+            ? body.imageId
+            : undefined;
+      if (imageId !== undefined) {
+        validateProductImageReference(imageId);
+        if (imageId !== null && !(await ProductImage.exists({ _id: imageId })))
+          throw new Error(
+            "La foto no está lista. Vuelve a subirla antes de guardar.",
+          );
+      }
       if (action === "add" && product) {
         product.modelo = productDisplayModel(
           String(product.modelo || ""),
@@ -400,6 +455,8 @@ async function handlePOST(request: Request) {
         const stockAfter = stockBefore + newStock;
 
         existingProduct.stock = stockAfter;
+        if (product.imageId !== undefined)
+          existingProduct.imageId = product.imageId;
         if (newPrecio > 0) {
           existingProduct.precio = newPrecio;
         }
@@ -423,6 +480,9 @@ async function handlePOST(request: Request) {
         savedProduct = await Product.create({
           categoria: product.categoria,
           id: customId,
+          ...(product.imageId !== undefined
+            ? { imageId: product.imageId }
+            : {}),
           marca: marcaUp,
           modelo: modeloUp,
           calidad: calidadUp,
@@ -443,6 +503,14 @@ async function handlePOST(request: Request) {
           });
         }
       }
+
+      if (requestId)
+        await MutationReceipt.create({
+          _id: "product-add:" + requestId,
+          kind: "product-add",
+          requestHash: addHash,
+          entityId: savedProduct.id,
+        });
 
       const activeProducts = await Product.find({ isHidden: false })
         .sort({ createdAt: -1 })
@@ -470,6 +538,7 @@ async function handlePOST(request: Request) {
     // -----------------------------------------
     if (action === "update" && id) {
       const updateData: Record<string, any> = {};
+      if (body.imageId !== undefined) updateData.imageId = body.imageId;
       if (body.precio !== undefined)
         updateData.precio = Math.max(0, Number(body.precio));
       if (body.stock !== undefined) {

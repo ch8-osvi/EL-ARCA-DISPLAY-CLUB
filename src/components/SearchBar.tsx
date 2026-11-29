@@ -44,6 +44,8 @@ export default function SearchBar({
         {searchTerm && (
           <button
             id="btn-clear-search"
+            type="button"
+            aria-label="Limpiar búsqueda"
             onClick={() => onSearchChange("")}
             className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-white transition-colors"
             title="Limpiar búsqueda"
@@ -62,6 +64,7 @@ export default function SearchBar({
           </div>
           <select
             id="select-quality-filter"
+            aria-label="Filtrar por calidad"
             value={selectedQuality}
             onChange={(e) => onQualityChange(e.target.value)}
             className="w-full pl-9 pr-8 py-3.5 bg-[#10131E] border border-white/10 rounded-2xl text-white text-xs font-semibold focus:outline-none focus:border-[#D4AF37] transition-all cursor-pointer appearance-none"
@@ -82,6 +85,7 @@ export default function SearchBar({
           </div>
           <select
             id="select-sort-option"
+            aria-label="Ordenar resultados"
             value={sortOption}
             onChange={(e) => onSortChange(e.target.value as SortOption)}
             className="w-full pl-9 pr-8 py-3.5 bg-[#10131E] border border-white/10 rounded-2xl text-white text-xs font-semibold focus:outline-none focus:border-[#D4AF37] transition-all cursor-pointer appearance-none"

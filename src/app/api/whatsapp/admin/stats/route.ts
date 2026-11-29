@@ -10,6 +10,7 @@ import { getWhatsAppConfig } from "@/lib/models/WhatsAppConfig";
 import { getActiveExchangeRate } from "@/lib/exchangeRate";
 import { getHavanaDateKey } from "@/lib/dateUtils";
 import { escapeRegex } from "@/lib/security/validation";
+import { adminPage, PaginationError } from "@/lib/security/pagination";
 export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const denied = await requireAdmin(req);
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
   try {
     await connect();
     const params = new URL(req.url).searchParams;
-    const page = Math.max(1, Math.min(10000, Number(params.get("page")) || 1));
+    const page = adminPage(params.get("page"));
     const search = (params.get("search") || "").slice(0, 100);
     const role = params.get("role");
     const filter: any = { deletedAt: { $exists: false } };
@@ -100,7 +101,7 @@ export async function GET(req: Request) {
         },
       ]),
       WhatsAppLog.find(filter)
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * 100)
         .limit(100)
         .lean(),
@@ -170,7 +171,9 @@ export async function GET(req: Request) {
       },
       { headers: { "Cache-Control": "no-store" } },
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof PaginationError)
+      return Response.json({ error: error.message }, { status: 400 });
     return Response.json(
       {
         error:
@@ -183,37 +186,78 @@ export async function GET(req: Request) {
 export async function DELETE(req: Request) {
   const denied = await requireAdmin(req);
   if (denied) return denied;
-  await connect();
-  const params = new URL(req.url).searchParams,
-    id = params.get("id");
-  if (!id && !params.has("clearAll"))
-    return Response.json({ error: "Falta id o clearAll" }, { status: 400 });
-  const result = await WhatsAppLog.updateMany(
-    id ? { _id: id } : { deletedAt: { $exists: false } },
-    {
-      $set: {
-        deletedAt: new Date(),
-        expiresAt: new Date(Date.now() + 30 * 86400000),
+  try {
+    const params = new URL(req.url).searchParams,
+      id = params.get("id");
+    if (
+      (params.has("id") && (!id || !/^[a-f0-9]{24}$/i.test(id))) ||
+      (params.has("id") && params.has("clearAll")) ||
+      (!id && params.get("clearAll") !== "true")
+    )
+      return Response.json(
+        { error: "Indica un ID válido o clearAll=true" },
+        { status: 400 },
+      );
+    await connect();
+    const result = await WhatsAppLog.updateMany(
+      { ...(id ? { _id: id } : {}), deletedAt: { $exists: false } },
+      {
+        $set: {
+          deletedAt: new Date(),
+          expiresAt: new Date(Date.now() + 30 * 86400000),
+        },
       },
-    },
-  );
-  return Response.json({
-    success: true,
-    message: "Registros archivados. Recuperables durante 30 días.",
-    count: result.modifiedCount,
-  });
+    );
+    return Response.json({
+      success: true,
+      message: "Registros archivados. Recuperables durante 30 días.",
+      count: result.modifiedCount,
+    });
+  } catch {
+    return Response.json(
+      { error: "No se pudieron archivar los registros. Inténtalo de nuevo." },
+      { status: 503 },
+    );
+  }
 }
 export async function PATCH(req: Request) {
   const denied = await requireAdmin(req);
   if (denied) return denied;
-  await connect();
-  const body = await req.json();
-  await WhatsAppLog.updateMany(
-    body.id ? { _id: body.id } : { deletedAt: { $exists: true } },
-    {
-      $unset: { deletedAt: 1 },
-      $set: { expiresAt: new Date(Date.now() + 90 * 86400000) },
-    },
-  );
-  return Response.json({ success: true });
+  try {
+    const body = await req.json();
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body) ||
+      (Object.hasOwn(body, "id") &&
+        (typeof body.id !== "string" || !/^[a-f0-9]{24}$/i.test(body.id)))
+    )
+      return Response.json(
+        { error: "Identificador de registro inválido" },
+        { status: 400 },
+      );
+    await connect();
+    const result = await WhatsAppLog.updateMany(
+      {
+        ...(body.id ? { _id: body.id } : {}),
+        deletedAt: { $exists: true },
+        expiresAt: { $gt: new Date() },
+      },
+      {
+        $unset: { deletedAt: 1 },
+        $set: { expiresAt: new Date(Date.now() + 90 * 86400000) },
+      },
+    );
+    return Response.json({ success: true, count: result.modifiedCount });
+  } catch (error) {
+    return Response.json(
+      {
+        error:
+          error instanceof SyntaxError
+            ? "JSON inválido"
+            : "No se pudieron recuperar los registros. Inténtalo de nuevo.",
+      },
+      { status: error instanceof SyntaxError ? 400 : 503 },
+    );
+  }
 }

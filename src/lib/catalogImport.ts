@@ -8,7 +8,7 @@ import {
   productQuality,
 } from "./categories";
 export async function importCatalog(rows: any[]) {
-  if (!rows.length || rows.length > 10000)
+  if (!Array.isArray(rows) || !rows.length || rows.length > 10000)
     throw new Error("Importa entre 1 y 10.000 productos");
   const existing = await Product.find({}).lean();
   const byId = new Map(existing.map((p) => [p.id, p]));
@@ -32,6 +32,16 @@ export async function importCatalog(rows: any[]) {
   const operations = rows.map((row, index) => {
     if (!row || typeof row !== "object" || Array.isArray(row))
       throw new Error(`Fila ${index + 1}: producto inválido`);
+    for (const field of ["marca", "modelo", "calidad"] as const) {
+      if (
+        row[field] !== undefined &&
+        (typeof row[field] !== "string" ||
+          row[field].length > (field === "modelo" ? 2000 : 200))
+      )
+        throw new Error(
+          `Fila ${index + 1}: ${field} debe ser texto de hasta ${field === "modelo" ? 2000 : 200} caracteres`,
+        );
+    }
     if (
       row.id !== undefined &&
       (typeof row.id !== "string" || !row.id.trim() || row.id.length > 200)

@@ -1,5 +1,5 @@
 "use client";
-import { getProductBadges } from "@/lib/productBadges";
+import { getQualityBadgeClass, getProductBadges } from "@/lib/productBadges";
 import { categoryLabel, productQuality } from "@/lib/categories";
 import { useWhatsAppPhone } from "@/lib/useWhatsAppPhone";
 
@@ -29,15 +29,6 @@ export default function ProductTable({
   exchangeRate = null,
 }: ProductTableProps) {
   const whatsappNumber = useWhatsAppPhone();
-
-  const getQualityBadgeClass = (calidad: string) => {
-    const q = calidad.toUpperCase();
-    if (q.includes("C/M") || q.includes("MARCO")) return "badge-cm";
-    if (q.includes("ORIGINAL")) return "badge-original";
-    if (q.includes("INCELL")) return "badge-incell";
-    if (q.includes("OLED")) return "badge-oled";
-    return "badge-other";
-  };
 
   return (
     <div className="w-full glass-panel rounded-2xl border border-white/10 overflow-hidden shadow-2xl">
@@ -91,6 +82,7 @@ export default function ProductTable({
                   <td className="py-3.5 px-6 font-medium text-white group-hover:text-[#F3E0A9] transition-colors">
                     <div className="flex flex-col gap-1">
                       <ProductIdentity
+                        imageId={product.imageId}
                         model={product.modelo}
                         category={product.categoria}
                         as="p"
@@ -160,7 +152,7 @@ export default function ProductTable({
                         aria-disabled={!whatsappNumber}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-white text-xs font-bold transition-all duration-200"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-700/80 hover:bg-emerald-800 text-white text-xs font-bold transition-all duration-200"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                         <span>Cotizar</span>

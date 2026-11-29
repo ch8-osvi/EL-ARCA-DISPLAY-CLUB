@@ -1,0 +1,33 @@
+# Only the web application belongs in Vercel's build context.
+node_modules
+scratch
+**/node_modules
+.next
+.next-*
+.git
+.vercel
+.aws
+.codex
+.agents
+.npm-cache
+.env
+.env*.local
+.DS_Store
+*.log
+*.local.cjs
+*.local.wav
+.admin-access.local.txt
+.security-sync.local.cjs
+.bot-verification.local.cjs
+# The local bridge has its own deployment and contains session/spool data.
+whatsapp-bridge
+# Audit reports, synthetic fixtures and local QA are not application runtime files.
+docs
+scripts/tests
+scripts/e2e
+scripts/audit-route-matrix.cjs
+playwright.config.ts
+test-results
+playwright-report
+scripts/preview-*
+scripts/verify-*

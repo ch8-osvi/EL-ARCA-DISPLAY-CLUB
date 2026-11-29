@@ -1,4 +1,5 @@
 "use client";
+import { getQualityBadgeClass } from "@/lib/productBadges";
 
 import ProductPrice from "./ProductPrice";
 import ProductIdentity from "./ProductIdentity";
@@ -30,15 +31,6 @@ export default function AdminProductCard({
     }
   };
 
-  const getQualityBadgeClass = (calidad: string) => {
-    const q = calidad.toUpperCase();
-    if (q.includes("C/M") || q.includes("MARCO")) return "badge-cm";
-    if (q.includes("ORIGINAL")) return "badge-original";
-    if (q.includes("INCELL")) return "badge-incell";
-    if (q.includes("OLED")) return "badge-oled";
-    return "badge-other";
-  };
-
   return (
     <div
       className={`glass-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden transition-all duration-300 ${
@@ -59,6 +51,7 @@ export default function AdminProductCard({
         </div>
 
         <ProductIdentity
+          imageId={product.imageId}
           model={product.modelo}
           category={product.categoria}
           className="mb-3"

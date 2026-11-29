@@ -1,4 +1,12 @@
 "use client";
+import OperationRecoveryNotice from "@/components/OperationRecoveryNotice";
+import { requestOperation } from "@/lib/pendingOperation";
+
+import {
+  readCatalogCache,
+  safeStorageGet,
+  safeStorageSet,
+} from "@/lib/catalogCache";
 import RouteLoading from "./loading";
 import {
   productCategory,
@@ -10,7 +18,12 @@ import {
 import BrandFilter from "@/components/BrandFilter";
 import CategoryFilter from "@/components/CategoryFilter";
 import { parseCatalogNumber } from "@/lib/catalogNumbers";
-import { checkAdminSession, loginAdmin } from "@/lib/auth-client";
+import {
+  checkAdminSession,
+  loginAdminResult,
+  logoutAdminResult,
+} from "@/lib/auth-client";
+import AdminDialog from "@/components/AdminDialog";
 
 import { useActiveExchangeRate } from "@/lib/useActiveExchangeRate";
 import React, { useState, useEffect, useMemo, useRef } from "react";
@@ -84,7 +97,9 @@ export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [passwordInput, setPasswordInput] = useState("");
-  const [loginError, setLoginError] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
+  const loggingOut = useRef(false);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [deletedCount, setDeletedCount] = useState(0);
@@ -142,11 +157,8 @@ export default function AdminPage() {
         if (data.products && Array.isArray(data.products)) {
           setProducts(data.products);
           setDeletedCount(data.deletedCount || 0);
-          localStorage.setItem(
-            "el_arca_products",
-            JSON.stringify(data.products),
-          );
-          localStorage.setItem(
+          safeStorageSet("el_arca_products", JSON.stringify(data.products));
+          safeStorageSet(
             "el_arca_deleted",
             (data.deletedCount || 0).toString(),
           );
@@ -158,14 +170,15 @@ export default function AdminPage() {
       console.warn("API error in admin, using localStorage fallback");
     }
 
-    const local = localStorage.getItem("el_arca_products");
-    const localDeleted = localStorage.getItem("el_arca_deleted");
+    const local = safeStorageGet("el_arca_products");
+    const localDeleted = safeStorageGet("el_arca_deleted");
     if (localDeleted) {
-      setDeletedCount(parseInt(localDeleted) || 0);
+      const count = Number(localDeleted);
+      setDeletedCount(Number.isSafeInteger(count) && count >= 0 ? count : 0);
     }
     if (local) {
       try {
-        setProducts(JSON.parse(local));
+        setProducts(readCatalogCache(local));
       } catch {
         setProducts([]);
       }
@@ -182,7 +195,7 @@ export default function AdminPage() {
     if (isAuthenticated) {
       fetchProducts();
 
-      const savedMin = localStorage.getItem("el_arca_eltoque_minimized");
+      const savedMin = safeStorageGet("el_arca_eltoque_minimized");
       if (savedMin === "true") {
         setIsEltoqueMinimized(true);
       }
@@ -249,7 +262,7 @@ export default function AdminPage() {
       setCurrentRate(data.rate);
       window.dispatchEvent(new Event("exchange-rate-changed"));
       try {
-        localStorage.setItem("el_arca_rate_updated", String(Date.now()));
+        safeStorageSet("el_arca_rate_updated", String(Date.now()));
       } catch {}
       triggerToast("Tasa del negocio guardada: " + data.rate + " CUP");
     } catch (error) {
@@ -265,17 +278,28 @@ export default function AdminPage() {
   // Handle Login Submit
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (await loginAdmin(passwordInput)) {
+    if (loggingIn) return;
+    setLoggingIn(true);
+    const result = await loginAdminResult(passwordInput);
+    setLoggingIn(false);
+    if (result.authenticated) {
       setIsAuthenticated(true);
 
-      setLoginError(false);
+      setLoginError("");
     } else {
-      setLoginError(true);
+      setLoginError(result.error || "No se pudo iniciar sesión");
     }
   };
 
   const handleLogout = async () => {
-    await fetch("/api/auth/session", { method: "DELETE" });
+    if (loggingOut.current) return;
+    loggingOut.current = true;
+    const result = await logoutAdminResult();
+    loggingOut.current = false;
+    if (!result.success) {
+      triggerToast(result.error || "Error al cerrar la sesión");
+      return;
+    }
     setIsAuthenticated(false);
 
     window.location.href = "/";
@@ -292,11 +316,15 @@ export default function AdminPage() {
 
   // Render mutations only after the server has committed them.
   const mutateCatalog = async (body: unknown) => {
-    const res = await fetch("/api/products", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const res =
+      (body as { action?: string }).action === "add"
+        ? await requestOperation("product-add", body as Record<string, unknown>)
+        : await fetch("/api/products", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(30000),
+          });
     const data = await res.json();
     if (!res.ok || !data.success)
       throw new Error(data.error || "No se guardó la operación");
@@ -304,8 +332,8 @@ export default function AdminPage() {
       setProducts(data.products);
       setDeletedCount(data.deletedCount || 0);
       try {
-        localStorage.setItem("el_arca_products", JSON.stringify(data.products));
-        localStorage.setItem("el_arca_deleted", String(data.deletedCount || 0));
+        safeStorageSet("el_arca_products", JSON.stringify(data.products));
+        safeStorageSet("el_arca_deleted", String(data.deletedCount || 0));
       } catch {
         /* Storage is optional. */
       }
@@ -623,6 +651,7 @@ export default function AdminPage() {
           const row = rawRows[r];
           if (!row || !Array.isArray(row)) continue;
           let foundHeader = false;
+          let namedStockColumn = -1;
           row.forEach((cell, idx) => {
             const s = cleanStr(cell).toUpperCase();
             if (s === "ID") {
@@ -651,10 +680,12 @@ export default function AdminPage() {
               s.includes("STOCK") ||
               s.includes("CANT")
             ) {
-              colStock = idx;
+              namedStockColumn = idx;
             }
           });
           if (foundHeader) {
+            // With named headers, an absent stock column means preserve stock.
+            colStock = namedStockColumn;
             headerRowIdx = r;
             break;
           }
@@ -819,10 +850,7 @@ export default function AdminPage() {
           throw new Error(imported.error || "No se pudo importar el archivo");
         setProducts(imported.products);
         setDeletedCount(imported.deletedCount || 0);
-        localStorage.setItem(
-          "el_arca_products",
-          JSON.stringify(imported.products),
-        );
+        safeStorageSet("el_arca_products", JSON.stringify(imported.products));
         let summaryMsg = `✅ ${parsedProducts.length} productos sincronizados. Los productos ausentes se conservan; el stock en blanco mantiene su valor anterior (1 para altas nuevas).`;
         if (skippedNoPriceCount > 0) {
           summaryMsg += `\n⚠️ Se omitieron ${skippedNoPriceCount} filas por no tener precio.`;
@@ -843,7 +871,21 @@ export default function AdminPage() {
       }
     };
 
-    reader.readAsArrayBuffer(file);
+    const readFailed = () => {
+      setIsProcessingExcel(false);
+      e.target.value = "";
+      triggerToast(
+        "❌ No se pudo leer el archivo Excel. Vuelve a seleccionarlo e inténtalo de nuevo.",
+        6000,
+      );
+    };
+    reader.onerror = readFailed;
+    reader.onabort = readFailed;
+    try {
+      reader.readAsArrayBuffer(file);
+    } catch {
+      readFailed();
+    }
   };
 
   // In /admin, only active products with stock > 0 are shown!
@@ -926,13 +968,18 @@ export default function AdminPage() {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-300 block">
+              <label
+                htmlFor="input-admin-password"
+                className="text-xs font-semibold text-gray-300 block"
+              >
                 Contraseña de Acceso
               </label>
               <div className="relative">
                 <input
                   id="input-admin-password"
                   type="password"
+                  autoComplete="current-password"
+                  maxLength={1024}
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
                   placeholder="Ingresa la clave de acceso"
@@ -946,16 +993,18 @@ export default function AdminPage() {
             {loginError && (
               <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4 shrink-0" />
-                <span>Contraseña incorrecta. Inténtalo nuevamente.</span>
+                <span role="alert">{loginError}</span>
               </div>
             )}
 
             <button
               id="btn-admin-login"
               type="submit"
+              disabled={loggingIn}
+              aria-busy={loggingIn}
               className="w-full py-3.5 rounded-xl gold-gradient-bg text-black font-extrabold text-sm shadow-gold-glow hover:scale-[1.02] active:scale-[0.98] transition-all"
             >
-              Ingresar al Panel
+              {loggingIn ? "Verificando acceso…" : "Ingresar al Panel"}
             </button>
           </form>
 
@@ -978,9 +1027,34 @@ export default function AdminPage() {
         isAdmin={true}
         onLogout={handleLogout}
         onRestoreCatalog={handleRestoreCatalog}
-        totalProducts={loading ? null : availableProducts.length}
       />
 
+      <OperationRecoveryNotice
+        kind="product-add"
+        onRecovered={() => {
+          setShowAddModal(false);
+          void fetchProducts();
+        }}
+      />
+      <nav
+        aria-label="Accesos operativos"
+        className="mx-auto flex w-full max-w-7xl flex-wrap gap-2 px-4 pt-4 text-sm"
+      >
+        {[
+          ["/admin/pos", "Ventas"],
+          ["/admin/pos/inventario", "Inventario"],
+          ["/admin/pos/historial", "Caja e historial"],
+          ["/admin/seguimiento", "Seguimiento"],
+        ].map(([href, label]) => (
+          <Link
+            key={href}
+            href={href}
+            className="inline-flex min-h-11 items-center rounded-xl border border-white/15 px-3 text-gray-200 hover:border-[#D4AF37]/50"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Notificación de elTOQUE (Colapsable con Skeleton Anti-CLS) */}
         {loadingRates ? (
@@ -990,10 +1064,10 @@ export default function AdminPage() {
               <div className="h-3 w-32 bg-white/10 rounded" />
             </div>
           ) : (
-            <div className="glass-panel p-4 rounded-2xl border border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 animate-pulse shadow-lg">
-              <div className="flex items-center gap-3 w-full md:w-auto">
+            <div className="glass-panel p-4 rounded-2xl border border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 animate-pulse shadow-lg overflow-hidden">
+              <div className="flex min-w-0 items-center gap-3 w-full md:w-auto">
                 <div className="w-10 h-10 rounded-full bg-white/10 shrink-0" />
-                <div className="space-y-2 flex-1">
+                <div className="space-y-2 flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <div className="h-4 w-44 bg-white/10 rounded-lg" />
                     <div className="h-4 w-24 bg-white/10 rounded-full" />
@@ -1022,7 +1096,7 @@ export default function AdminPage() {
             }`}
             onClick={() => {
               setIsEltoqueMinimized(false);
-              localStorage.setItem("el_arca_eltoque_minimized", "false");
+              safeStorageSet("el_arca_eltoque_minimized", "false");
             }}
           >
             {eltoqueRate === currentRate ? (
@@ -1095,7 +1169,7 @@ export default function AdminPage() {
               <button
                 onClick={() => {
                   setIsEltoqueMinimized(true);
-                  localStorage.setItem("el_arca_eltoque_minimized", "true");
+                  safeStorageSet("el_arca_eltoque_minimized", "true");
                 }}
                 className="px-4 py-2 rounded-xl bg-[#10131E] hover:bg-white/5 border border-white/10 text-gray-300 text-xs font-semibold transition-colors flex items-center gap-1"
               >
@@ -1123,12 +1197,29 @@ export default function AdminPage() {
               Panel Administrativo Activo
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
-              Gestión de Catálogo en Vivo
+              Gestión del catálogo
             </h1>
             <p className="text-xs sm:text-sm text-gray-300">
-              Puedes subir un nuevo Excel (.xlsx) o exportar el catálogo en
-              tiempo real.
+              Administra productos, precios y existencias. Importa o exporta el
+              catálogo en Excel (.xlsx).
             </p>
+            <button
+              type="button"
+              onClick={() => {
+                const category =
+                  selectedCategory === "ALL" ? "DISPLAY" : selectedCategory;
+                setNewCategory(category);
+                setNewCalidadSelect(
+                  CATEGORIES.find((item) => item.id === category)!.qualities[0],
+                );
+                setToastMessage(null);
+                setShowAddModal(true);
+              }}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-2 text-xs font-bold text-[#E5C158] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Nuevo producto
+            </button>
           </div>
 
           {/* Action Buttons: 2 filas organizadas */}
@@ -1191,7 +1282,10 @@ export default function AdminPage() {
               {/* Cargar Excel */}
               <button
                 id="btn-open-excel-modal"
-                onClick={() => setShowExcelModal(true)}
+                onClick={() => {
+                  setToastMessage(null);
+                  setShowExcelModal(true);
+                }}
                 className="h-11 px-4 rounded-xl bg-teal-600/20 hover:bg-teal-600/30 text-teal-300 border border-teal-500/40 font-bold text-xs flex items-center justify-center gap-2 transition-all hover:scale-[1.02] shadow-sm"
               >
                 <FileSpreadsheet className="w-4 h-4 text-teal-400 motion-safe:animate-pulse shrink-0" />
@@ -1308,6 +1402,8 @@ export default function AdminPage() {
             </div>
             <input
               id="input-admin-search"
+              aria-label="Buscar productos para administrar"
+              maxLength={200}
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -1353,96 +1449,137 @@ export default function AdminPage() {
 
       {/* Upload Excel Modal */}
       {showExcelModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg glass-panel rounded-3xl p-6 sm:p-8 border border-emerald-500/40 shadow-2xl relative space-y-6">
-            <button
-              onClick={() => setShowExcelModal(false)}
-              className="absolute top-5 right-5 text-gray-400 hover:text-white"
-            >
-              <X className="w-6 h-6" />
-            </button>
+        <AdminDialog
+          labelledBy="excel-dialog-title"
+          busy={isProcessingExcel}
+          onClose={() => setShowExcelModal(false)}
+          notice={toastMessage}
+          className="border-emerald-500/40 space-y-6"
+        >
+          <button
+            type="button"
+            aria-label="Cerrar importación de Excel"
+            disabled={isProcessingExcel}
+            onClick={() => setShowExcelModal(false)}
+            className="absolute top-5 right-5 text-gray-400 hover:text-white"
+          >
+            <X className="w-6 h-6" />
+          </button>
 
-            <div className="space-y-2">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                <FileSpreadsheet className="w-6 h-6" />
+          <div className="space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <FileSpreadsheet className="w-6 h-6" />
+            </div>
+            <h3
+              id="excel-dialog-title"
+              className="text-xl font-bold text-white"
+            >
+              Actualizar Catálogo desde Excel
+            </h3>
+            <p className="text-xs text-gray-300 leading-relaxed">
+              Selecciona tu archivo de Excel (ej.{" "}
+              <strong className="text-emerald-300">
+                EL ARCA DISPLAY CLUB.xlsx
+              </strong>
+              ). El sistema leerá automáticamente la hoja{" "}
+              <strong>DISPLAYS</strong> y actualizará todos los modelos para tus
+              clientes al instante.
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            <div
+              role="button"
+              tabIndex={isProcessingExcel ? -1 : 0}
+              aria-disabled={isProcessingExcel}
+              aria-label="Seleccionar archivo Excel"
+              onKeyDown={(event) => {
+                if (
+                  !isProcessingExcel &&
+                  (event.key === "Enter" || event.key === " ")
+                ) {
+                  event.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              onClick={() => {
+                if (!isProcessingExcel) fileInputRef.current?.click();
+              }}
+              className="border-2 border-dashed border-emerald-500/40 hover:border-emerald-400 rounded-2xl p-8 text-center cursor-pointer bg-emerald-950/10 hover:bg-emerald-950/20 transition-all space-y-3"
+            >
+              <Upload className="w-10 h-10 text-emerald-400 mx-auto animate-pulse" />
+              <div>
+                <span className="text-sm font-bold text-white block">
+                  Haz clic aquí para seleccionar tu archivo Excel (.xlsx)
+                </span>
+                <span className="text-xs text-gray-400">
+                  Soporta archivos .xlsx con las columnas MARCA, MODELO,
+                  CALIDAD, PRECIO
+                </span>
               </div>
-              <h3 className="text-xl font-bold text-white">
-                Actualizar Catálogo desde Excel
-              </h3>
-              <p className="text-xs text-gray-300 leading-relaxed">
-                Selecciona tu archivo de Excel (ej.{" "}
-                <strong className="text-emerald-300">
-                  EL ARCA DISPLAY CLUB.xlsx
-                </strong>
-                ). El sistema leerá automáticamente la hoja{" "}
-                <strong>DISPLAYS</strong> y actualizará todos los modelos para
-                tus clientes al instante.
-              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                disabled={isProcessingExcel}
+                accept=".xlsx, .xls"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
             </div>
 
-            <div className="space-y-4">
+            {isProcessingExcel && (
               <div
-                onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-emerald-500/40 hover:border-emerald-400 rounded-2xl p-8 text-center cursor-pointer bg-emerald-950/10 hover:bg-emerald-950/20 transition-all space-y-3"
+                role="status"
+                className="text-center py-2 text-xs font-bold text-emerald-400 animate-pulse"
               >
-                <Upload className="w-10 h-10 text-emerald-400 mx-auto animate-pulse" />
-                <div>
-                  <span className="text-sm font-bold text-white block">
-                    Haz clic aquí para seleccionar tu archivo Excel (.xlsx)
-                  </span>
-                  <span className="text-xs text-gray-400">
-                    Soporta archivos .xlsx con las columnas MARCA, MODELO,
-                    CALIDAD, PRECIO
-                  </span>
-                </div>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".xlsx, .xls"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
+                Procesando hoja de cálculo y actualizando catálogo...
               </div>
+            )}
 
-              {isProcessingExcel && (
-                <div className="text-center py-2 text-xs font-bold text-emerald-400 animate-pulse">
-                  Procesando hoja de cálculo y actualizando catálogo...
-                </div>
-              )}
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowExcelModal(false)}
-                  className="px-4 py-2 rounded-xl bg-gray-800 text-gray-300 text-xs font-bold hover:bg-gray-700"
-                >
-                  Cerrar
-                </button>
-              </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={isProcessingExcel}
+                onClick={() => setShowExcelModal(false)}
+                className="px-4 py-2 rounded-xl bg-gray-800 text-gray-300 text-xs font-bold hover:bg-gray-700"
+              >
+                Cerrar
+              </button>
             </div>
           </div>
-        </div>
+        </AdminDialog>
       )}
 
       {/* Add New Single Product Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg glass-panel rounded-3xl p-6 sm:p-8 border border-[#D4AF37]/40 shadow-2xl relative space-y-6">
-            <button
-              onClick={() => setShowAddModal(false)}
-              className="absolute top-5 right-5 text-gray-400 hover:text-white"
-            >
-              <X className="w-6 h-6" />
-            </button>
+        <AdminDialog
+          labelledBy="add-dialog-title"
+          busy={savingProduct}
+          onClose={() => setShowAddModal(false)}
+          notice={toastMessage}
+          className="border-[#D4AF37]/40 space-y-6"
+        >
+          <button
+            type="button"
+            aria-label="Cerrar alta de producto"
+            disabled={savingProduct}
+            onClick={() => setShowAddModal(false)}
+            className="absolute top-5 right-5 text-gray-400 hover:text-white"
+          >
+            <X className="w-6 h-6" />
+          </button>
 
-            <div className="space-y-1">
-              <h3 className="text-xl font-bold text-white">Agregar producto</h3>
-              <p className="text-xs text-gray-400">
-                Añade un repuesto individual al catálogo público en tiempo real.
-              </p>
-            </div>
+          <div className="space-y-1">
+            <h3 id="add-dialog-title" className="text-xl font-bold text-white">
+              Agregar producto
+            </h3>
+            <p className="text-xs text-gray-400">
+              Añade un repuesto individual al catálogo público en tiempo real.
+            </p>
+          </div>
 
-            <form onSubmit={handleAddProduct} className="space-y-4">
+          <form onSubmit={handleAddProduct}>
+            <fieldset disabled={savingProduct} className="space-y-4">
               <label className="block text-xs font-semibold text-gray-300">
                 Categoría
                 <select
@@ -1465,11 +1602,17 @@ export default function AdminPage() {
                 </select>
               </label>
               <div>
-                <label className="text-xs font-semibold text-gray-300 block mb-1">
+                <label
+                  htmlFor="new-product-brand"
+                  className="text-xs font-semibold text-gray-300 block mb-1"
+                >
                   Marca
                 </label>
                 <input
                   type="text"
+                  aria-label="Marca del nuevo producto"
+                  id="new-product-brand"
+                  maxLength={200}
                   value={newMarca}
                   onChange={(e) => setNewMarca(e.target.value.toUpperCase())}
                   placeholder="ej. SAMSUNG, IPHONE, XIAOMI"
@@ -1479,11 +1622,17 @@ export default function AdminPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-gray-300 block mb-1">
+                <label
+                  htmlFor="new-product-model"
+                  className="text-xs font-semibold text-gray-300 block mb-1"
+                >
                   Producto / modelo
                 </label>
                 <input
                   type="text"
+                  aria-label="Producto o modelo"
+                  id="new-product-model"
+                  maxLength={2000}
                   value={newModelo}
                   onChange={(e) => setNewModelo(e.target.value.toUpperCase())}
                   placeholder={
@@ -1500,10 +1649,15 @@ export default function AdminPage() {
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 [&>div:first-child]:col-span-2 sm:[&>div:first-child]:col-span-1">
                 <div>
-                  <label className="text-xs font-semibold text-gray-300 block mb-1">
+                  <label
+                    htmlFor="new-product-quality"
+                    className="text-xs font-semibold text-gray-300 block mb-1"
+                  >
                     Calidad
                   </label>
                   <select
+                    aria-label="Calidad del nuevo producto"
+                    id="new-product-quality"
                     value={newCalidadSelect}
                     onChange={(e) => setNewCalidadSelect(e.target.value)}
                     className="w-full px-3 py-3 bg-[#10131E] border border-white/10 rounded-xl text-white text-xs focus:border-[#D4AF37] focus:outline-none cursor-pointer"
@@ -1520,11 +1674,17 @@ export default function AdminPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-gray-300 block mb-1">
+                  <label
+                    htmlFor="new-product-price"
+                    className="text-xs font-semibold text-gray-300 block mb-1"
+                  >
                     Precio ($ USD)
                   </label>
                   <input
                     type="number"
+                    aria-label="Precio en dólares"
+                    id="new-product-price"
+                    min="0"
                     step="0.01"
                     value={newPrecio}
                     onChange={(e) => setNewPrecio(e.target.value)}
@@ -1535,11 +1695,17 @@ export default function AdminPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-emerald-400 block mb-1">
+                  <label
+                    htmlFor="new-product-stock"
+                    className="text-xs font-semibold text-emerald-400 block mb-1"
+                  >
                     Stock Inicial
                   </label>
                   <input
                     type="number"
+                    aria-label="Stock inicial"
+                    id="new-product-stock"
+                    step="1"
                     min="0"
                     value={newStock}
                     onChange={(e) => setNewStock(e.target.value)}
@@ -1552,12 +1718,18 @@ export default function AdminPage() {
 
               {newCalidadSelect === "CUSTOM" && (
                 <div>
-                  <label className="text-xs font-semibold text-amber-300 block mb-1">
+                  <label
+                    htmlFor="new-product-custom-quality"
+                    className="text-xs font-semibold text-amber-300 block mb-1"
+                  >
                     Escribe la calidad personalizada (ej. ORIGINAL C/M
                     ESPECIAL):
                   </label>
                   <input
                     type="text"
+                    aria-label="Calidad personalizada"
+                    id="new-product-custom-quality"
+                    maxLength={200}
                     value={newCalidadCustom}
                     onChange={(e) => setNewCalidadCustom(e.target.value)}
                     placeholder="ej. ORIGINAL CON MARCO C/M"
@@ -1570,6 +1742,7 @@ export default function AdminPage() {
               <div className="pt-2 flex justify-end gap-3">
                 <button
                   type="button"
+                  disabled={savingProduct}
                   onClick={() => setShowAddModal(false)}
                   className="px-4 py-2.5 rounded-xl bg-gray-800 text-gray-300 text-xs font-bold hover:bg-gray-700"
                 >
@@ -1578,19 +1751,23 @@ export default function AdminPage() {
 
                 <button
                   type="submit"
+                  disabled={savingProduct}
+                  aria-busy={savingProduct}
                   className="px-5 py-2.5 rounded-xl gold-gradient-bg text-black text-xs font-extrabold shadow-gold-glow"
                 >
-                  Guardar producto
+                  {savingProduct ? "Guardando producto…" : "Guardar producto"}
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
+            </fieldset>
+          </form>
+        </AdminDialog>
       )}
 
       {/* Toast Notification Banner - Always on top (z-[100]) */}
-      {toastMessage && (
+      {toastMessage && !showExcelModal && !showAddModal && (
         <div
+          role="status"
+          aria-live="polite"
           className={`fixed bottom-6 right-6 z-[100] glass-panel px-5 py-4 rounded-2xl shadow-2xl flex items-start gap-3 border max-w-lg transition-all duration-300 ${
             toastMessage.toLowerCase().includes("error") ||
             toastMessage.includes("❌")

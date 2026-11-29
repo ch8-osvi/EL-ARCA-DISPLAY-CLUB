@@ -1,0 +1,74 @@
+{
+  "recordedAt": "2026-11-23T07:45:37.410Z",
+  "date": "2026-11-23",
+  "timezone": "America/New_York",
+  "scope": "Consolidated local source, temporary MongoDB databases, offline OCR and simulated messaging. No deployment or real message sent.",
+  "unit": {
+    "passed": 217,
+    "failed": 0,
+    "skipped": 0,
+    "evidence": "scratch/implementation-2026-11-23-followup/unit-consolidated.log"
+  },
+  "browser": {
+    "passed": 94,
+    "failed": 0,
+    "skipped": 0,
+    "evidence": "navegador.json"
+  },
+  "typecheck": {
+    "status": "passed",
+    "evidence": "scratch/implementation-2026-11-23-followup/typecheck-final.log"
+  },
+  "build": {
+    "status": "passed",
+    "evidence": "scratch/implementation-2026-11-23-followup/build-consolidated.log"
+  },
+  "source": {
+    "deployment": "dpl_9GJPBC7Ygk6jsWN12LWZ38Kmggr5",
+    "alias": "elarca-displayclub.vercel.app",
+    "files": 203,
+    "integrityVerified": true,
+    "currentAliasVerified": true,
+    "evidence": "fuentes.json"
+  },
+  "ocr": {
+    "engine": "Tesseract local",
+    "realLocalEngine": true,
+    "formats": [
+      "PNG",
+      "JPEG 80 %"
+    ],
+    "cloudRequests": 0,
+    "evidence": "ocr-local.json"
+  },
+  "inheritedIsolatedIntegrations": {
+    "count": 6,
+    "evidence": "../qa-2026-11-22/resultados.json"
+  },
+  "dependencies": {
+    "next": "15.5.29",
+    "mongoose": "9.11.4",
+    "webAdvisories": 0,
+    "bridgeAdvisories": 0
+  },
+  "localTestStorage": {
+    "configured": false,
+    "realUploadVerified": false
+  },
+  "localTestAI": {
+    "configured": false,
+    "liveGenerationVerified": false
+  },
+  "evidenceHashes": {
+    "browser": "e4a28e41f19963e98371a7c87b096f7f3f96d056c0f48021521cd523861f8ae4",
+    "build": "f9b792210e14ba057941158ff4c0425a9f2d14ad40e01799c11f858a2cd21271",
+    "ocr": "0c6614103cc1f3802e47bc3fb3c136632fac0f6e6784057b0f4c798d9e13ce55"
+  },
+  "pending": [
+    "Coordinated MongoDB credential rotation",
+    "Real S3 test configuration and storage flow",
+    "Cloud AI and WhatsApp with agreed test recipients",
+    "Safari/iPhone, physical printers and paper",
+    "Remote CI execution and later deployment with rollback verification"
+  ]
+}

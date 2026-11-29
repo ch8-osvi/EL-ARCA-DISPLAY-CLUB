@@ -4,6 +4,7 @@ import { CategoryDetails } from "@/components/ProductIdentity";
 import React, { useMemo, useState } from "react";
 import { AlertCircle, Plus, Search, Trash2, X } from "lucide-react";
 import { Product } from "@/lib/types";
+import { createManualSticker, isManualSticker } from "@/lib/manualSticker";
 import { fuzzyMatchProduct } from "@/lib/searchUtils";
 import { productLabel, parseQty } from "@/lib/labelLayout";
 import { StockFilter } from "./BoxEditor";
@@ -43,6 +44,11 @@ export default function SingleStickersManager({
   const [copies, setCopies] = useState("1");
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [manualText, setManualText] = useState("");
+  const [manualCopies, setManualCopies] = useState("1");
+  const quickManualText = search.trim();
+  const canUseQuickManual =
+    quickManualText.length > 0 && quickManualText.length <= 160;
 
   const results = useMemo(() => {
     const pool =
@@ -77,6 +83,7 @@ export default function SingleStickersManager({
     }
     onAddItem(selected, n);
     setSelected(null);
+    setOpen(false);
     setSearch("");
     setCopies("1");
     setPickerError(null);
@@ -86,6 +93,67 @@ export default function SingleStickersManager({
 
   return (
     <div className="space-y-4">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const text = manualText.trim();
+          const qty = parseQty(manualCopies);
+          if (
+            !text ||
+            text.length > 500 ||
+            qty === null ||
+            qty > 10000 ||
+            items.reduce((n, item) => n + item.copies, 0) + qty > 10000
+          ) {
+            setPickerError(
+              "Escribe hasta 500 caracteres y una cantidad entera; máximo 10.000 stickers por lote.",
+            );
+            return;
+          }
+          onAddItem(createManualSticker(text), qty);
+          setManualText("");
+          setManualCopies("1");
+          setPickerError(null);
+        }}
+        className="glass-panel space-y-3 rounded-2xl border border-[#D4AF37]/30 p-4"
+      >
+        <h3 className="text-sm font-bold">Etiqueta manual</h3>
+        <p className="text-xs text-gray-400">
+          Imprime texto libre con el logo de El Arca. No crea productos ni
+          cambia el inventario.
+        </p>
+        <label className="block text-sm">
+          Texto de la etiqueta
+          <textarea
+            value={manualText}
+            onChange={(event) => setManualText(event.target.value)}
+            maxLength={500}
+            required
+            className="mt-1 min-h-20 w-full rounded-xl border border-white/15 bg-[#10131E] p-3 text-base"
+          />
+        </label>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="text-sm">
+            Copias
+            <input
+              type="number"
+              min={1}
+              max={10000}
+              step={1}
+              value={manualCopies}
+              onChange={(event) => setManualCopies(event.target.value)}
+              className="ml-2 min-h-11 w-24 rounded-lg border border-white/15 bg-[#10131E] p-2 text-base"
+              required
+            />
+          </label>
+          <button
+            type="submit"
+            className="min-h-11 rounded-lg bg-[#D4AF37] px-4 font-bold text-black"
+          >
+            Añadir etiqueta manual
+          </button>
+        </div>
+      </form>
       {/* Selector Rápido */}
       <div className="glass-panel rounded-2xl p-4 sm:p-5 border border-[#D4AF37]/30 space-y-3 relative z-30">
         <div className="flex items-center justify-between">
@@ -99,13 +167,21 @@ export default function SingleStickersManager({
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2">
-          <div className="relative flex-1">
+          <div
+            className="relative flex-1"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                setOpen(false);
+            }}
+          >
             <Search className="w-4 h-4 text-gray-500 absolute left-3 top-2.5" />
             <input
               type="text"
               value={
                 selected
-                  ? `${productLabel(selected)} · ${selected.calidad}`
+                  ? [productLabel(selected), selected.calidad]
+                      .filter(Boolean)
+                      .join(" · ")
                   : search
               }
               onChange={(e) => {
@@ -115,17 +191,42 @@ export default function SingleStickersManager({
                 setPickerError(null);
               }}
               onFocus={() => setOpen(true)}
-              onBlur={() => setTimeout(() => setOpen(false), 150)}
               placeholder={
                 stockFilter === "stock"
                   ? "Buscar modelo con stock…"
                   : "Buscar en todo el catálogo…"
               }
               autoComplete="off"
+              aria-label="Buscar modelo o escribir texto para el sticker"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setOpen(false);
+              }}
               className="w-full pl-9 pr-3 py-2 bg-[#10131E] border border-white/10 rounded-xl text-white placeholder-gray-500 text-sm focus:outline-none focus:border-[#D4AF37] transition-all"
             />
             {open && !selected && (
               <ul className="absolute z-50 mt-1 w-full max-h-64 overflow-y-auto rounded-xl border border-[#D4AF37]/40 bg-[#0D0F17] shadow-2xl shadow-black">
+                {canUseQuickManual && (
+                  <li className="border-b border-[#D4AF37]/20">
+                    <button
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        setSelected(createManualSticker(quickManualText));
+                        setOpen(false);
+                        setPickerError(null);
+                      }}
+                      className="w-full break-words px-3 py-2 text-left text-sm font-semibold text-[#E5C158] hover:bg-[#D4AF37]/10 focus-visible:bg-[#D4AF37]/10"
+                    >
+                      Usar «{quickManualText}» como texto del sticker
+                    </button>
+                  </li>
+                )}
+                {quickManualText.length > 160 && (
+                  <li className="px-3 py-2 text-xs text-gray-400">
+                    El texto rápido admite hasta 160 caracteres. Para un texto
+                    más largo, usa Etiqueta manual.
+                  </li>
+                )}
                 {results.length === 0 ? (
                   <li className="px-3 py-3 text-xs text-gray-400">
                     Sin resultados
@@ -175,10 +276,15 @@ export default function SingleStickersManager({
           </div>
 
           <div className="flex items-center gap-2">
-            <label className="text-[11px] text-gray-400 font-semibold shrink-0">
+            <label
+              htmlFor="single-sticker-copies"
+              className="text-[11px] text-gray-400 font-semibold shrink-0"
+            >
               Stickers:
             </label>
             <input
+              id="single-sticker-copies"
+              aria-label="Cantidad de stickers a añadir"
               type="number"
               inputMode="numeric"
               min={1}
@@ -259,7 +365,11 @@ export default function SingleStickersManager({
                 <span className="block text-sm font-bold text-white truncate">
                   {productLabel(item.product)}
                 </span>
-                <CategoryDetails category={item.product.categoria} />
+                {isManualSticker(item.product) ? (
+                  <span className="text-xs text-gray-400">Etiqueta manual</span>
+                ) : (
+                  <CategoryDetails category={item.product.categoria} />
+                )}
                 <span className="block text-[11px] text-[#E5C158] truncate">
                   {item.product.calidad}
                 </span>
@@ -271,13 +381,24 @@ export default function SingleStickersManager({
                   <input
                     type="number"
                     min={1}
+                    max={10000}
+                    step={1}
+                    aria-label={`Cantidad de stickers de ${productLabel(item.product)}`}
                     value={item.copies}
                     onChange={(e) => {
-                      const val = parseInt(e.target.value, 10);
-                      onUpdateCopies(
-                        item.uid,
-                        Number.isFinite(val) && val > 0 ? val : 1,
-                      );
+                      const val = parseQty(e.target.value);
+                      if (
+                        val === null ||
+                        val > 10000 ||
+                        totalStickers - item.copies + val > 10000
+                      ) {
+                        setPickerError(
+                          "La cantidad debe ser entera; máximo 10.000 stickers en el lote.",
+                        );
+                        return;
+                      }
+                      onUpdateCopies(item.uid, val);
+                      setPickerError(null);
                     }}
                     className="w-16 px-2 py-1 bg-[#090A0F] border border-white/10 rounded-lg text-white text-xs text-center focus:outline-none focus:border-[#D4AF37]"
                   />

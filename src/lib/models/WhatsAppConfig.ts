@@ -6,6 +6,7 @@ export interface IWhatsAppConfig extends Document {
   botPhone: string;
   botStatus: "online" | "offline";
   lastPingAt?: Date;
+  bridgeProtocol?: number;
 }
 
 const WhatsAppConfigSchema = new Schema<IWhatsAppConfig>(
@@ -25,6 +26,7 @@ const WhatsAppConfigSchema = new Schema<IWhatsAppConfig>(
       default: "offline",
     },
     lastPingAt: { type: Date },
+    bridgeProtocol: Number,
   },
   {
     timestamps: true,

@@ -5,6 +5,7 @@ import { BotConversation, BotOperation } from "@/lib/models/BotState";
 import { normalizePhoneNumber, validPhone } from "@/lib/whatsapp/identity";
 import { randomUUID } from "node:crypto";
 import { atomicResponse } from "@/lib/security/atomic-response";
+import { setAttention } from "@/lib/whatsapp/attention";
 export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const denied = await requireAdmin(req);
@@ -78,18 +79,7 @@ export async function POST(req: Request) {
           (p) => p !== phone,
         );
       else if (["pause", "resume"].includes(body.action))
-        await BotConversation.updateOne(
-          { _id: phone },
-          body.action === "pause"
-            ? { $set: { paused: true }, $unset: { expiresAt: 1 } }
-            : {
-                $set: {
-                  paused: false,
-                  expiresAt: new Date(Date.now() + 86400000),
-                },
-              },
-          { upsert: true },
-        );
+        await setAttention(phone, body.action === "pause", "web-admin");
       else return Response.json({ error: "Acción inválida" }, { status: 400 });
       await cfg.save();
       await BotOperation.create({

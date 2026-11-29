@@ -185,24 +185,31 @@ function serviceFixture({
   admin = false,
   history = [],
   categories = ["DISPLAY"],
+  catalogQuery,
+  aiError,
 } = {}) {
   const calls = [],
     logs = [],
     proposals = [];
   const service = load("src/lib/whatsapp/service.ts", {
+    "../models/BotKnowledge": {
+      BotKnowledge: { findById: () => ({ lean: async () => ({}) }) },
+    },
     "@/lib/mongoose": { __esModule: true, default: async () => {} },
     "@/lib/models/Product": {
       Product: {
-        aggregate: async () =>
-          categories.map((categoria) => ({
-            categoria,
-            id: "a12",
-            marca: "SAMSUNG",
-            modelo: "A12",
-            calidad: "INCELL",
-            precio: 15,
-            stock: 3,
-          })),
+        aggregate:
+          catalogQuery ||
+          (async () =>
+            categories.map((categoria) => ({
+              categoria,
+              id: "a12",
+              marca: "SAMSUNG",
+              modelo: "A12",
+              calidad: "INCELL",
+              precio: 15,
+              stock: 3,
+            }))),
         findOne: () => ({ lean: async () => null }),
       },
     },
@@ -245,6 +252,7 @@ function serviceFixture({
     "@/lib/ai/gemini": {
       queryGemini: async (system, contents, tools) => {
         calls.push({ system, contents, tools });
+        if (aiError) throw aiError;
         return calls.length === 1
           ? { text: transcript, tokens: 10, actions: [] }
           : {
@@ -270,6 +278,101 @@ function serviceFixture({
   return { service, calls, logs, proposals };
 }
 const voice = { data: "T0dH", mimeType: "audio/ogg", seconds: 1 };
+test("cliente: Note 10 Pro pregunta solo la red cuando las fichas 4G y 5G difieren", async () => {
+  const question = "Pantalla de Xiaomi Redmi Note 10 Pro";
+  const f = serviceFixture({
+    history: [{ sender: "user", text: question }],
+    catalogQuery: async () =>
+      ["4G", "5G"].map((network) => ({
+        id: network,
+        modelo: `REDMI NOTE 10 PRO ${network}`,
+        marca: "XIAOMI",
+        categoria: "DISPLAY",
+        calidad: "INCELL",
+        precio: network === "4G" ? 14 : 20,
+        stock: network === "4G" ? 3 : 0,
+      })),
+  });
+  assert.equal(
+    await f.service.processWhatsAppAiMessage(question, "5350000001"),
+    "¿Tu teléfono es la versión 4G o 5G?",
+  );
+  assert.match(
+    await f.service.processWhatsAppAiMessage("4G", "5350000001"),
+    /NOTE 10 PRO 4G[\s\S]*14 USD/,
+  );
+  assert.equal(
+    await f.service.processWhatsAppAiMessage("5G", "5350000001"),
+    "Este modelo está agotado.",
+  );
+  assert.equal(f.calls.length, 0);
+});
+
+test("cliente: batería iPhone 11 sin coincidencia conserva los datos ya dados", async () => {
+  const f = serviceFixture({ catalogQuery: async () => [] });
+  const reply = await f.service.processWhatsAppAiMessage(
+    "Batería d iPhone 11?",
+    "5350000001",
+  );
+  assert.match(reply, /No encontré una batería que coincida.*HUMANO/);
+  assert.doesNotMatch(reply, /confirma|versión|\d+ USD/i);
+  assert.equal(f.calls.length, 0);
+});
+
+test("cliente: una consulta corta de disponibilidad retiene el modelo anterior pese a una errata", async () => {
+  const f = serviceFixture({
+    history: [{ sender: "user", text: "Pantalla 13 pro Max ?" }],
+    catalogQuery: async () => [
+      {
+        id: "qa-iphone13",
+        modelo: "IPHONE 13 PRO MAX",
+        marca: "IPHONE",
+        categoria: "DISPLAY",
+        calidad: "OLED",
+        stock: 0,
+        precio: 50,
+      },
+    ],
+  });
+  for (const message of ["¿Tienes?", "Rienes"])
+    assert.equal(
+      await f.service.processWhatsAppAiMessage(message, "5350000001"),
+      "Este modelo está agotado.",
+    );
+  assert.equal(f.calls.length, 0);
+});
+test("cliente: lista centros de carga disponibles y conserva la petición al responder Todas", async () => {
+  const question = "Dime todas las regiones de cargas que hay disponibles";
+  const previous = {
+    sender: "user",
+    text: "Pantalla de Xiaomi Redmi Note 10 Pro 5G",
+  };
+  const catalogQuery = async (pipeline) => {
+    const filter = pipeline[0].$match;
+    assert.equal(filter.isHidden, false);
+    assert.deepEqual(filter.stock, { $gt: 0 });
+    assert.deepEqual(filter.categoria, { $in: ["REPUESTO", "TAPA"] });
+    assert.ok(filter.$and[0].modelo.test("REGION DE CARGA A05S"));
+    assert.ok(filter.$and[1].modelo.$not.test("FLEX DE CARGA"));
+    return [{ modelo: "REGION DE CARGA A05S", categoria: "REPUESTO" }];
+  };
+  for (const message of [question, "Todas"]) {
+    const f = serviceFixture({
+      history:
+        message === question
+          ? [previous]
+          : [previous, { sender: "user", text: question }],
+      catalogQuery,
+    });
+    const reply = await f.service.processWhatsAppAiMessage(
+      message,
+      "5350000001",
+    );
+    assert.match(reply, /Centros de carga disponibles/);
+    assert.match(reply, /REGION DE CARGA A05S/);
+    assert.equal(f.calls.length, 0);
+  }
+});
 test("puente: solo errores Signal conocidos son recuperables, no errores generales de sesión o disco", () => {
   const { recoverableSignalError } = require("../../whatsapp-bridge/errors");
   const signal = new Error("Bad MAC");
@@ -293,14 +396,14 @@ test("audio → Gemini → catálogo: consulta usa transcripción, registra toke
     { audio: voice },
   );
   assert.match(reply, /15 USD/);
-  assert.equal(f.calls.length, 2);
+  assert.equal(f.calls.length, 1);
   assert.equal(
     f.calls[0].contents[0].parts[0].inlineData.mimeType,
     "audio/ogg",
   );
-  assert.match(f.calls[1].contents.at(-1).parts[0].text, /Samsung A12/);
-  assert.equal(f.calls[1].tools, false);
-  assert.equal(f.logs[0].tokens, 30);
+  assert.equal(f.calls[0].tools, false);
+  assert.equal(f.logs[0].tokens, 10);
+  assert.equal(f.logs[0].actionExecuted, "CATALOGO_VERIFICADO");
   assert.match(f.logs[0].userMessage, /Samsung A12/);
   assert.doesNotMatch(JSON.stringify(f.logs), /T0dH/);
 });
@@ -352,6 +455,20 @@ test("cliente: saludo y agradecimiento no consumen IA ni repiten dirección", as
     await f.service.processWhatsAppAiMessage("Gracias", "5350000001"),
     "¡Con gusto!",
   );
+  assert.equal(
+    await f.service.processWhatsAppAiMessage("Okey", "5350000001"),
+    "De acuerdo.",
+  );
+  assert.equal(f.calls.length, 0);
+});
+test("cliente: saludo agrupado con modelo consulta el catálogo en vez de pedir el modelo otra vez", async () => {
+  const f = serviceFixture();
+  const reply = await f.service.processWhatsAppAiMessage(
+    "Hola\npantalla\nA12",
+    "5350000001",
+  );
+  assert.match(reply, /A12/);
+  assert.match(reply, /15 USD/);
   assert.equal(f.calls.length, 0);
 });
 test("cliente: modelo multicategoría pide una aclaración fundada sin inventar tapas", async () => {
@@ -371,9 +488,104 @@ test("cliente: prompt limita repeticiones y mantiene herramientas de escritura d
       { sender: "model", text: "Respuesta anterior" },
     ],
   });
-  await f.service.processWhatsAppAiMessage("¿Con marco?", "5350000001");
+  await f.service.processWhatsAppAiMessage(
+    "¿Qué diferencia tiene esa pantalla?",
+    "5350000001",
+  );
   assert.equal(f.calls[0].tools, false);
   assert.match(f.calls[0].system, /No menciones dirección/);
   assert.match(f.calls[0].system, /sin repetir saludos/);
+  assert.match(f.calls[0].system, /No ofrezcas reservar/);
+  assert.match(f.calls[0].system, /precio histórico/);
   assert.doesNotMatch(f.logs[0].botReply, /Asistente automático/);
+});
+
+test("cliente: fallo de proveedor ofrece ayuda sin exponer el error interno; admin conserva diagnóstico", async () => {
+  const error = new Error("Detalle interno de proveedor");
+  const client = serviceFixture({ aiError: error });
+  const reply = await client.service.processWhatsAppAiMessage(
+    "Qué diferencia tiene la pantalla A12",
+    "5350000001",
+  );
+  assert.match(reply, /HUMANO/);
+  assert.doesNotMatch(reply, /Detalle interno/);
+  assert.equal(client.logs[0].actionExecuted, "ERROR_IA");
+  const admin = serviceFixture({ admin: true, aiError: error });
+  assert.equal(
+    await admin.service.processWhatsAppAiMessage("Pantalla A12", "5350000001"),
+    error.message,
+  );
+});
+
+test("cliente: el servidor controla la firma aunque el modelo la repita", async () => {
+  const f = serviceFixture({
+    transcript:
+      "Disponible.\n\n_Asistente automático de El Arca Display Club_\n\n_Asistente automático de El Arca Display Club_",
+  });
+  const reply = await f.service.processWhatsAppAiMessage(
+    "Qué diferencia tiene la pantalla A12",
+    "5350000001",
+  );
+  assert.equal((reply.match(/Asistente automático/g) || []).length, 1);
+  const previous = serviceFixture({
+    transcript: "Disponible.\n\n_Asistente automático de El Arca Display Club_",
+    history: [{ sender: "user", text: "Pantalla A12" }],
+  });
+  assert.doesNotMatch(
+    await previous.service.processWhatsAppAiMessage(
+      "Qué diferencia tiene esa pantalla",
+      "5350000001",
+    ),
+    /Asistente automático/,
+  );
+});
+
+test("cliente: precio y disponibilidad verificados funcionan sin proveedor; ??? conserva modelo", async () => {
+  const f = serviceFixture({
+    aiError: new Error("Provider unavailable"),
+    history: [
+      { sender: "user", text: "Tienes pantalla Samsung A12" },
+      {
+        sender: "model",
+        text: "No pude completar la consulta en este momento",
+      },
+    ],
+  });
+  const reply = await f.service.processWhatsAppAiMessage("???", "5350000001");
+  assert.match(reply, /SAMSUNG A12/);
+  assert.match(reply, /Disponible/);
+  assert.match(reply, /15 USD/);
+  assert.doesNotMatch(reply, /Agotado|HUMANO|No contamos/);
+  assert.equal(f.calls.length, 0);
+});
+test("cliente: sin coincidencias pide confirmar y no afirma inexistencia; dimelo inicial no consume IA", async () => {
+  const f = serviceFixture({ categories: [] });
+  const reply = await f.service.processWhatsAppAiMessage(
+    "Pantalla Redmi Note 9",
+    "5350000001",
+  );
+  assert.match(reply, /coincidencia verificada/);
+  assert.doesNotMatch(reply, /no tenemos|no contamos/i);
+  assert.equal(f.calls.length, 0);
+  assert.match(
+    await f.service.processWhatsAppAiMessage("Dímelo.", "5350000001"),
+    /qué pieza/,
+  );
+});
+
+test("cliente: fotos del XR y del Redmi solicitan cuál mostrar primero, sin enviar imágenes", async () => {
+  const f = serviceFixture();
+  let image;
+  const reply = await f.service.processWhatsAppAiMessage(
+    "Mándame una foto del iPhone XR y del Redmi Note 8",
+    "5350000001",
+    {
+      onImage: (value) => {
+        image = value;
+      },
+    },
+  );
+  assert.match(reply, /primero/);
+  assert.equal(image, undefined);
+  assert.equal(f.calls.length, 0);
 });

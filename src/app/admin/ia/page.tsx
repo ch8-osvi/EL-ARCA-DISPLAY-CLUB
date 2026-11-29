@@ -956,6 +956,7 @@ export default function AIAssistantPage() {
               </button>
               <button
                 onClick={() => setShowHistorySidebar(false)}
+                aria-label="Cerrar historial de conversaciones"
                 className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors lg:hidden"
               >
                 <X className="w-4 h-4" />
@@ -1223,6 +1224,7 @@ export default function AIAssistantPage() {
             </div>
             <button
               onClick={() => setShowPromptsMobile(false)}
+              aria-label="Cerrar preguntas frecuentes"
               className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors lg:hidden"
             >
               <X className="w-4 h-4" />

@@ -1,8 +1,24 @@
 import { BotOutbound, BotInbox } from "@/lib/models/BotState";
+import { syncProviderDeliveryLog } from "./deliveryLog";
 /** Provider-specific sending never falls through to another account after an ambiguous timeout. */
 export async function dispatchProviderMessages() {
   const provider = process.env.WHATSAPP_PROVIDER || "bridge";
   if (provider === "bridge") return;
+  // Retry only the local history write, never an ambiguous provider send.
+  const pending = await BotOutbound.findOne({
+    provider,
+    deliveryLogPending: true,
+  })
+    .sort({ updatedAt: 1 })
+    .select("_id status")
+    .lean();
+  if (pending) {
+    await syncProviderDeliveryLog(pending._id, pending.status);
+    await BotOutbound.updateOne(
+      { _id: pending._id, status: pending.status },
+      { $set: { deliveryLogPending: false } },
+    );
+  }
   const message = await BotOutbound.findOneAndUpdate(
     { provider, status: "queued", expiresAt: { $gt: new Date() } },
     { $set: { status: "sending" } },
@@ -10,6 +26,14 @@ export async function dispatchProviderMessages() {
   );
   if (!message) return;
   try {
+    if (
+      message.kind === "image" ||
+      message.origin === "campaign" ||
+      message.origin === "test"
+    )
+      throw new Error(
+        "Este proveedor no admite imágenes ni campañas en esta versión",
+      );
     let url: string, headers: Record<string, string>, body: object;
     if (provider === "meta") {
       const inbound = await BotInbox.exists({
@@ -64,12 +88,22 @@ export async function dispatchProviderMessages() {
     message.providerId =
       data.messages?.[0]?.id || data.message?.id || data.id || "";
     message.status = "sent";
+    message.sentAt = new Date();
+    message.error = "";
+    message.deliveryLogPending = true;
     await message.save();
   } catch (err) {
     // Ambiguous provider failures need human review; blind retries can send twice.
     message.status = "failed";
     message.error =
       err instanceof Error ? err.message : "Estado de envío no confirmado";
+    message.deliveryLogPending = true;
     await message.save();
   }
+  // A log failure must not turn an accepted provider send into a failed send.
+  await syncProviderDeliveryLog(message._id, message.status);
+  await BotOutbound.updateOne(
+    { _id: message._id, status: message.status },
+    { $set: { deliveryLogPending: false } },
+  );
 }

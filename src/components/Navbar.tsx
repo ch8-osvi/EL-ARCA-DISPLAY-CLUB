@@ -8,7 +8,6 @@ import { LayoutGrid, List, Lock, Users, Eye } from "lucide-react";
 interface NavbarProps {
   viewMode?: ViewMode;
   onViewModeChange?: (mode: ViewMode) => void;
-  totalProducts?: number | null;
   isAdmin?: boolean;
   onLogout?: () => void;
   onRestoreCatalog?: () => void;
@@ -18,7 +17,6 @@ interface NavbarProps {
 export default function Navbar({
   viewMode = "grid",
   onViewModeChange,
-  totalProducts,
   isAdmin = false,
   onLogout,
   exchangeRate,
@@ -97,22 +95,6 @@ export default function Navbar({
               </span>
             </div>
           )}
-
-          {/* Total Modelos Badge */}
-          {isAdmin &&
-            (totalProducts === null || totalProducts === undefined ? (
-              <div className="hidden sm:block w-24 sm:w-28 h-6 sm:h-7 bg-[#171B2B] border border-[#D4AF37]/10 rounded-full animate-pulse"></div>
-            ) : (
-              typeof totalProducts === "number" && (
-                <div className="hidden sm:flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-[#171B2B] border border-[#D4AF37]/20 text-[11px] sm:text-xs text-[#E5DFD9]">
-                  <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                  <span className="font-semibold text-white">
-                    {totalProducts}
-                  </span>
-                  <span className="hidden sm:inline"> Modelos</span>
-                </div>
-              )
-            ))}
 
           {/* Live Visitor Counter for Admin */}
           {isAdmin &&

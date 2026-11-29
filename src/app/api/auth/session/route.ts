@@ -20,20 +20,44 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (!sameOrigin(req))
     return Response.json({ error: "Origen no permitido" }, { status: 403 });
-  if (
-    !(await allowRequest(
-      "login:" + (req.headers.get("x-forwarded-for")?.split(",")[0] || "local"),
-      8,
-      900,
-    ))
-  )
-    return Response.json(
-      { error: "Demasiados intentos. Espera 15 minutos." },
-      { status: 429 },
-    );
   try {
-    const body = await req.json(),
-      expected = process.env.ADMIN_PASSWORD;
+    if (
+      !(await allowRequest(
+        "login:" +
+          (req.headers.get("x-forwarded-for")?.split(",")[0] || "local"),
+        8,
+        900,
+      ))
+    )
+      return Response.json(
+        { error: "Demasiados intentos. Espera 15 minutos." },
+        {
+          status: 429,
+          headers: { "Retry-After": "900", "Cache-Control": "no-store" },
+        },
+      );
+  } catch {
+    return Response.json(
+      { error: "Acceso temporalmente no disponible. Inténtalo de nuevo." },
+      { status: 503 },
+    );
+  }
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return Response.json({ error: "Solicitud inválida" }, { status: 400 });
+  }
+  if (
+    !body ||
+    typeof body !== "object" ||
+    Array.isArray(body) ||
+    typeof body.password !== "string" ||
+    body.password.length > 1024
+  )
+    return Response.json({ error: "Solicitud inválida" }, { status: 400 });
+  try {
+    const expected = process.env.ADMIN_PASSWORD;
     if (!expected || expected.length < 8)
       return Response.json(
         { error: "Acceso administrativo pendiente de configurar" },
@@ -62,13 +86,23 @@ export async function POST(req: Request) {
       },
     );
   } catch {
-    return Response.json({ error: "Solicitud inválida" }, { status: 400 });
+    return Response.json(
+      { error: "No se pudo iniciar sesión. Inténtalo de nuevo." },
+      { status: 503 },
+    );
   }
 }
 export async function DELETE(req: Request) {
   if (!sameOrigin(req))
     return Response.json({ error: "Origen no permitido" }, { status: 403 });
-  await revokeSession(req);
+  try {
+    await revokeSession(req);
+  } catch {
+    return Response.json(
+      { error: "No se pudo cerrar la sesión. Inténtalo de nuevo." },
+      { status: 503 },
+    );
+  }
   return Response.json(
     { authenticated: false },
     {

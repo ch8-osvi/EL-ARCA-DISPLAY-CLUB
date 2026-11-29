@@ -8,7 +8,19 @@ export async function POST(req: Request) {
   if (denied) return denied;
   try {
     const b = await req.json();
-    if (typeof b.prompt !== "string" || b.prompt.length > 20000)
+    if (
+      !b ||
+      typeof b !== "object" ||
+      Array.isArray(b) ||
+      typeof b.prompt !== "string" ||
+      b.prompt.length > 20000 ||
+      (b.conversationId !== undefined &&
+        (typeof b.conversationId !== "string" ||
+          b.conversationId.length > 80)) ||
+      (b.requestId !== undefined &&
+        (typeof b.requestId !== "string" ||
+          !/^[a-z0-9:_-]{8,100}$/i.test(b.requestId)))
+    )
       return Response.json(
         { success: false, error: "Mensaje inválido" },
         { status: 400 },
@@ -38,7 +50,12 @@ export async function POST(req: Request) {
       source: "gemini",
       hasActions: answer.includes("CONFIRMAR "),
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof SyntaxError)
+      return Response.json(
+        { success: false, error: "JSON inválido" },
+        { status: 400 },
+      );
     return Response.json(
       {
         success: false,

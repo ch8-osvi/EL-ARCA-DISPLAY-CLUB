@@ -1,0 +1,110 @@
+{
+  "completedOn": "2026-11-23",
+  "timezone": "America/New_York",
+  "recordedAt": "2026-11-23T06:52:35.861Z",
+  "scope": "Local application and disposable data; no deployment, customer messages or business-data mutation",
+  "unit": {
+    "passed": 217,
+    "failed": 0,
+    "skipped": 0,
+    "evidence": "scratch/implementation-2026-11-22/tests-verified.log"
+  },
+  "browser": {
+    "total": 87,
+    "passed": 87,
+    "failed": 0,
+    "skipped": 0,
+    "evidence": "navegador.json"
+  },
+  "routes": {
+    "pages": 14,
+    "routes": 32,
+    "methods": 52,
+    "observedMethods": 52
+  },
+  "viewports": [
+    320,
+    390,
+    768,
+    1440
+  ],
+  "reducedHeight": 420,
+  "accessibility": {
+    "screens": 14,
+    "inventoryDialogs": 4,
+    "tags": [
+      "wcag2a",
+      "wcag2aa",
+      "wcag21aa",
+      "wcag22aa"
+    ],
+    "limitation": "Automated checks on tested states, not a complete WCAG certification"
+  },
+  "typecheck": {
+    "status": "passed",
+    "command": "npm run typecheck"
+  },
+  "productionBuild": {
+    "status": "passed",
+    "evidence": "scratch/implementation-2026-11-22/build-verified.log"
+  },
+  "dependencies": {
+    "next": "15.5.29",
+    "mongoose": "9.11.4",
+    "webAdvisories": 0,
+    "bridgeAdvisories": 0
+  },
+  "liveBridge": {
+    "checkedOn": "2026-11-23",
+    "httpStatus": 200,
+    "connected": true,
+    "protocol": 3,
+    "errorPresent": false,
+    "readOnly": true
+  },
+  "integrations": [
+    {
+      "scope": "Negocio, catálogo, ventas, devoluciones, caja e IA",
+      "status": "passed",
+      "evidence": "scratch/implementation-2026-11-22/integration-existing.log",
+      "sha256": "8e4f92b3d80c098ce88fc2f4f37bc727d7e937109457fcd0687958a247a8a683"
+    },
+    {
+      "scope": "Resiliencia, entradas, auditoría, colas, recibos e índices",
+      "status": "passed",
+      "evidence": "scratch/implementation-2026-11-22/integration-resilience-v3.log",
+      "sha256": "be25d69944ca8920a988f9649d86d2f95b5c80661a5fcc2729a204a33c29c084"
+    },
+    {
+      "scope": "Altas concurrentes, recuperación persistente, lotes, normalización e ignorados",
+      "status": "passed",
+      "evidence": "scratch/implementation-2026-11-22/integration-recovery-final.log",
+      "sha256": "d3a454483ef241b1b85e5e502e03295a8926fb49ea99087e9a8facde47ffea94"
+    },
+    {
+      "scope": "Fotos y campañas sin transporte",
+      "status": "passed",
+      "evidence": "scratch/implementation-2026-11-22/campaigns-v2.log",
+      "sha256": "b09f78417d8deb395a9ab289ba4bb3f312384f48e55ed3079efd0b29b7e679f9"
+    },
+    {
+      "scope": "Chats, presupuestos y perfiles sin transporte",
+      "status": "passed",
+      "evidence": "scratch/implementation-2026-11-22/workspace-v3.log",
+      "sha256": "0cb9f83ca18cdac574c38c9f490a41e588aa4badca267de630f2a06ded4d8881"
+    },
+    {
+      "scope": "Seguimiento y publicaciones sin alterar inventario propio",
+      "status": "passed",
+      "evidence": "scratch/implementation-2026-11-22/competition.log",
+      "sha256": "5f24bc4a9ec5fb748e0442eefc204d476f645d0859aa643ad8b6b941f6c723b5"
+    }
+  ],
+  "pending": [
+    "Full textual consolidation with production: Vercel CLI session expired; user deferred renewal",
+    "Coordinated rotation of the MongoDB credential detected in historical Git versions",
+    "Real test providers for messaging, storage, AI and OCR",
+    "Safari/iPhone, virtual keyboards, physical printers and paper",
+    "Execution of prepared GitHub CI and subsequent preview/production deployment"
+  ]
+}

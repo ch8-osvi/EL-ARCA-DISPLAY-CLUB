@@ -30,7 +30,7 @@ import {
   Send,
 } from "lucide-react";
 
-import { checkAdminSession, loginAdmin } from "@/lib/auth-client";
+import { checkAdminSession, loginAdminResult } from "@/lib/auth-client";
 import WhatsAppDashboardSkeleton from "./_components/dashboard-skeleton";
 
 type Log = {
@@ -94,6 +94,7 @@ const statusLabel: Record<string, string> = {
   delivered: "Entregado",
   read: "Leído",
   failed: "Falló",
+  cancelled: "Cancelado por atención humana",
 };
 
 export default function AdminWhatsAppPage() {
@@ -110,8 +111,11 @@ export default function AdminWhatsAppPage() {
   const [notice, setNotice] = useState("");
   const [changing, setChanging] = useState(false);
   const changingRef = useRef(false);
+  const logsBusyRef = useRef(false);
+  const [logsBusy, setLogsBusy] = useState(false);
   const [passwordInput, setPasswordInput] = useState("");
-  const [authError, setAuthError] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
   const [newAdminPhone, setNewAdminPhone] = useState("");
   const [newBlacklistPhone, setNewBlacklistPhone] = useState("");
   const [selected, setSelected] = useState<Log | null>(null);
@@ -124,6 +128,7 @@ export default function AdminWhatsAppPage() {
   const audio = useRef<AudioContext | null>(null);
   const requestId = useRef("");
   const activeRequest = useRef<AbortController | null>(null);
+  const configLoadedAt = useRef(0);
 
   useEffect(() => {
     void checkAdminSession().then(setAuthorized);
@@ -160,21 +165,23 @@ export default function AdminWhatsAppPage() {
             cache: "no-store",
             signal: controller.signal,
           }),
-          fetch("/api/whatsapp/admin/config", {
-            cache: "no-store",
-            signal: controller.signal,
-          }),
+          !quiet || Date.now() - configLoadedAt.current >= 300000
+            ? fetch("/api/whatsapp/admin/config", {
+                cache: "no-store",
+                signal: controller.signal,
+              })
+            : Promise.resolve(null),
         ]);
-        if (stats.status === 401 || cfg.status === 401) {
+        if (stats.status === 401 || cfg?.status === 401) {
           setAuthorized(false);
           return;
         }
-        if (!stats.ok || !cfg.ok)
+        if (!stats.ok || (cfg && !cfg.ok))
           throw new Error(
             "No se pudieron actualizar los datos. Los valores mostrados pueden estar desactualizados.",
           );
         const next: Data = await stats.json();
-        const nextConfig: Config = await cfg.json();
+        const nextConfig: Config | null = cfg ? await cfg.json() : null;
         if (controller.signal.aborted || activeRequest.current !== controller)
           return;
         const incoming = next.recentLogs[0]?.id;
@@ -217,7 +224,10 @@ export default function AdminWhatsAppPage() {
         if (incoming) lastId.current = incoming;
         newestSeenAt.current = Math.max(newestSeenAt.current, incomingAt || 0);
         setData(next);
-        setConfig(nextConfig);
+        if (nextConfig) {
+          setConfig(nextConfig);
+          configLoadedAt.current = Date.now();
+        }
         setError("");
       } catch (err) {
         if (!controller.signal.aborted)
@@ -237,10 +247,17 @@ export default function AdminWhatsAppPage() {
     if (!authorized) return;
     const controller = new AbortController();
     const first = setTimeout(() => void refresh(controller.signal), 300);
+    let lastBackgroundCheck = Date.now();
     const interval = setInterval(() => {
-      if (!document.hidden || soundRef.current)
+      // Background sound notifications are checked at most once per minute.
+      if (
+        !document.hidden ||
+        (soundRef.current && Date.now() - lastBackgroundCheck >= 60000)
+      ) {
+        lastBackgroundCheck = Date.now();
         void refresh(controller.signal, true);
-    }, 3000);
+      }
+    }, 30000);
     const onFocus = () => {
       if (!document.hidden) void refresh(controller.signal, true);
     };
@@ -288,6 +305,7 @@ export default function AdminWhatsAppPage() {
     }
   }
   async function archive(id?: string) {
+    if (logsBusyRef.current) return;
     if (
       !confirm(
         id
@@ -296,25 +314,63 @@ export default function AdminWhatsAppPage() {
       )
     )
       return;
-    const r = await fetch(
-      "/api/whatsapp/admin/stats?" +
-        (id ? "id=" + encodeURIComponent(id) : "clearAll=true"),
-      { method: "DELETE" },
-    );
-    setNotice(
-      r.ok ? "Registros archivados durante 30 días" : "No se pudo archivar",
-    );
-    setSelected(null);
-    await refresh();
+    logsBusyRef.current = true;
+    setLogsBusy(true);
+    try {
+      const r = await fetch(
+        "/api/whatsapp/admin/stats?" +
+          (id ? "id=" + encodeURIComponent(id) : "clearAll=true"),
+        { method: "DELETE", signal: AbortSignal.timeout(15000) },
+      );
+      const result = await r.json();
+      if (!r.ok || !result.success)
+        throw new Error(result.error || "No se pudo archivar");
+      setNotice(
+        `${result.count} registros archivados. Se pueden recuperar durante 30 días.`,
+      );
+      setSelected(null);
+      await refresh();
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "No pudimos confirmar el archivo. Actualiza el estado antes de reintentar.",
+      );
+    } finally {
+      logsBusyRef.current = false;
+      setLogsBusy(false);
+    }
   }
   async function restore() {
-    const r = await fetch("/api/whatsapp/admin/stats", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    });
-    setNotice(r.ok ? "Registros recuperados" : "No se pudo recuperar");
-    await refresh();
+    if (logsBusyRef.current) return;
+    logsBusyRef.current = true;
+    setLogsBusy(true);
+    try {
+      const r = await fetch("/api/whatsapp/admin/stats", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+        signal: AbortSignal.timeout(15000),
+      });
+      const result = await r.json();
+      if (!r.ok || !result.success)
+        throw new Error(result.error || "No se pudo recuperar");
+      setNotice(
+        result.count
+          ? `${result.count} registros recuperados.`
+          : "No hay registros archivados dentro del plazo de recuperación.",
+      );
+      await refresh();
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "No pudimos confirmar la recuperación. Actualiza el estado antes de reintentar.",
+      );
+    } finally {
+      logsBusyRef.current = false;
+      setLogsBusy(false);
+    }
   }
   async function send() {
     if (!selected || !reply.trim() || sending) return;
@@ -333,7 +389,8 @@ export default function AdminWhatsAppPage() {
       const result = await r.json();
       if (!r.ok) throw new Error(result.error || "No se pudo poner en cola");
       setNotice(
-        "Mensaje en cola. Consulta el estado de envío; la PC debe estar conectada.",
+        result.message ||
+          "Solicitud registrada. Consulta su estado de envío; la PC debe estar conectada.",
       );
       setReply("");
       requestId.current = "";
@@ -443,10 +500,14 @@ export default function AdminWhatsAppPage() {
   const online = !error && metrics?.botStatus === "online";
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = await loginAdmin(passwordInput);
+    if (loggingIn) return;
+    setLoggingIn(true);
+    const result = await loginAdminResult(passwordInput);
+    setLoggingIn(false);
+    const ok = result.authenticated;
     if (ok) setInitialLoadComplete(false);
     setAuthorized(ok);
-    setAuthError(!ok);
+    setAuthError(ok ? "" : result.error || "No se pudo iniciar sesión");
     setPasswordInput("");
   };
   // Mantener el diseño estable mientras se comprueba la sesión del servidor.
@@ -473,6 +534,10 @@ export default function AdminWhatsAppPage() {
           <form onSubmit={handleLogin} className="space-y-4">
             <input
               type="password"
+              aria-label="Contraseña de administrador"
+              autoComplete="current-password"
+              maxLength={1024}
+              required
               placeholder="Contraseña de Administrador"
               value={passwordInput}
               onChange={(e) => setPasswordInput(e.target.value)}
@@ -480,15 +545,17 @@ export default function AdminWhatsAppPage() {
               autoFocus
             />
             {authError && (
-              <p className="text-red-400 text-xs font-bold">
-                Contraseña incorrecta
+              <p role="alert" className="text-red-400 text-xs font-bold">
+                {authError}
               </p>
             )}
             <button
               type="submit"
+              disabled={loggingIn}
+              aria-busy={loggingIn}
               className="w-full py-3 rounded-xl gold-gradient-bg text-black font-extrabold text-sm shadow-gold-glow hover:scale-105 active:scale-95 transition-all"
             >
-              Entrar al Panel
+              {loggingIn ? "Verificando acceso…" : "Entrar al Panel"}
             </button>
           </form>
         </div>
@@ -555,7 +622,7 @@ export default function AdminWhatsAppPage() {
 
       <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6 [&>*]:min-w-0">
         {/* Hero Section Banner */}
-        <section className="glass-panel rounded-3xl p-6 sm:p-8 border border-amber-500/30 relative overflow-hidden flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <section className="glass-panel rounded-2xl p-4 sm:p-5 border border-amber-500/20 relative overflow-hidden flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div className="min-w-0 space-y-2 max-w-2xl">
             <div className="inline-flex max-w-full items-center gap-2 px-3 py-1 rounded-full bg-[#171B2B] border border-white/10 text-[10px] sm:text-xs font-bold text-[#E5C158]">
               <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
@@ -571,12 +638,28 @@ export default function AdminWhatsAppPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="flex flex-col gap-2">
+              <Link
+                href="/admin/whatsapp/chat"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-4 py-2.5 text-xs font-bold text-[#E5C158] transition-colors duration-150 hover:bg-[#D4AF37]/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4AF37] motion-reduce:transition-none"
+              >
+                <MessageSquare className="h-4 w-4" />
+                Abrir conversaciones
+              </Link>
+              <Link
+                href="/admin/whatsapp/campanas"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-bold text-gray-200 transition-colors duration-150 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4AF37] motion-reduce:transition-none"
+              >
+                <Send className="h-4 w-4" />
+                Campañas
+              </Link>
+            </div>
             <a
               href={config?.scanUrl || "http://127.0.0.1:7860/scan"}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 border border-white/15 font-bold text-xs flex items-center gap-2 transition-all hover:scale-105"
+              className="min-h-10 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 border border-white/15 font-bold text-xs flex items-center gap-2 transition-colors duration-150 motion-reduce:transition-none"
             >
               <QrCode className="w-4 h-4 shrink-0 text-amber-400" />
               <span>Ver Pantalla QR</span>
@@ -609,7 +692,11 @@ export default function AdminWhatsAppPage() {
             </div>
           </div>
 
-          <div className="glass-panel min-w-0 p-4 sm:p-5 rounded-2xl border border-white/10 relative overflow-hidden">
+          <Link
+            href="/admin/whatsapp/chat?clients=true&period=today"
+            aria-label="Ver clientes únicos de hoy"
+            className="hover:border-[#D4AF37]/40 transition-colors duration-150 glass-panel min-w-0 p-4 sm:p-5 rounded-2xl border border-white/10 relative overflow-hidden"
+          >
             <div className="flex items-start justify-between gap-2 text-gray-400 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-2">
               <span>Clientes Atendidos</span>
               <Users className="w-4 h-4 shrink-0 text-cyan-400" />
@@ -620,7 +707,7 @@ export default function AdminWhatsAppPage() {
             <div className="text-[11px] text-gray-400 mt-1">
               Clientes únicos totales: {metrics?.uniqueClientsTotalCount ?? "—"}
             </div>
-          </div>
+          </Link>
 
           <div className="glass-panel min-w-0 p-4 sm:p-5 rounded-2xl border border-white/10 relative overflow-hidden">
             <div className="flex items-start justify-between gap-2 text-gray-400 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-2">
@@ -790,6 +877,7 @@ export default function AdminWhatsAppPage() {
                 {logs.length > 0 && (
                   <button
                     onClick={handleClearAllLogs}
+                    disabled={logsBusy}
                     className="p-2 rounded-xl text-xs font-bold text-gray-400 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-colors"
                     title="Archivar registros (recuperables durante 30 días)"
                   >
@@ -1153,6 +1241,8 @@ export default function AdminWhatsAppPage() {
               </div>
               <button
                 onClick={() => void restore()}
+                disabled={logsBusy}
+                aria-busy={logsBusy}
                 className="text-amber-400 hover:text-amber-300 font-bold"
               >
                 Recuperar registros archivados
@@ -1386,6 +1476,7 @@ export default function AdminWhatsAppPage() {
                 </span>
                 <button
                   onClick={() => handleDeleteLog(selectedLog.id)}
+                  disabled={logsBusy}
                   className="text-red-400 hover:text-red-300 flex items-center gap-1 font-bold transition-colors"
                 >
                   <Trash2 className="w-3 h-3" />

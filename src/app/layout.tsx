@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
-import { Outfit } from 'next/font/google';
-import { Analytics } from '@vercel/analytics/react';
+import localFont from 'next/font/local';
+import PublicAnalytics from '@/components/PublicAnalytics';
 import VisitorTracker from '@/components/VisitorTracker';
 import './globals.css';
 
-const outfit = Outfit({
-  subsets: ['latin'],
+const outfit = localFont({
+  src: '../assets/fonts/outfit-latin.woff2',
   variable: '--font-outfit',
-  weight: ['300', '400', '500', '600', '700', '800'],
+  weight: '300 800',
   display: 'swap',
 });
 
@@ -37,7 +37,7 @@ export default function RootLayout({
       <body className="bg-[#090A0F] text-white antialiased selection:bg-[#D4AF37] selection:text-black">
         <VisitorTracker />
         {children}
-        <Analytics />
+        <PublicAnalytics />
       </body>
     </html>
   );

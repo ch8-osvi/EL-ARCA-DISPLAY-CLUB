@@ -1,0 +1,1636 @@
+{
+  "recordedAt": "2026-11-23T07:40:02.297Z",
+  "project": "prj_OAwMsX1fgR6Q76SDK1lWMTf823Gt",
+  "deployment": "dpl_9GJPBC7Ygk6jsWN12LWZ38Kmggr5",
+  "alias": "elarca-displayclub.vercel.app",
+  "currentAliasVerified": true,
+  "downloadedFiles": 203,
+  "sourceIntegrityVerified": true,
+  "deployed": false,
+  "files": [
+    {
+      "path": ".vercelignore",
+      "productionSha1": "3c92b1b37c156fb33c4b742f445fbbf738788d65",
+      "productionSha256": "4c147d4e3d95c568cfb7f00d5bfa53b215f9ca4fac46812ea07d7e979a0bb813",
+      "localSha256": "05dbaa38f5e387f66edf334ad8e9a0d5e2c13093a18937b4eb84bcf58e842839",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar exclusiones locales de credenciales, puente, respaldos y resultados QA."
+    },
+    {
+      "path": "next-env.d.ts",
+      "productionSha1": "18c914c761d5644b44e7e6e22d79cbe186093ba0",
+      "productionSha256": "f4e8976c19fc926644d72610bf1058bd6bf52add97e46a02bc0b912a751625c0",
+      "localSha256": "f4e8976c19fc926644d72610bf1058bd6bf52add97e46a02bc0b912a751625c0",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "next.config.ts",
+      "productionSha1": "af715e2f22946b51e870ec2f0059ff03f91bf736",
+      "productionSha256": "32c4c7ac2c4d8b68bc00124c752676db977eb846fe43246b30cae46b062a7134",
+      "localSha256": "32c4c7ac2c4d8b68bc00124c752676db977eb846fe43246b30cae46b062a7134",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "package-lock.json",
+      "productionSha1": "11e5f1f71d22c6a16a5fb604e44a48ef029f043a",
+      "productionSha256": "67d2717312823a722833d176e32f4e49c628d4e7dcbdebebe3678243fddf43a2",
+      "localSha256": "bae0f1566a6448bad54c32ba0a00e71ead1fc7093b1dfc90c83d444cf770cde7",
+      "decision": "local-verified-improvements",
+      "reason": "Conservar ajustes locales verificados añadidos durante esta auditoría."
+    },
+    {
+      "path": "package.json",
+      "productionSha1": "24d411b6725a84b169273d1d23d2338af8f051be",
+      "productionSha256": "157bfaf9d5b605212525567f5dba25c65250a386c3f42ecc7fce216be3bf708a",
+      "localSha256": "1fec26a2253406f7c0324be404e15a1fb47e3080470399748e904ae97797ddb3",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar dependencias corregidas y herramientas QA; la diferencia previa era el orden de propiedades."
+    },
+    {
+      "path": "postcss.config.js",
+      "productionSha1": "81781ed39dc8e6d6521ae1d63a67e46894acc2eb",
+      "productionSha256": "fa650b380adfabb151a0b352f7135e107e6352345f899060f1c5c231228f94bf",
+      "localSha256": "fa650b380adfabb151a0b352f7135e107e6352345f899060f1c5c231228f94bf",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "products_clean.json",
+      "productionSha1": "7bb6f522430f121fd0c6b4be9cd0efff7f172979",
+      "productionSha256": "f1b9f749c5bc3753991bb2bd42e51b10523150fcab872b7cda2bf3d66c7afbc5",
+      "localSha256": "f1b9f749c5bc3753991bb2bd42e51b10523150fcab872b7cda2bf3d66c7afbc5",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "products_seed.json",
+      "productionSha1": "4373512097aec396a05b3075355e23d02d061f62",
+      "productionSha256": "259efe914492151595fd35de0d8f0954e0063affb4bc1ebfeec4ef1bc74574c5",
+      "localSha256": "259efe914492151595fd35de0d8f0954e0063affb4bc1ebfeec4ef1bc74574c5",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "public/apple-touch-icon.png",
+      "productionSha1": "8aaecc289b8eef71c081bd2e7a6f44cfedfd5cbc",
+      "productionSha256": "7c681ffa7b83b21258716e680025b1487649c509a9fef871905b8195264bc239",
+      "localSha256": "7c681ffa7b83b21258716e680025b1487649c509a9fef871905b8195264bc239",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "public/icon-192.png",
+      "productionSha1": "d7a177cf34ff6fdf54b7b122730776a949e89b67",
+      "productionSha256": "349f8fb6c21458aebcc4e39bd2fc5fdb946ee229ca06772ca28c87f0d21920cd",
+      "localSha256": "349f8fb6c21458aebcc4e39bd2fc5fdb946ee229ca06772ca28c87f0d21920cd",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "public/icon-512.png",
+      "productionSha1": "32af55a13b3441023a0c1c17b58d233f7b083208",
+      "productionSha256": "fc45a78a1242398bc7d8c4d196faef8e0877562a3b7c31c3d2369174743a0587",
+      "localSha256": "fc45a78a1242398bc7d8c4d196faef8e0877562a3b7c31c3d2369174743a0587",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "public/logo.png",
+      "productionSha1": "d9090db2e7f3405291bd37e52a753a5b34a276f7",
+      "productionSha256": "b50d501c5b5b83a96c8d589ef2990a13647d7ca4137eb44ad38c4fa36900869f",
+      "localSha256": "b50d501c5b5b83a96c8d589ef2990a13647d7ca4137eb44ad38c4fa36900869f",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "public/manifest.json",
+      "productionSha1": "7ca2fe30bb07fb1ab20cc6438a27ef1a458a8a45",
+      "productionSha256": "35f5d5629b39cfca1a6456960d338fa3f126c7efe29b937c280bda86610f28e3",
+      "localSha256": "35f5d5629b39cfca1a6456960d338fa3f126c7efe29b937c280bda86610f28e3",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/acceso/page.tsx",
+      "productionSha1": "faae8bf79c17500bfaf043a7eac1f9a61c9a79a9",
+      "productionSha256": "e8f8f5a2ef9b9876ab69049cfc197508b54823b5d22bcb1121ec54b434a2a638",
+      "localSha256": "309e4d327a1d35aff045ab4101b51d854cf1267934a2b7b2c042d81a47d2c0f5",
+      "decision": "reviewed-consolidation",
+      "reason": "Integrar acceso profundo publicado, con errores de conexión y controles accesibles locales."
+    },
+    {
+      "path": "src/app/admin/duplicados/loading.tsx",
+      "productionSha1": "0f02df9fd67dc152a57401abf30962fc59237327",
+      "productionSha256": "6c0e8462a1effd53b11271c98492411a4af73b13be0a614e9b84274a42ef9911",
+      "localSha256": "6c0e8462a1effd53b11271c98492411a4af73b13be0a614e9b84274a42ef9911",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/duplicados/page.tsx",
+      "productionSha1": "20baa237938e1009ad54c75e8f40d3cf76d36ef4",
+      "productionSha256": "6502925e3312194a1fda81623e376cf72036c0849d02e59b38851bc6e7a64e03",
+      "localSha256": "92da18c7891dfa4cdea2abda83d8ac3a91aa077835d6fe92b19f0612b6e39e4b",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar diálogo accesible, catálogo verificado, validaciones y recuperación de resultados inciertos."
+    },
+    {
+      "path": "src/app/admin/etiquetas/labels-print.css",
+      "productionSha1": "4eeab0e8be62796733bb1b4abe3753a9d02423da",
+      "productionSha256": "8353ed7fbfd5a5c79e6babcaee31c1f7655df80f32411f1173bcc14fce6c5785",
+      "localSha256": "8e973408e84d50f138f6166ebba7d83ac2e458de54d6c67abc0194b49971671d",
+      "decision": "reviewed-consolidation",
+      "reason": "Diferencia de comentario; las reglas de impresión se conservan."
+    },
+    {
+      "path": "src/app/admin/etiquetas/layout.tsx",
+      "productionSha1": "bb2a2c96ca77d987022f68123365382e4f027717",
+      "productionSha256": "7e308ed14d6c6e3769a9256b3d2b97da5e34bf2a98043cc97735b494e209bae9",
+      "localSha256": "7e308ed14d6c6e3769a9256b3d2b97da5e34bf2a98043cc97735b494e209bae9",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/etiquetas/loading.tsx",
+      "productionSha1": "3d57c0b21fc8f1c762e3a6e7f792585b1290ffda",
+      "productionSha256": "a095dec9effbe122740fede949b2580692153b53fe0c915c1f2855dd3ca37e7f",
+      "localSha256": "a095dec9effbe122740fede949b2580692153b53fe0c915c1f2855dd3ca37e7f",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/etiquetas/page.tsx",
+      "productionSha1": "4dada2e3781a602febf9cd167ffd2b9ebc5d0908",
+      "productionSha256": "97343af280a5d5b667d5aa15fdb6c64bffa72ccf1930f87a56fadf3672e63289",
+      "localSha256": "1995dd9f0096a03767559c328cb1ed7426c53354f37e75d2be4f25ab6cd19d6e",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar advertencia de respaldo, carga autenticada y recuperación de borradores locales."
+    },
+    {
+      "path": "src/app/admin/ia/loading.tsx",
+      "productionSha1": "2ba9671066211c3ffbb59b9ae8bf6add083af9dc",
+      "productionSha256": "f699c0efc2068d8b0d03287c848059d63a8d2b541e4d134abf11dfce31613c86",
+      "localSha256": "f699c0efc2068d8b0d03287c848059d63a8d2b541e4d134abf11dfce31613c86",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/ia/page.tsx",
+      "productionSha1": "908c96831560e495ef02aceb664aafe5958b0249",
+      "productionSha256": "e5bbeb36ef9c541cdad8674e0cdaf43748f72c3dbcbca36e8c3b7713dd44d214",
+      "localSha256": "2f09382902e4c7e60bfecbdc8e114278ab4840fda8fb4b1f2af3b5e97f349f6c",
+      "decision": "local-verified-improvements",
+      "reason": "Conservar ajustes locales verificados añadidos durante esta auditoría."
+    },
+    {
+      "path": "src/app/admin/loading.tsx",
+      "productionSha1": "5e9d738d61c54de9fa78b7651347f854149a6412",
+      "productionSha256": "97b38530c799cb90f7a32c6c11d4e397f4f949bcf05caba555ab22d6d40fcc3a",
+      "localSha256": "97b38530c799cb90f7a32c6c11d4e397f4f949bcf05caba555ab22d6d40fcc3a",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/ocultos/loading.tsx",
+      "productionSha1": "a2402ae1c239c2b069e71afc75b9f1783f59b899",
+      "productionSha256": "891ab6fcbbad4b202728c81c6a06df2b718dd3e79c9e8fd36d80ab126d9ec9bf",
+      "localSha256": "891ab6fcbbad4b202728c81c6a06df2b718dd3e79c9e8fd36d80ab126d9ec9bf",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/ocultos/page.tsx",
+      "productionSha1": "4c9cb1447bf5231cb75c81e7f109b1ba28bc251f",
+      "productionSha256": "ee7611514030fb051245e1083e8e590f15fa02909e597ad00af9e282381f140c",
+      "localSha256": "1fb2761a13d81ad403b7b6c8c9650cb894589f2bebbd43b1049a67df29b3b991",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar estados de error, exclusión de reintentos inciertos y stock intacto al reactivar."
+    },
+    {
+      "path": "src/app/admin/page.tsx",
+      "productionSha1": "192f601e79a31315b08044ed5b6d1ec3989ffc72",
+      "productionSha256": "9b81658130195eb4d7785f9e4f232a237a95a9cceec38d87f19c5732172a6937",
+      "localSha256": "fafa72fdef8f4deebed679131dd60ce2dae8c33de7da33e869a071b2d2a8c547",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar importación no destructiva, controles de acceso, diálogos y validaciones locales."
+    },
+    {
+      "path": "src/app/admin/pos/historial/loading.tsx",
+      "productionSha1": "6df8b5c08629140201b9c618e6bb66d9f75f8b0a",
+      "productionSha256": "816352ce3b8cebb02c623c5bd7c64f47b65209b63961a6a388a690c6e48acb67",
+      "localSha256": "816352ce3b8cebb02c623c5bd7c64f47b65209b63961a6a388a690c6e48acb67",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/pos/historial/page.tsx",
+      "productionSha1": "768f2654076898bead1e11a2a38e4944006c332a",
+      "productionSha256": "56689b819798c9a74c036c14e73c2e3e0766e8d5ca021938710d43db24d200f1",
+      "localSha256": "d5631efd6ee004b2cd998b5d928db575372f370ad758686a512651c68bda525b",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar devolución única, cierre del formulario tras guardar y error de impresión separado del registro."
+    },
+    {
+      "path": "src/app/admin/pos/inventario/loading.tsx",
+      "productionSha1": "e6ac24b326a052bb2ca26e6ef3ed424e6e59a636",
+      "productionSha256": "499d45baf1e8d4ac03c137c57961f265fce60486468a09abec15dc11bb5ab4b6",
+      "localSha256": "499d45baf1e8d4ac03c137c57961f265fce60486468a09abec15dc11bb5ab4b6",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/pos/inventario/page.tsx",
+      "productionSha1": "e3e09ec6644109b7711d22b1e5dd36c537f14b0d",
+      "productionSha256": "804d0750bffd9cf445b2c3073897e7832d8b30c928887295dd25cfd8726236ef",
+      "localSha256": "34d0d2858bd8d434fd38604d4c6d722cbe9bf66da0d83515e063649da554590c",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar entradas recuperables, historial completo con cursor y cargas independientes."
+    },
+    {
+      "path": "src/app/admin/pos/loading.tsx",
+      "productionSha1": "5f02a740ae43e412634a2377b6319750e2114557",
+      "productionSha256": "78fd53592259245d8acfa300da2d672dce30fe5a7cc1206d4ed3f57617c3b795",
+      "localSha256": "78fd53592259245d8acfa300da2d672dce30fe5a7cc1206d4ed3f57617c3b795",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/pos/page.tsx",
+      "productionSha1": "d7da350f7e0728a8e24029adcd2fabc898852d39",
+      "productionSha256": "3187a2b0b34c4a043154bbc9e19a373c780b47a21de427d3a36c7deaca1837aa",
+      "localSha256": "ad221f10bce3cd300ef9270569e4591842520cc43002f611f5b25179fea70950",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar tasas/precios verificados y recuperación de ventas sin repetir descuentos."
+    },
+    {
+      "path": "src/app/admin/seguimiento/editor.tsx",
+      "productionSha1": "db03d8b142c6f6b3d0951e81701833eb2d9653c8",
+      "productionSha256": "a9f2885db0f8bda7e138c7bdcd50b827e75eb9685b4d69cb332af80a62ba22b5",
+      "localSha256": "a9f2885db0f8bda7e138c7bdcd50b827e75eb9685b4d69cb332af80a62ba22b5",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/seguimiento/page.tsx",
+      "productionSha1": "b882748c56111ef506118cda506c366a61057677",
+      "productionSha256": "d17ee8b9ddd7ed5c93492cbf175918eee788bcc27e4f647c21b318e82511b10e",
+      "localSha256": "d17ee8b9ddd7ed5c93492cbf175918eee788bcc27e4f647c21b318e82511b10e",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/seguimiento/panel.tsx",
+      "productionSha1": "de10d94672cf7dbda797e3748c53583dae6a8d4c",
+      "productionSha256": "e6cacfa962afcb8d077f34391452658400eb60e56c85f796851df13dcb094371",
+      "localSha256": "e6cacfa962afcb8d077f34391452658400eb60e56c85f796851df13dcb094371",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/seguimiento/shared.tsx",
+      "productionSha1": "c83999915816cbe7127b989dd94a27d93eaedc5d",
+      "productionSha256": "bcac5e1b2f36024a59757b47e6f237a3dca38094765b90b8fea9fb69547a355a",
+      "localSha256": "bcac5e1b2f36024a59757b47e6f237a3dca38094765b90b8fea9fb69547a355a",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/whatsapp/_components/dashboard-skeleton.tsx",
+      "productionSha1": "8d7172cc267b3a12f869d2ff9632bb663bf98534",
+      "productionSha256": "ddf013dee090d16305fd4c3e890c63b84f1d1f02882c6731ad25b51fe52bcd80",
+      "localSha256": "ddf013dee090d16305fd4c3e890c63b84f1d1f02882c6731ad25b51fe52bcd80",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/whatsapp/campanas/page.tsx",
+      "productionSha1": "e8c95481efd9f1a6d78c68723f19b169823326f1",
+      "productionSha256": "a41ac6e6c071773bede0f48d19a0b2aae640d1a555c0ead18b032acaa8788353",
+      "localSha256": "a41ac6e6c071773bede0f48d19a0b2aae640d1a555c0ead18b032acaa8788353",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/whatsapp/chat/page.tsx",
+      "productionSha1": "aa31df61b6286f567420fd0a491c00bb356ea0a7",
+      "productionSha256": "a67f229429674df0daa924a438c594d1cce4ce1db8307d76762a74a1ca399865",
+      "localSha256": "a67f229429674df0daa924a438c594d1cce4ce1db8307d76762a74a1ca399865",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/whatsapp/loading.tsx",
+      "productionSha1": "d17bd60ee973f1099166ef6359637ad1cbf61b6b",
+      "productionSha256": "2332c1a6ae6518cb981febfed747d8446be93919fd70645a985af48d3f797a9c",
+      "localSha256": "2332c1a6ae6518cb981febfed747d8446be93919fd70645a985af48d3f797a9c",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/admin/whatsapp/page.tsx",
+      "productionSha1": "c1baf91dda4e81a0f2df73606ef51340c1130e1a",
+      "productionSha256": "37e0729f31abc27131a5e71c0c93147e64d3fcb168325924c596f813a68102f3",
+      "localSha256": "cef2ded144009bc9241efe0bbde1a7767e75a8b3167bfb838987ba484a863bd1",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar carga con plazos, errores de sesión y archivo recuperable sin alterar retención."
+    },
+    {
+      "path": "src/app/api/admin/seguimiento/route.ts",
+      "productionSha1": "63c4f756cbe0af55d86003a94dc6b08b686cbe34",
+      "productionSha256": "d5f3df5854caec1e9b4c13683c9b339110d075885d128113fa330e3225c81f06",
+      "localSha256": "d5f3df5854caec1e9b4c13683c9b339110d075885d128113fa330e3225c81f06",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/ai/chat/route.ts",
+      "productionSha1": "acc153c5e686ae24d37223cc68eccabef1fe0d3e",
+      "productionSha256": "b19daa9a5b5f88d8fd0fd9fc3923593801f1b33484d406b5b4a1877817d69a2a",
+      "localSha256": "4a06e399aa03e19117e2db908dc43048b4fefbf63dea74ab1a57ced2b5fc2a03",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar validación de cuerpo, conversación e identificador y errores JSON diferenciados."
+    },
+    {
+      "path": "src/app/api/analytics/route.ts",
+      "productionSha1": "7542b0112cd8024cd70b2b6a6489cb416605691a",
+      "productionSha256": "29d4abfc33b2f7a93d337646a037247ff41606ea9a05fe52fc8943c52bf77996",
+      "localSha256": "6172902fbc3878b2416ce1e625107966eeb6f4b0fda821f14761ba5133cbd3bd",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar conteo en servidor sin transferir todos los identificadores únicos a memoria."
+    },
+    {
+      "path": "src/app/api/auth/session/route.ts",
+      "productionSha1": "69188f13c9f1832849634771fecdcbf099fc07a0",
+      "productionSha256": "cc97931663a79756bc1779745d169b8833c4ed9666736420f0012930d5004972",
+      "localSha256": "81ba822fa2036b5a0912d968f83356a137ecd8ad8d0d8480699be487d707b72a",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar rechazo de entradas inválidas, errores de infraestructura y revocación comprobada."
+    },
+    {
+      "path": "src/app/api/duplicados/ignored/route.ts",
+      "productionSha1": "4c6999ec68922a2bbb8a0f329d5df782b70b4a25",
+      "productionSha256": "190f72af193d30cde7a3adb13dd873a78a2024ad5c43c3ae9417166b699fc1c2",
+      "localSha256": "190f72af193d30cde7a3adb13dd873a78a2024ad5c43c3ae9417166b699fc1c2",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/eltoque/route.ts",
+      "productionSha1": "0125b97842fad36e36955b85e77fda1655edddce",
+      "productionSha256": "40c702a6b37eeea4a50cae285e386562addcc210a54d553a5f7dd4bc9dccbb18",
+      "localSha256": "40c702a6b37eeea4a50cae285e386562addcc210a54d553a5f7dd4bc9dccbb18",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/exchange-rate/route.ts",
+      "productionSha1": "ce9cf71e64c8408f5cee8cd5383339eb563cc64e",
+      "productionSha256": "bf3f6faa9b1fb047326a7e7fa61a0437cb97635f7f46f303d1f519fa274e8a1c",
+      "localSha256": "0577a1e82826a7e99609aee1a78b876d18a0fb5802022ef24843f69c0f5c9bcd",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar validación de cuerpo y JSON inválido sin escrituras."
+    },
+    {
+      "path": "src/app/api/product-images/[id]/[size]/route.ts",
+      "productionSha1": "bf1021e43e3169ab742c6caa9667aba517e4deee",
+      "productionSha256": "f9535e8a8ae58ca0284b14087594036ca89cb31a54070776a1fb1571852ec039",
+      "localSha256": "f9535e8a8ae58ca0284b14087594036ca89cb31a54070776a1fb1571852ec039",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/product-images/upload/route.ts",
+      "productionSha1": "17d977e77ada4f0bc94d066788e5bf6b913eecde",
+      "productionSha256": "80e12b6405ec3e07d6534c3030794029b4ea1c10170f7d9ac3891f42a94af6c6",
+      "localSha256": "80e12b6405ec3e07d6534c3030794029b4ea1c10170f7d9ac3891f42a94af6c6",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/products/bulk-add/route.ts",
+      "productionSha1": "e531afad6a69e618e28cc3be152002b0a51d6ee7",
+      "productionSha256": "6504c7f615993f66f925cefc33a2a98f4f8aa23d5c80a9306346b1c6b3c86abc",
+      "localSha256": "6504c7f615993f66f925cefc33a2a98f4f8aa23d5c80a9306346b1c6b3c86abc",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/products/hidden/route.ts",
+      "productionSha1": "a26bb77aaa9fcab5e26b3b93e1cb4afcba421773",
+      "productionSha256": "504eb5e12a4f67e1efe7dd78c717fe5eb03b5ed03a1c89cf5028f3c4247653a2",
+      "localSha256": "504eb5e12a4f67e1efe7dd78c717fe5eb03b5ed03a1c89cf5028f3c4247653a2",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/products/merge/route.ts",
+      "productionSha1": "f5d9ec175dac13f04f0a707a1074f3adc3be0cfe",
+      "productionSha256": "a757646f48fbd45122bbdf7d622b1a4f8763a796515ebcbe5c82b5e8baead970",
+      "localSha256": "a757646f48fbd45122bbdf7d622b1a4f8763a796515ebcbe5c82b5e8baead970",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/products/repair/route.ts",
+      "productionSha1": "164766a2aa4f8cbdc06b44328ccf797c327cc4eb",
+      "productionSha256": "2f91ea9b1d746553f12375ebe1c67be0ac6049393cc3e3d65886896172defba2",
+      "localSha256": "2f91ea9b1d746553f12375ebe1c67be0ac6049393cc3e3d65886896172defba2",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/products/route.ts",
+      "productionSha1": "8b90500db01f2292ab655bfc54c6afb0b12b7700",
+      "productionSha256": "d4fbd0d8e0780da4a4649b1b75361dd616dc39cd54a5abf67aac2286ae51c579",
+      "localSha256": "bbf0f824aff5edd5745a13563da0be765d7125d0e0ef96f18f1f3ce14aa2b8be",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar caché de ranking, validaciones e idempotencia persistente del alta."
+    },
+    {
+      "path": "src/app/api/sales/close/route.ts",
+      "productionSha1": "c332831de9cbea88141c663d43edce9b8483cd04",
+      "productionSha256": "a4ecbb00474878034d1d523fa69bd74feae9ef0d49d9122b1a69b7d9d332eba5",
+      "localSha256": "a4ecbb00474878034d1d523fa69bd74feae9ef0d49d9122b1a69b7d9d332eba5",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/sales/receipt/route.ts",
+      "productionSha1": "bdd02aae3b33578100dbb2b4031b339c397af5e7",
+      "productionSha256": "f0ce2fbf27edb6c2c6683e8a1b1062929937b242dc8c958056b2bf6bc9d3f73f",
+      "localSha256": "f0ce2fbf27edb6c2c6683e8a1b1062929937b242dc8c958056b2bf6bc9d3f73f",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/sales/route.ts",
+      "productionSha1": "86e3c73ff51be77cc635ca128054a1fdfb3c4b47",
+      "productionSha256": "d58ad8d4250bc0f5e61aab9aea39cf0f0b21906161575ead4faa0e214d8b6bcd",
+      "localSha256": "d58ad8d4250bc0f5e61aab9aea39cf0f0b21906161575ead4faa0e214d8b6bcd",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/stock/route.ts",
+      "productionSha1": "3d07c32f31800c69b0fce646d2d0ee26180a9d25",
+      "productionSha256": "c820128a949317d2ac9116cd3f6a90059faa1206764c03429a8a8f3817cf5880",
+      "localSha256": "5b591cbb3c67333edfea90f9a94d4c7a27e7a2a10f43009f42a631e66ce8f862",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar IDs de entrada, validación numérica y paginación estable del historial."
+    },
+    {
+      "path": "src/app/api/whatsapp/admin/campaigns/image/route.ts",
+      "productionSha1": "5345b550202113b0391e75eecf504c38750fa98f",
+      "productionSha256": "2a8b06569ac9a5ab05efbd65dd2cac03d0cc40b5bc57c250ad83b5d076c0b559",
+      "localSha256": "2a8b06569ac9a5ab05efbd65dd2cac03d0cc40b5bc57c250ad83b5d076c0b559",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/whatsapp/admin/campaigns/route.ts",
+      "productionSha1": "1c85032efef727e813b90f7b7a8def4f886f905d",
+      "productionSha256": "960d1912516fc10a1d3a8549f164f6a0c7919378894473333065f1d1f9a20b36",
+      "localSha256": "8515d7b7dee78a9dd7f544e7ffd175640652f78ed7452a2b9eda6e3388074aee",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar validación de página y orden estable con desempate por ID."
+    },
+    {
+      "path": "src/app/api/whatsapp/admin/config/route.ts",
+      "productionSha1": "e0ba8508e8b1d3ea3ad1668ad76eaa1c7020ece4",
+      "productionSha256": "308067556f4be5770e43cd79fe30532eec4c59cacb5e3c9cfb33a4dac8550246",
+      "localSha256": "308067556f4be5770e43cd79fe30532eec4c59cacb5e3c9cfb33a4dac8550246",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/whatsapp/admin/conversations/route.ts",
+      "productionSha1": "93286fcf7c42a06b25285e6bf4025def8991a17a",
+      "productionSha256": "b2d4b811c5aae69a57b8f52c728ca15c4a67a16d1cfe52c35930bf9cb6301221",
+      "localSha256": "69aac802406359bc763be63d0f65227e7e9529e40236cd760558880f8a064e46",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar validaciones y transacción de perfil/pausa con su auditoría."
+    },
+    {
+      "path": "src/app/api/whatsapp/admin/health/route.ts",
+      "productionSha1": "45cd003ae3fbc21797b3965277b47e1ed1fcc7f3",
+      "productionSha256": "a59f80563a889d20752c56311dd7efbaad1537341291a1b81aaefaca844b9bde",
+      "localSha256": "a59f80563a889d20752c56311dd7efbaad1537341291a1b81aaefaca844b9bde",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/whatsapp/admin/knowledge/route.ts",
+      "productionSha1": "05bf90dead977b40001b5b25b0b6b26130121a34",
+      "productionSha256": "236be0ac813f29e67967483a8ec58605baae7606eb7b7cde4d98fff9fcd887c6",
+      "localSha256": "b656ca7fa1dfb05be0080a08701913d1e7147f1728a5b3f395eb0f4ab7d7a5db",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar información comercial y auditoría en una transacción."
+    },
+    {
+      "path": "src/app/api/whatsapp/admin/photo/route.ts",
+      "productionSha1": "f4a0c73483c7758fa1d103a74cc4fe12efa7166c",
+      "productionSha256": "f321cd82d242422a92a394d7208eb880c88be415651eb0cdad05f82e59dabc85",
+      "localSha256": "f321cd82d242422a92a394d7208eb880c88be415651eb0cdad05f82e59dabc85",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/whatsapp/admin/send/route.ts",
+      "productionSha1": "46cd87079c8b38b8ba1d16aefe7e9d06e0c2eccb",
+      "productionSha256": "cb87bc59fddf57e96fb17b7409b89f731ccd4cd56890fbf2e6f38d2421350b6a",
+      "localSha256": "da43d3473f8eabef112aaf0ea4d37618ade808b79fdd61f1a061655c14442547",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar mensaje manual deduplicado, hash del contenido y cola/atención/auditoría atómicas."
+    },
+    {
+      "path": "src/app/api/whatsapp/admin/stats/route.ts",
+      "productionSha1": "28579e590ed29095945549dce99740101abdb50d",
+      "productionSha256": "18c73be8615a1b5092d4c0ccefc247d4c7b1ddcff57bcba5e9c22c4b6f94f2de",
+      "localSha256": "4683042a9a9c1b01ae34599c73271d1cd843d0a29c9e3736db815dd7ed1fc793",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar páginas válidas, archivo idempotente y bloqueo de recuperación de registros vencidos."
+    },
+    {
+      "path": "src/app/api/whatsapp/bridge/media/route.ts",
+      "productionSha1": "8a94243d7656be96e8dbd2204d53ef4a931006f8",
+      "productionSha256": "52cfa660db83371190236d2a7888694f1c028ff8819c48721008c957db286337",
+      "localSha256": "52cfa660db83371190236d2a7888694f1c028ff8819c48721008c957db286337",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/whatsapp/bridge/route.ts",
+      "productionSha1": "7ca14ad4203bbf6323d1b86b6e2dcd686dd15929",
+      "productionSha256": "4fc15e9f513d994f1c87e36db83899a19c33e92b278ff3c55737be8da956b858",
+      "localSha256": "4fc15e9f513d994f1c87e36db83899a19c33e92b278ff3c55737be8da956b858",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/whatsapp/contact/route.ts",
+      "productionSha1": "12a2f85fce5f9c9d5142c9d96e723999f3908ffc",
+      "productionSha256": "940f295565d76e5dbd21d51fd0650f332c357a8360c7ecae44e81ac7b2dd5ec4",
+      "localSha256": "940f295565d76e5dbd21d51fd0650f332c357a8360c7ecae44e81ac7b2dd5ec4",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/api/whatsapp/webhook/route.ts",
+      "productionSha1": "e93b6f3c40c9cae464faba0bd4a6f31c5abcbddb",
+      "productionSha256": "d40c4de07ed14e744760782cc4c0060b840b31c8b7e25634349046ddd96408f9",
+      "localSha256": "f8747b16907cb26a233c4c27793d9af246caf1080f678bd30ca4409b4ea036f8",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar recibos Meta sin regresión y reparación del historial."
+    },
+    {
+      "path": "src/app/globals.css",
+      "productionSha1": "b56258f6dbb4217e956af3aef28c0a0c67d7d5f0",
+      "productionSha256": "ffae9ee110f9e8bc75bd4c5cdfb6360b27fa33eb1bac6c57b730e04f96a4c7fd",
+      "localSha256": "090ff6a5675c5b298bbb4c0c9eb05a7347dda9172846b2279cca7f19eec5bf7d",
+      "decision": "local-verified-improvements",
+      "reason": "Conservar ajustes locales verificados añadidos durante esta auditoría."
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "productionSha1": "8d7491743beb23dd0eef90404c3ad6e27a3de8ab",
+      "productionSha256": "d345fe3577689b1d9c59b0169f0a102c134bfec8354c5e97050a64b77db63010",
+      "localSha256": "13b3c2b16a55d16de1a99704718e89a59fb58d2923ae397b19706658f31c35d2",
+      "decision": "local-verified-improvements",
+      "reason": "Conservar ajustes locales verificados añadidos durante esta auditoría."
+    },
+    {
+      "path": "src/app/loading.tsx",
+      "productionSha1": "80d47d117773b111acfeb4fad3f99c4ea59ba81e",
+      "productionSha256": "48f196991f12fb3c048bd3f3b79cdc33348f527f92eff470c9ee669f5f9419ef",
+      "localSha256": "48f196991f12fb3c048bd3f3b79cdc33348f527f92eff470c9ee669f5f9419ef",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/not-found.tsx",
+      "productionSha1": "c28974e1f57dfe25d4ae3b5039fe910fd7f9a067",
+      "productionSha256": "4aa423e12a27e3a0fe32a010ebb2e04c1bfd0408d6add57a3e34aea2f85adcec",
+      "localSha256": "4aa423e12a27e3a0fe32a010ebb2e04c1bfd0408d6add57a3e34aea2f85adcec",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/app/page.tsx",
+      "productionSha1": "20e93be13a8fe57c3458d5fb602f3f2662e13c93",
+      "productionSha256": "be41f445c88721e22366605eae781f7d8e2d368148dffb9cf992119fb7ce464b",
+      "localSha256": "faac34cb7c38d51f202447fce2a962fedcf39f17970ca21ac08bd20a4f5fe967",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar distinción entre carga, error y ausencia real de resultados, y restablecer todas las categorías."
+    },
+    {
+      "path": "src/components/AdminDialog.tsx",
+      "productionSha1": "a964d6b5344f1411182aabd79855770f51e349bb",
+      "productionSha256": "59396db8d1400f64d2e271841d43412af1076596b75bb1e580f22f45d1d1d139",
+      "localSha256": "59396db8d1400f64d2e271841d43412af1076596b75bb1e580f22f45d1d1d139",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/AdminProductCard.tsx",
+      "productionSha1": "606c21b5cc28d1c7d3aaf5bdcd7ba1d8d7beebba",
+      "productionSha256": "74036cefedbe5a6e2fe5a16d03729dd4c7d3064872df3721772118c64a1ae526",
+      "localSha256": "74036cefedbe5a6e2fe5a16d03729dd4c7d3064872df3721772118c64a1ae526",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/BrandFilter.tsx",
+      "productionSha1": "1e0b67fe63cea65f6b04f4e58c15c81bbabade75",
+      "productionSha256": "5f60e6c9b41b778d21d875f61a83c7ef874329f36d2dec90959309e7efb9b611",
+      "localSha256": "5f60e6c9b41b778d21d875f61a83c7ef874329f36d2dec90959309e7efb9b611",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/CashClosePanel.tsx",
+      "productionSha1": "5ef9cd4fd9a95bb1c4c7c403b14b5def46f341b6",
+      "productionSha256": "fded6afbaac0b3f75efd8232c47d5310afcd4ce2ae767d5092563b270d2800af",
+      "localSha256": "fded6afbaac0b3f75efd8232c47d5310afcd4ce2ae767d5092563b270d2800af",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/CategoryFilter.tsx",
+      "productionSha1": "1a0b87b8a56cebbd52bacc31b9d08fb3c76bccde",
+      "productionSha256": "15a1932e254a620d65c4af1a9c10aa095b645d0ac9103f6df010b4b58daacd91",
+      "localSha256": "15a1932e254a620d65c4af1a9c10aa095b645d0ac9103f6df010b4b58daacd91",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/CategoryIcon.tsx",
+      "productionSha1": "c21ef01830920b3c16f727b6072c7eb17d2bc883",
+      "productionSha256": "87cc68faa9e8ee2ef4b90167999701e3a0c07fb4ec8505f96c11f673222e0d3d",
+      "localSha256": "87cc68faa9e8ee2ef4b90167999701e3a0c07fb4ec8505f96c11f673222e0d3d",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/HistoryDaySummary.tsx",
+      "productionSha1": "9c751a46dbb80fa783b650cd22587aede5dbed76",
+      "productionSha256": "6982f0de420723c0fa3d1f5bc622dcf2fa8d604b78ef7faf7c71aa4cfe74ba0d",
+      "localSha256": "073f6e9d7ff826fee6b0bba4d8302129f9c0a4e47249e84de4ced4df24ad2802",
+      "decision": "local-verified-improvements",
+      "reason": "Conservar ajustes locales verificados añadidos durante esta auditoría."
+    },
+    {
+      "path": "src/components/HistoryToolbar.tsx",
+      "productionSha1": "b70bad17b68d2333ac4a30d56b3afc5e9f7923de",
+      "productionSha256": "7da03ecd3373c636d186bbda2ab5293998b78c9c2434fce6cb43a4032689ea71",
+      "localSha256": "7da03ecd3373c636d186bbda2ab5293998b78c9c2434fce6cb43a4032689ea71",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/Navbar.tsx",
+      "productionSha1": "aa8f07fb36dc38a4be08eae79ac682b1ec834684",
+      "productionSha256": "435c79d764d6f0306c682ff190b2d71b109deb4c785ee350093d70901835a075",
+      "localSha256": "435c79d764d6f0306c682ff190b2d71b109deb4c785ee350093d70901835a075",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/PosCheckoutControls.tsx",
+      "productionSha1": "f15aae28b94b81bfc808803aa1d0cd5eb652dacd",
+      "productionSha256": "41fb92193cc32e9a12f5358a4586178cb5ec434ea4c0de175a5c7be390c604eb",
+      "localSha256": "41fb92193cc32e9a12f5358a4586178cb5ec434ea4c0de175a5c7be390c604eb",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/PrintTicket.tsx",
+      "productionSha1": "2351c9dbf461537e4e94f6480f2a1f913d40068b",
+      "productionSha256": "07d7c37ff2a0b3cfa829a653833eb96731fc1dcc8ba3d3433e0a6cd74f5a27c2",
+      "localSha256": "07d7c37ff2a0b3cfa829a653833eb96731fc1dcc8ba3d3433e0a6cd74f5a27c2",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/ProductCard.tsx",
+      "productionSha1": "3a8f179c0fd5b0f3da49786cd3884dd7fbc8ec1c",
+      "productionSha256": "7c454e762e1973a7838d3cd51dfc2d9f7a507c73693e2df6f1064cc267ba9ca1",
+      "localSha256": "7c454e762e1973a7838d3cd51dfc2d9f7a507c73693e2df6f1064cc267ba9ca1",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/ProductIdentity.tsx",
+      "productionSha1": "292e8161c737dd8dc602717403c5b4263420afb9",
+      "productionSha256": "1fcf70e74ec06cbceacac61c08ca353f507d6dc8be1146684b1e9c40cd18d60e",
+      "localSha256": "1fcf70e74ec06cbceacac61c08ca353f507d6dc8be1146684b1e9c40cd18d60e",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/ProductImageEditor.tsx",
+      "productionSha1": "bf83b454d76b4e276354477bab450bf9d30feec9",
+      "productionSha256": "abdedb6b893502cd5f37ad4419a22140f690c4ca19a3641427e49d8be8667353",
+      "localSha256": "abdedb6b893502cd5f37ad4419a22140f690c4ca19a3641427e49d8be8667353",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/ProductPrice.tsx",
+      "productionSha1": "524c348af35f432752a53f6d895c04e21301cb57",
+      "productionSha256": "6a92eb402be871710723fe0d883b3e260da4b9932d828fc4fafc968cd174177b",
+      "localSha256": "6a92eb402be871710723fe0d883b3e260da4b9932d828fc4fafc968cd174177b",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/ProductTable.tsx",
+      "productionSha1": "eae4257c8dc4dcb9c689852b4e1e8492cf469564",
+      "productionSha256": "1c20733cfa6860f761bb5d9fec4cc7d02a9228af27adf088383bde580baf18aa",
+      "localSha256": "baba06e5d10c633f3e5b9f13eadb7ed176e835db18859c84c8541722a84b7bad",
+      "decision": "local-verified-improvements",
+      "reason": "Conservar ajustes locales verificados añadidos durante esta auditoría."
+    },
+    {
+      "path": "src/components/ProductThumbnail.tsx",
+      "productionSha1": "ae375976f55b1120ff641fa627eb8bd89c8c5c1e",
+      "productionSha256": "f925b45bbbd9b5ea286efb10d7f0e6b55f4aee59c9ed0f64d28f86edbb46114f",
+      "localSha256": "f925b45bbbd9b5ea286efb10d7f0e6b55f4aee59c9ed0f64d28f86edbb46114f",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/PublicAnalytics.tsx",
+      "productionSha1": "21eb16aeef096ab111531928bc4b429ee82db72b",
+      "productionSha256": "10a350d478cd251f7c4f26d2175b46cb1a1c57cdad399147af562522ad2bc9f9",
+      "localSha256": "f3f7ca83cea3d206fce217db93c08e76cc200964520fff1cbdf8218090c98bdd",
+      "decision": "local-verified-improvements",
+      "reason": "Conservar ajustes locales verificados añadidos durante esta auditoría."
+    },
+    {
+      "path": "src/components/SaleHistoryRow.tsx",
+      "productionSha1": "b796887c69441d680331daf835d69e58659656c3",
+      "productionSha256": "27182aa5b7e3f3bdbb1d964a98934a847df17d9eb474b8b1e8823e8b43a5ae99",
+      "localSha256": "27182aa5b7e3f3bdbb1d964a98934a847df17d9eb474b8b1e8823e8b43a5ae99",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/SaleReceiptSender.tsx",
+      "productionSha1": "d3c5ac2bd698555d69cefb170c2d70abeeacdce8",
+      "productionSha256": "8d8be0a51bde17e5134717e41a7df314d0b175d03374a18bc6faa7378489942e",
+      "localSha256": "8d8be0a51bde17e5134717e41a7df314d0b175d03374a18bc6faa7378489942e",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/SearchBar.tsx",
+      "productionSha1": "5168a06f283b4dc616c67f9063cea9a87b58fee8",
+      "productionSha256": "521d28ff065456028a4df22c96cf24248743dc7e44d10f1d92dd9359719f0006",
+      "localSha256": "00db66a671721b61de94868b7681523818746302be7a98e5cfbe9afc52a1057a",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar nombres accesibles y botón de limpieza con tipo explícito."
+    },
+    {
+      "path": "src/components/SlidingSegment.tsx",
+      "productionSha1": "6c3149c8d335897dd2eb2be4f2bc60a32ec5da82",
+      "productionSha256": "ffcac279df5437fe259af447e20bce50d49fb180367bcf84f5f5c9d137448e4b",
+      "localSha256": "ffcac279df5437fe259af447e20bce50d49fb180367bcf84f5f5c9d137448e4b",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/StableAmount.tsx",
+      "productionSha1": "89b5ff35803b5e6eb334762806f0ee590b2f435e",
+      "productionSha256": "1a98c73d16ab6dc2e84c94d36bfe93a0810d47d292bd72fc40a11665821068a9",
+      "localSha256": "1a98c73d16ab6dc2e84c94d36bfe93a0810d47d292bd72fc40a11665821068a9",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/VisitorTracker.tsx",
+      "productionSha1": "d950170527c03154098d53976791b0f4cf3ee48d",
+      "productionSha256": "0ac597362a04bbe378a1fef38884f92dea8d6813f64be39b2bdc571d9f76fc34",
+      "localSha256": "0ac597362a04bbe378a1fef38884f92dea8d6813f64be39b2bdc571d9f76fc34",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/WhatsAppAvatar.tsx",
+      "productionSha1": "68bb092dd7ecbc8f2a88d7a3bf06d59d89edd855",
+      "productionSha256": "8ef98c75aae95e52ba9b9ae91dead2bca1ca8b1a4bdd8995f80f6e113619acb1",
+      "localSha256": "8ef98c75aae95e52ba9b9ae91dead2bca1ca8b1a4bdd8995f80f6e113619acb1",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/WhatsAppText.tsx",
+      "productionSha1": "0d49d3dc72ba2da521167973837d1503152097fa",
+      "productionSha256": "e07aa22bebac3568d1a7e430f997d57dec654207e0349c8e583c2efb8b987e3c",
+      "localSha256": "e07aa22bebac3568d1a7e430f997d57dec654207e0349c8e583c2efb8b987e3c",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/labels/BoxEditor.tsx",
+      "productionSha1": "694fa62b7638ed7d8882f0171833f29e82826571",
+      "productionSha256": "bdadafa29fee648127123245d22d327a7151e1c91b875a3a04eb1a9140b378b2",
+      "localSha256": "bdadafa29fee648127123245d22d327a7151e1c91b875a3a04eb1a9140b378b2",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/labels/BoxLabel.tsx",
+      "productionSha1": "18d2a22bf34790853e756472c784483d4f41edd4",
+      "productionSha256": "ffe43ce6d3f68da11c2ae3db3461d7c496dfdc0d6ea82fbc1649f34b2239cb73",
+      "localSha256": "ffe43ce6d3f68da11c2ae3db3461d7c496dfdc0d6ea82fbc1649f34b2239cb73",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/labels/LabelPreview.tsx",
+      "productionSha1": "d2076d9b63049f4fbac376d41fe6412febf29326",
+      "productionSha256": "2e78ba2b4c67149ec89232587d5f31e89d4809a8826c886855aae392e31c7a39",
+      "localSha256": "2c12ce20982ffed9b1223ca3781f8ce931ae9f088a639ee7675cfe6700b4f2ed",
+      "decision": "local-verified-improvements",
+      "reason": "Conservar ajustes locales verificados añadidos durante esta auditoría."
+    },
+    {
+      "path": "src/components/labels/LabelSettingsPanel.tsx",
+      "productionSha1": "a691479b3a757ed484b418b33d151a036450a849",
+      "productionSha256": "2cf3d08adc771210fc7dc3f1f2ad42da580b588a108dde596f09c67884a4ec03",
+      "localSha256": "2cf3d08adc771210fc7dc3f1f2ad42da580b588a108dde596f09c67884a4ec03",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/labels/LabelSheet.tsx",
+      "productionSha1": "d16722645a0cb9fcd51502c936dc8b92834ac29a",
+      "productionSha256": "8e55610c67b10e5ec3f4546126b3a431d56dc1eee397d665119a2af055678b1e",
+      "localSha256": "8e55610c67b10e5ec3f4546126b3a431d56dc1eee397d665119a2af055678b1e",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/components/labels/SingleStickerLabel.tsx",
+      "productionSha1": "397c77062d90691a18ef8d9ec6a6e614cd3a14bf",
+      "productionSha256": "5a476b8d6b71f081f2f87c6d18e3557e2fd034ef1dbcf8840ea9818b4aebbbe2",
+      "localSha256": "30f4b6b094df13501d453d2d0f673e500ae8516f5a345f45ab340124b227e1c3",
+      "decision": "reviewed-consolidation",
+      "reason": "Integrar texto manual y saltos de línea publicados, manteniendo ajuste de texto y medidas."
+    },
+    {
+      "path": "src/components/labels/SingleStickersManager.tsx",
+      "productionSha1": "2424706d577ef9b5c670795f2bb3aaba21bf8264",
+      "productionSha256": "8e83863b0590016843f43b602c898b2895bf9b8e1cbbc4fcf84d323574442637",
+      "localSha256": "58cb7e5bc65c5779012d11ea28ed56b63b9b130d9c39a0db21f50aa8fc018d09",
+      "decision": "reviewed-consolidation",
+      "reason": "Integrar texto rápido y foco con teclado publicados; conservar formulario manual, cantidades válidas y límites locales."
+    },
+    {
+      "path": "src/components/labels/useLabelDraft.ts",
+      "productionSha1": "83990f2c1e77aa462518f5976d8804cd19653241",
+      "productionSha256": "7e31a0b2cfe25e2f1cca28a1a02cfa214f8d4704848b68445dc0d1e35616b0f6",
+      "localSha256": "7e31a0b2cfe25e2f1cca28a1a02cfa214f8d4704848b68445dc0d1e35616b0f6",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/data/products_seed.json",
+      "productionSha1": "a534638a03eecd23941ca5af1a20ae08bdc168de",
+      "productionSha256": "42c2dfbb8ee8fa373ca87d42210dd13c54417b3beb5ea4a8b2f1835555038ff3",
+      "localSha256": "42c2dfbb8ee8fa373ca87d42210dd13c54417b3beb5ea4a8b2f1835555038ff3",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/ai/actionExecutor.ts",
+      "productionSha1": "9ec6b45451d7c08a0a74201af0ae9ee38a40d4a8",
+      "productionSha256": "0a076447a0a3c1d099a83c7c8d02f6067a83cb9460d3cd417a87150a99580391",
+      "localSha256": "0a076447a0a3c1d099a83c7c8d02f6067a83cb9460d3cd417a87150a99580391",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/ai/adminTools.ts",
+      "productionSha1": "1d14ba598a08724846db59728f02e954f36bd4f7",
+      "productionSha256": "678ac7e3c537133173be3871e886aa889458f33183fdb40bd69d5ed6e7f4d92d",
+      "localSha256": "678ac7e3c537133173be3871e886aa889458f33183fdb40bd69d5ed6e7f4d92d",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/ai/batchParser.ts",
+      "productionSha1": "164f77d0fa4a4b994ce22f0c4220a955142ba163",
+      "productionSha256": "e22e0b039c3e1e6a13900ac0547bf50d0ab2b598e935f2e62c971b1d4b52cdac",
+      "localSha256": "e22e0b039c3e1e6a13900ac0547bf50d0ab2b598e935f2e62c971b1d4b52cdac",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/ai/contracts.ts",
+      "productionSha1": "f552e78b74a3f4171ba2da4f7dbd096e32791a74",
+      "productionSha256": "4c983dc9408b6abd6545c540af300baa63816e365fc4d38543c978dd683b0aea",
+      "localSha256": "4c983dc9408b6abd6545c540af300baa63816e365fc4d38543c978dd683b0aea",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/ai/gemini.ts",
+      "productionSha1": "0d39f07118051683e1bedbfcd0ff232d466a2190",
+      "productionSha256": "7bb433f3767e9c19c050e7d0959718d13b96d5ac79ec7a5813d855d790c91fc0",
+      "localSha256": "7bb433f3767e9c19c050e7d0959718d13b96d5ac79ec7a5813d855d790c91fc0",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/ai/operations.ts",
+      "productionSha1": "dbd6c706fbc6616871c5ed2535a41cc7ece65a02",
+      "productionSha256": "1b4132ed747bf04dc108105a604afab2ea9c08f9205b001ed90e8e7ad84bfe43",
+      "localSha256": "1b4132ed747bf04dc108105a604afab2ea9c08f9205b001ed90e8e7ad84bfe43",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/ai/proposalFormat.ts",
+      "productionSha1": "70df0fd027a11d6d5d8ef73639461e30037b4c84",
+      "productionSha256": "c676784317d4bf2944e0e8fa1b92e9c1e178f3b6eac9fbe6363cd3d279b37e91",
+      "localSha256": "c676784317d4bf2944e0e8fa1b92e9c1e178f3b6eac9fbe6363cd3d279b37e91",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/ai/tokenBudget.ts",
+      "productionSha1": "9fb85f223a57c6dfc703714260afb170afe33f76",
+      "productionSha256": "9d5474985b32670599d7e5e420857687b856d56b0631d0746686812b3fbaec94",
+      "localSha256": "9d5474985b32670599d7e5e420857687b856d56b0631d0746686812b3fbaec94",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/auth-client.ts",
+      "productionSha1": "7c552c01dba46f1204cbc3e939e0ea17593968de",
+      "productionSha256": "f190db79f456379121728888e3e795b0811278b59830813963dbee75e972ac69",
+      "localSha256": "d8dabe3d287a9c3032fa4860ec4a627697369e09aeb747d3ef1d2a35e03697eb",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar plazos y separación de contraseña, conectividad y cierre de sesión incierto."
+    },
+    {
+      "path": "src/lib/brandUtils.ts",
+      "productionSha1": "9fff3c7edf0793560ebf995206948aa8d5c0e537",
+      "productionSha256": "5c26c9850993a1506a6dc701943e13c909765ed2e430b28f2e41b47c89b9005f",
+      "localSha256": "5c26c9850993a1506a6dc701943e13c909765ed2e430b28f2e41b47c89b9005f",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/cashClose.ts",
+      "productionSha1": "1dedc3ec2fd1efac0715adb66b8320b19a0e15e4",
+      "productionSha256": "d0f9aec49e127b67f5b69bd52686f13c59e95c4223935508076af6d184bc77b9",
+      "localSha256": "d0f9aec49e127b67f5b69bd52686f13c59e95c4223935508076af6d184bc77b9",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/catalogCache.ts",
+      "productionSha1": "e5439ceba7ac699b9e068f419696f889f8847dab",
+      "productionSha256": "bf515d13816660c6923002d95be87a5649e712299dd4d69cc6ee86799e7d10ba",
+      "localSha256": "0bdec225fa0230a325cabe08bbc4378ddc15c90ecf7a38e38c0d6972f2f62013",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar validación del respaldo y agotados solo en consumidores administrativos."
+    },
+    {
+      "path": "src/lib/catalogImport.ts",
+      "productionSha1": "ca2f04db569d19335ee830fb1ee38efe6a41a5d6",
+      "productionSha256": "1f174cc86c1cf2d2509af072b37f2ccacb4555d6dea3303aeee818b707b289bb",
+      "localSha256": "4273cd4fc015f107bbdfa9855928a367344608e33dd33bacaa4b0ea6c93b208c",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar validación de todo el lote, tipos y longitudes antes de escribir."
+    },
+    {
+      "path": "src/lib/catalogNumbers.ts",
+      "productionSha1": "573490aa1f286cb0a2e64a7a253cae47a1e1dbda",
+      "productionSha256": "8fe9f46a556cfeb149bf1abf40be7ba91964df1f6ec6491349b542e142353dee",
+      "localSha256": "8fe9f46a556cfeb149bf1abf40be7ba91964df1f6ec6491349b542e142353dee",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/categories.ts",
+      "productionSha1": "b8d108fe1008d9024e1dca8fd9786830f4237608",
+      "productionSha256": "0366f7b4d44eeb9acd1c49ef930f30fdae494a00d00cf9538aa3a7d3233b8615",
+      "localSha256": "0366f7b4d44eeb9acd1c49ef930f30fdae494a00d00cf9538aa3a7d3233b8615",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/competition/image.ts",
+      "productionSha1": "9a58152106f4f330486ae21ca563a8a0815a3cd7",
+      "productionSha256": "bef858379b1bccd9207c2c0812ff78d21ad6f575bfe91ae4c2ccf003e880323f",
+      "localSha256": "c4f94ab265c79a698b3c8fcb2e375f19b31fec201e976173f36b999f2395bc7f",
+      "decision": "local-verified-improvements",
+      "reason": "Conservar ajustes locales verificados añadidos durante esta auditoría."
+    },
+    {
+      "path": "src/lib/competition/intake.ts",
+      "productionSha1": "9d9226f6d91c4a71e8bc4ffacc06bc765c8b36c3",
+      "productionSha256": "e06ee1e10795e9ffc8af24fe8ec41d42d30717ee388a891477ba7b3b79087869",
+      "localSha256": "e06ee1e10795e9ffc8af24fe8ec41d42d30717ee388a891477ba7b3b79087869",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/competition/publications.ts",
+      "productionSha1": "3a913b6e229d1a6175f529b715b0dbb3388d9d44",
+      "productionSha256": "4d5d2798f91f98a7b18cf1e324c68bc4fba98c64b14aea43ded7c307ddf76ed9",
+      "localSha256": "4d5d2798f91f98a7b18cf1e324c68bc4fba98c64b14aea43ded7c307ddf76ed9",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/competition/review.ts",
+      "productionSha1": "e557152ee6208b93dd01d0657cf9b5e0e6440ded",
+      "productionSha256": "bd19d6bd8b6319fc503523f7eb87e938f2c729bb3392c291100888010fa226c4",
+      "localSha256": "bd19d6bd8b6319fc503523f7eb87e938f2c729bb3392c291100888010fa226c4",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/competition/service.ts",
+      "productionSha1": "16565275f7ac0422509c9c2ea5b2c1dcaa3a0d83",
+      "productionSha256": "ea05f6919a9220f5d0b4af4bef0a7d0cc314111cb08c6abc1fc07a49271f57ea",
+      "localSha256": "ea05f6919a9220f5d0b4af4bef0a7d0cc314111cb08c6abc1fc07a49271f57ea",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/competition/store.ts",
+      "productionSha1": "4ee091f06a2c28e2b09d684dea32197f93d166ed",
+      "productionSha256": "bcf9e206faeec269285317236a7eaa2959183545888809c8e69c98d595898633",
+      "localSha256": "bcf9e206faeec269285317236a7eaa2959183545888809c8e69c98d595898633",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/competition/vision.ts",
+      "productionSha1": "619c16aab036ff1a0eb6d60043a6cbefbb0ecaf7",
+      "productionSha256": "3997f096ab486735b4d34124dcaa659d88579a91ca32e9ad473bf596e2ad7fe3",
+      "localSha256": "3997f096ab486735b4d34124dcaa659d88579a91ca32e9ad473bf596e2ad7fe3",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/contactStore.ts",
+      "productionSha1": "665b47779000da8fb360d24078ea591ce7e05b27",
+      "productionSha256": "c517e0e15065144540b65155db8c1bac37400178afeba7ff2d75ec23bc8b7929",
+      "localSha256": "c517e0e15065144540b65155db8c1bac37400178afeba7ff2d75ec23bc8b7929",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/dateUtils.ts",
+      "productionSha1": "c4b1be2ec5c0f915f3207e1f0b104c461df0b8ec",
+      "productionSha256": "f2dd65c9244758e0ef83338c956acef2f8f241d6e1905f2910818316e7d65c9b",
+      "localSha256": "f2dd65c9244758e0ef83338c956acef2f8f241d6e1905f2910818316e7d65c9b",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/duplicateDetector.ts",
+      "productionSha1": "b18084ecdbba9092f3d539253e9c82c829d8e579",
+      "productionSha256": "26b1058194c96291f0a2833c956f9a67241207d8473bb6c11b764975c421435a",
+      "localSha256": "65466a67d2f050caad4cee0c3ef87c9a5f664967d05f417ae781356d88f34179",
+      "decision": "local-verified-improvements",
+      "reason": "Conservar ajustes locales verificados añadidos durante esta auditoría."
+    },
+    {
+      "path": "src/lib/eltoque.ts",
+      "productionSha1": "39047b8775207921145d49b58f323207eb5719ea",
+      "productionSha256": "cbc41a04255381337f9e7a72b8a89ae1f91b56b50d58e879504ec52169b3ad88",
+      "localSha256": "cbc41a04255381337f9e7a72b8a89ae1f91b56b50d58e879504ec52169b3ad88",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/eltoqueValidation.ts",
+      "productionSha1": "0304e6142cf4927c7396093d0cf9a9f57a38360f",
+      "productionSha256": "e1ad0909c2536b8a4ff8456247182b1765e9240933faffbed23212f98cfd0451",
+      "localSha256": "e1ad0909c2536b8a4ff8456247182b1765e9240933faffbed23212f98cfd0451",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/exchangeRate.ts",
+      "productionSha1": "d3b66e948fe8b15a69af31838d7b6be1cec9e1f4",
+      "productionSha256": "aafc1ccca8a018c7525e75f4ea6a0842cc8b46eb93a7503976c16af557f8b183",
+      "localSha256": "aafc1ccca8a018c7525e75f4ea6a0842cc8b46eb93a7503976c16af557f8b183",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/labelLayout.ts",
+      "productionSha1": "917b40dc45f57d45bdf342560b4dcace719309fa",
+      "productionSha256": "c15f0de64e451ee3607393413a777677c58016d296304c8251804965ad35bb46",
+      "localSha256": "c15f0de64e451ee3607393413a777677c58016d296304c8251804965ad35bb46",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/manualSticker.ts",
+      "productionSha1": "a0307bcbe4411685902e8f0711cafdbe98281eb8",
+      "productionSha256": "dac267bfd8a9fef9b371fa8feba15fd5209a1bb7a48911d7b8063098fdb717fd",
+      "localSha256": "dac267bfd8a9fef9b371fa8feba15fd5209a1bb7a48911d7b8063098fdb717fd",
+      "decision": "identical",
+      "reason": "Conservar el contrato publicado sticker-manual: y su compatibilidad con borradores."
+    },
+    {
+      "path": "src/lib/models/BotKnowledge.ts",
+      "productionSha1": "e0a681038b939885bfeb11e181ac0a67347ee061",
+      "productionSha256": "0b2ed7631c10dbee7a6541213d2228c6f01b87197217f3e8b8b779c6e10002eb",
+      "localSha256": "0b2ed7631c10dbee7a6541213d2228c6f01b87197217f3e8b8b779c6e10002eb",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/models/BotState.ts",
+      "productionSha1": "ed44d193fa59b525fcde6e0ca30cedb5062ff323",
+      "productionSha256": "e545019ca38aad71d99bb6d473928bd56fab9ba67e1590bf0227e236ac6d5d67",
+      "localSha256": "962ef2b9ab3f59ecf31f546ec06b78366b2b1557e1d1e144acf895fba42d8e64",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar hash de solicitud manual, reparación pendiente e índices de recibos."
+    },
+    {
+      "path": "src/lib/models/ElToqueRate.ts",
+      "productionSha1": "0b8db246eacd8084c003e3a40a82b027a54ed02e",
+      "productionSha256": "48ff12a0202ee2625b1475e9a977d9bdabd13100af65c873d09a999127c186a5",
+      "localSha256": "48ff12a0202ee2625b1475e9a977d9bdabd13100af65c873d09a999127c186a5",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/models/ExchangeRate.ts",
+      "productionSha1": "ddf126ce24754883a30e4ce95570e69c4a4d05bd",
+      "productionSha256": "0f9f782fbb68956f564adc0c7859a9b3be6a5d515b23c962f40da8494a204ed8",
+      "localSha256": "0f9f782fbb68956f564adc0c7859a9b3be6a5d515b23c962f40da8494a204ed8",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/models/IgnoredDuplicate.ts",
+      "productionSha1": "5ca8860d806407f408b7a292ae425d42983cc9a6",
+      "productionSha256": "839d0992d903279828e9a80fa089eb6ed45aa0186ff9a6feb8bcca810bb08848",
+      "localSha256": "839d0992d903279828e9a80fa089eb6ed45aa0186ff9a6feb8bcca810bb08848",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/models/Product.ts",
+      "productionSha1": "2de51409d2615e1f328cdc7d4a42ff11f12b357f",
+      "productionSha256": "9faac068502bf28e3ad1f5ed469393a621e36fa2fb413e4f6f023531f99744ae",
+      "localSha256": "9faac068502bf28e3ad1f5ed469393a621e36fa2fb413e4f6f023531f99744ae",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/models/ProductImage.ts",
+      "productionSha1": "2b2a09456112a688f3b742eb8cccb1582157811d",
+      "productionSha256": "ad9e4da2226a2826a0aebf17f9ebb176acc42147ed50e79613a032e5aba78389",
+      "localSha256": "ad9e4da2226a2826a0aebf17f9ebb176acc42147ed50e79613a032e5aba78389",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/models/Sale.ts",
+      "productionSha1": "fd4ebf76c78ba77fc0929d0378de9882af328044",
+      "productionSha256": "48195bd38236f710dd20e61d1e86aab8a1a703a919f1d17aa15bb5942ed33a7f",
+      "localSha256": "48195bd38236f710dd20e61d1e86aab8a1a703a919f1d17aa15bb5942ed33a7f",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/models/StockHistory.ts",
+      "productionSha1": "b5338ce96911742a8983f3222066754346745090",
+      "productionSha256": "b6329b75d325c3dedadda0894871c2ebb763fbdac5377eb7a7c67fa57917ff1e",
+      "localSha256": "28f3cd22a44a622add84fdbffbb7ca69e78e62a27dd252f434de067da0c2eec6",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar índice de solicitud única y cursor compuesto estable."
+    },
+    {
+      "path": "src/lib/models/Visit.ts",
+      "productionSha1": "094bc03eab505aed00f274d294f5beec4ced422f",
+      "productionSha256": "ac77a8d1fe93b77ecfa9b355137d15ff4484dbc11d3be533ee06a674c2d935e3",
+      "localSha256": "ac77a8d1fe93b77ecfa9b355137d15ff4484dbc11d3be533ee06a674c2d935e3",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/models/WhatsAppCampaign.ts",
+      "productionSha1": "f818b90f234f585f66090afee295b8131637e468",
+      "productionSha256": "44e741d75dc4791fa6a43c5dfaa94eb7fd4970516212f34c330fb62d375704dd",
+      "localSha256": "44e741d75dc4791fa6a43c5dfaa94eb7fd4970516212f34c330fb62d375704dd",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/models/WhatsAppConfig.ts",
+      "productionSha1": "a52dec7b0db92190c807c11a1f19c0fd412ff0fa",
+      "productionSha256": "751bf481990d00f7910487395ac483828812f6c26b32dd9ca790a48655770045",
+      "localSha256": "751bf481990d00f7910487395ac483828812f6c26b32dd9ca790a48655770045",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/models/WhatsAppLog.ts",
+      "productionSha1": "f7a08621097405d4f051ae71da1ba56b020721af",
+      "productionSha256": "799716b9cc3d84b24ea3b21274d6d1c50ce36cb3a1df0f13859d5754132471d6",
+      "localSha256": "ce90cdbf60897069be7061d314fb131595047db0bbf83effc86bca9bba6c4777",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar índices del historial y búsquedas por contacto."
+    },
+    {
+      "path": "src/lib/mongoose.ts",
+      "productionSha1": "b41275ffff5206df6e141e08c7b9a2b8dd4c8c46",
+      "productionSha256": "6c17cf15411dc41a033c250e1c7d2d3281e46fd0879d8ce9bb0453f959e51a62",
+      "localSha256": "6c17cf15411dc41a033c250e1c7d2d3281e46fd0879d8ce9bb0453f959e51a62",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/prepareProductImage.ts",
+      "productionSha1": "0e56b845b059c22c77fab6d8becf5e78c78e5d94",
+      "productionSha256": "7bc1addb61244485810775aaca91165640f3b25e89f63867e8b8861e1332c927",
+      "localSha256": "7bc1addb61244485810775aaca91165640f3b25e89f63867e8b8861e1332c927",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/printSafety.ts",
+      "productionSha1": "d463ed8659ef3bbb80843930215b7ff53ec3c613",
+      "productionSha256": "d6e58a64bcde6c77c14518a7b14c2eb9734c699722c3c81a948353b0d146c953",
+      "localSha256": "d6e58a64bcde6c77c14518a7b14c2eb9734c699722c3c81a948353b0d146c953",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/productBadges.ts",
+      "productionSha1": "7be6a50cde12085b2dff9b37bf111bf5da43b9f5",
+      "productionSha256": "d746438b3b37b795abe452dcd9715003ef67ff65828d4727fccd9981bf0d1af0",
+      "localSha256": "d746438b3b37b795abe452dcd9715003ef67ff65828d4727fccd9981bf0d1af0",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/productImageStorage.ts",
+      "productionSha1": "acc6afeeefc6f959cb6f1780d0e37db33ff6077d",
+      "productionSha256": "f0aa0bc30ecde4d834b0ef508d01716608b6293aeb3d5d410a972556d134ab78",
+      "localSha256": "f0aa0bc30ecde4d834b0ef508d01716608b6293aeb3d5d410a972556d134ab78",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/productImages.ts",
+      "productionSha1": "353d505acec18ce15deb7858a2a13a14a6ce7632",
+      "productionSha256": "30870ece38a9137fe3e5c225615fdd158a1a4168e2dec5ab0f5f439d1d0d2398",
+      "localSha256": "30870ece38a9137fe3e5c225615fdd158a1a4168e2dec5ab0f5f439d1d0d2398",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/refundAmounts.ts",
+      "productionSha1": "bbd6a63f31e1c26058cb04d6eb945f9f8f297754",
+      "productionSha256": "f70760093012b544ece3b807d3fa48554cf6e6f075eddda49fe2669897e53c23",
+      "localSha256": "f70760093012b544ece3b807d3fa48554cf6e6f075eddda49fe2669897e53c23",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/refundDestinations.ts",
+      "productionSha1": "80b8ee4d1c25b188d99e92f2067386859c4cbb56",
+      "productionSha256": "ab77c37c24baf81337ec5ac9a56da8b58a3615dd2e2ef482c76b5cf0ea03de08",
+      "localSha256": "ab77c37c24baf81337ec5ac9a56da8b58a3615dd2e2ef482c76b5cf0ea03de08",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/saleCash.ts",
+      "productionSha1": "a1654f94d5685e5e891d0eb5fa5fc195bcd6695e",
+      "productionSha256": "a00b9a49cb39996a1a05aa798ba32f3a330b870724bc7f11e2b848fdc0d5af93",
+      "localSha256": "a00b9a49cb39996a1a05aa798ba32f3a330b870724bc7f11e2b848fdc0d5af93",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/saleReceipt.ts",
+      "productionSha1": "23f60935c82193c48cd205a732279a2d53b20ee6",
+      "productionSha256": "d77432fc9d89fe768b16989baa7ecea4de58c121e8f4650733bdeb0021a586bf",
+      "localSha256": "d77432fc9d89fe768b16989baa7ecea4de58c121e8f4650733bdeb0021a586bf",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/salesHistoryQuery.ts",
+      "productionSha1": "40d7721e72a7580286080c49f7d67dc695f12987",
+      "productionSha256": "5d68c2b865e0fa12acd48a8aad6eefbacf7601a16100947057dceaee5cea9255",
+      "localSha256": "5d68c2b865e0fa12acd48a8aad6eefbacf7601a16100947057dceaee5cea9255",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/salesHistoryTypes.ts",
+      "productionSha1": "9a7b80d96638bf0ab4229422d9743f276e2aa027",
+      "productionSha256": "627f3067ace1bd91703e1c6597923cf0541a175250ef50905348dee0e2452663",
+      "localSha256": "627f3067ace1bd91703e1c6597923cf0541a175250ef50905348dee0e2452663",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/salesSummary.ts",
+      "productionSha1": "9c8314049a36834a51a142ee4a6a6244dff5ac26",
+      "productionSha256": "a10278166227b93720620e361be26a9d04951a5aaf04bf44c8b243775492107b",
+      "localSha256": "a10278166227b93720620e361be26a9d04951a5aaf04bf44c8b243775492107b",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/searchUtils.ts",
+      "productionSha1": "08c8bd1ccb043b3146afc0d4b3ab4e79647b49d0",
+      "productionSha256": "2741ec5bb2243b0921b270937f756e79769da1325179cc44fbb8f295434a3737",
+      "localSha256": "2741ec5bb2243b0921b270937f756e79769da1325179cc44fbb8f295434a3737",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/security/admin.ts",
+      "productionSha1": "83ac4ccd16bddf82cf9f75e839ec44edda0961e3",
+      "productionSha256": "6ed9571182e86baee520e22c5b3b28a8a3aae8efe1714b96c93d75a2a3f83c7f",
+      "localSha256": "6ed9571182e86baee520e22c5b3b28a8a3aae8efe1714b96c93d75a2a3f83c7f",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/security/atomic-response.ts",
+      "productionSha1": "2c023949d7f004aba43a12d46aa19f51c4d82379",
+      "productionSha256": "3b332b0052326786ab98f2b4de49f54265cad3b9bf70f784ba4e58325af5e368",
+      "localSha256": "f276f4e2d21f0aad217bbc6b2d7addb7411ee4b939fd8dab697a9c3d04c3ff7f",
+      "decision": "local-verified-improvements",
+      "reason": "Conservar ajustes locales verificados añadidos durante esta auditoría."
+    },
+    {
+      "path": "src/lib/security/bridge.ts",
+      "productionSha1": "067f6c75491ae01b55322f4e74c45a17056cc18e",
+      "productionSha256": "ca137a7bffddd604f89db42f5ad62ad0c84354e8b74fa27e97d44c1eb1fca912",
+      "localSha256": "ca137a7bffddd604f89db42f5ad62ad0c84354e8b74fa27e97d44c1eb1fca912",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/security/limits.ts",
+      "productionSha1": "32db2c3c4967f7d0eb48ca1505b6b1dbe340bf84",
+      "productionSha256": "92e3e83b25fba1b6a9166fd287829a241e1be3131862803936ee8aad30a705d4",
+      "localSha256": "650712ea90e06523a2986e499575266291763ee1006aa7fc681bd8a9e2d3f4af",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar recuperación de carreras al crear el contador de límite."
+    },
+    {
+      "path": "src/lib/security/mutation-lock.ts",
+      "productionSha1": "d2e6d71c1b8acccf57a53a90d8226375db8125ca",
+      "productionSha256": "85e1aaf0fd9e46ed2600e40452c035468038ba5e6bcff830b6c9ae00f2bb0c1b",
+      "localSha256": "85e1aaf0fd9e46ed2600e40452c035468038ba5e6bcff830b6c9ae00f2bb0c1b",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/security/request-fingerprint.ts",
+      "productionSha1": "d68bd360b7de3e16e6ddbf33ba8b75610dadf04c",
+      "productionSha256": "d6ffe4c59df0016b38b401e2a0fe4553ff73010dd343eb46072567ab1b666d2b",
+      "localSha256": "d6ffe4c59df0016b38b401e2a0fe4553ff73010dd343eb46072567ab1b666d2b",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/security/session.ts",
+      "productionSha1": "fc6a0d5b0f9cfe3fdf8bef8c4a3a7e8577074fe2",
+      "productionSha256": "669e9fdeb8e974f4a91c9dcf6a08498f96c541ad7ff9ff5a22de0abb23735a53",
+      "localSha256": "6c92d0e33b1db43b744826a4b158ea1dcb830c493612419a65eafb726b87c48e",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar formato de expiración y bloqueo de sec-fetch-site externo."
+    },
+    {
+      "path": "src/lib/security/validation.ts",
+      "productionSha1": "9f5cfa56c591c4b2d2dceaf20bb7f4515426fe09",
+      "productionSha256": "04e09541957cd2fc735567cad203cf633e25502345e70f7aa6f0913945caf258",
+      "localSha256": "04e09541957cd2fc735567cad203cf633e25502345e70f7aa6f0913945caf258",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/types.ts",
+      "productionSha1": "c28c92f8a11ac943b15c649b76e7dcb974a71734",
+      "productionSha256": "24ffae0f8124174c0822c2b152b745a90d92557f7203d32c9d741597ec6e11f7",
+      "localSha256": "24ffae0f8124174c0822c2b152b745a90d92557f7203d32c9d741597ec6e11f7",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/useActiveExchangeRate.ts",
+      "productionSha1": "d1f47538878b5adebc8cff535c4ae82df742aadd",
+      "productionSha256": "d76acde549b87cd07e088925d83c83cbdad47970af88584ebba9d4b0e179b855",
+      "localSha256": "d76acde549b87cd07e088925d83c83cbdad47970af88584ebba9d4b0e179b855",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/useWhatsAppPhone.ts",
+      "productionSha1": "0b6e67525f7cf48f23a4164ff3a9b5e130ef5d6b",
+      "productionSha256": "6ab87e7264edd02f51fe2b0c40d795155188a072d2f41781c71898a1aba7864b",
+      "localSha256": "6ab87e7264edd02f51fe2b0c40d795155188a072d2f41781c71898a1aba7864b",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/whatsapp/attention.ts",
+      "productionSha1": "e7a8abfb45ec0bbb31f451a6ace7d45b574c319d",
+      "productionSha256": "b5814909021ce0add6865555c314343ff96e73a906cb7530e0638f71985cb85e",
+      "localSha256": "44ca4d0235009392c004e2dcc77b4d757b4281183fa51ad874e8029188ed4425",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar reconocimiento ampliado de solicitudes explícitas de atención humana."
+    },
+    {
+      "path": "src/lib/whatsapp/audio.ts",
+      "productionSha1": "455ad884620680ba44e3a7e8df526c64db510c43",
+      "productionSha256": "9b487ec3a07ae3f69ea77524bb32545e0692358b2b18c8bd2734fabc6764643b",
+      "localSha256": "9b487ec3a07ae3f69ea77524bb32545e0692358b2b18c8bd2734fabc6764643b",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/whatsapp/campaignImport.ts",
+      "productionSha1": "3a04feba457667beb53a778ef0ca9d1d06cef078",
+      "productionSha256": "cffb3e2cfb06a961f20fd361a28e08b21271e14f7216ac3ec3875e61497757ca",
+      "localSha256": "cffb3e2cfb06a961f20fd361a28e08b21271e14f7216ac3ec3875e61497757ca",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/whatsapp/campaigns.ts",
+      "productionSha1": "a6276106eda3320389a2783d0047723eb900a387",
+      "productionSha256": "f3d8edb6f2f9424803291131755cf387df961af3fdb2a28edadb984bd86c53f2",
+      "localSha256": "7e4a78e6dab7831f8ea3974b0bf66c344e21916c305ea141f04033e771e2d132",
+      "decision": "local-verified-improvements",
+      "reason": "Conservar ajustes locales verificados añadidos durante esta auditoría."
+    },
+    {
+      "path": "src/lib/whatsapp/customer.ts",
+      "productionSha1": "81976d2183dd27af5637d976ff406a8ac1c6d75b",
+      "productionSha256": "8567583e38e1e7da940de4aceb4804c907cf48a39dd65af550413935c2bf6537",
+      "localSha256": "0a9630158615923d915427ebc9c388cbfc6bb87bb6e3cd726b91a6bf77504cfe",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar contexto por pieza/variante y política local de no cotizar agotados."
+    },
+    {
+      "path": "src/lib/whatsapp/customerCatalog.ts",
+      "productionSha1": "f5e306e5b341bdedcd009209be2b11b825f39093",
+      "productionSha256": "dd9cb827c882439cb95a137a96f73e5f4e818df840f8da2dada92fe0e44d385e",
+      "localSha256": "42fb572263edf586fb18463a091025c4790a9e8f0d0aecd69ac4de7b319cff92",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar normalización de modelo y respuesta verificada sin precios de agotados."
+    },
+    {
+      "path": "src/lib/whatsapp/customerPolicy.ts",
+      "productionSha1": "f00d83b18729ba0dadb4d544808fcd537dc35a96",
+      "productionSha256": "55576e88a2964f7150247fd0ba70760bad2db7a0246390a97fca5ff7c4bdb0a3",
+      "localSha256": "89374b0ac71525849cf64b062f1b2fb8075f6a21ad91823ceba29e75db878d71",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar detección precisa de consultas comerciales sin confundir modelos con contacto/local."
+    },
+    {
+      "path": "src/lib/whatsapp/delivery.ts",
+      "productionSha1": "fba8d726c7645a281bfff549c6ffeb92dbbf55f9",
+      "productionSha256": "83a6d38633aee19ed586faff243565c8c5f24880cbcc54d3377f2bcde12c7601",
+      "localSha256": "5cd8fce819d20a183a471806e2b60505a6c439f1f97caae1ad2556d4dcd148b2",
+      "decision": "local-verified-improvements",
+      "reason": "Conservar ajustes locales verificados añadidos durante esta auditoría."
+    },
+    {
+      "path": "src/lib/whatsapp/format.ts",
+      "productionSha1": "1918b9175711502c696f741f9b5c1d5d2f4411c8",
+      "productionSha256": "c5ffc3fe754c35d6c6994c6e2f6c951536610df26d876f26a4a97b8adba4e7d1",
+      "localSha256": "c5ffc3fe754c35d6c6994c6e2f6c951536610df26d876f26a4a97b8adba4e7d1",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/whatsapp/identity.ts",
+      "productionSha1": "a935569f77acb24af4f32de782ed9ed3261abd5a",
+      "productionSha256": "421d7205b072455eb1761d4b578991f3d32998a59014f6a31c9ed07d71dd721b",
+      "localSha256": "421d7205b072455eb1761d4b578991f3d32998a59014f6a31c9ed07d71dd721b",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/whatsapp/inbox.ts",
+      "productionSha1": "dc4f8f37334b8e3b8b192b91e23e29637d3975b6",
+      "productionSha256": "4c0bf0e66d59593dee76344b8ab815f34700cbe08cfaf82400621755f16afa68",
+      "localSha256": "378752041a98ef3e6cead7c7175f28ef0d241f8e888a1250132d851de20ac9bc",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar toma de atención atómica y exclusión de contactos bloqueados."
+    },
+    {
+      "path": "src/lib/whatsapp/media.ts",
+      "productionSha1": "7e5f04436010340134898cfd40f9a9c215aaa9ac",
+      "productionSha256": "2aa4d2e7f76b66d8b88eada6e3d16416533d68f55878f3c949bb7e9878b947a9",
+      "localSha256": "2aa4d2e7f76b66d8b88eada6e3d16416533d68f55878f3c949bb7e9878b947a9",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/whatsapp/outbox.ts",
+      "productionSha1": "2850ac67f7afe4475ac9876a2682207da42eb0ec",
+      "productionSha256": "107e39e6973384d8518d98e5a293fdcc45459697d555d3aae10ad0467840e05a",
+      "localSha256": "107e39e6973384d8518d98e5a293fdcc45459697d555d3aae10ad0467840e05a",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/whatsapp/productPhotos.ts",
+      "productionSha1": "d1cf80058df9dc7323a991fe9704b33d8283ae5b",
+      "productionSha256": "10b91c1253af561f8cf2f6bccdb1c0ea73243b57a0821358e81cb9ea802b78a4",
+      "localSha256": "9d5ad93ac8e7f6c178b4e79e51098ffeec297634b643677d51b99c187fd0ad2f",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar exclusión de fotografías de productos agotados en respuestas a clientes."
+    },
+    {
+      "path": "src/lib/whatsapp/profiles.ts",
+      "productionSha1": "7e94ed9cc8b28d006aa20493c6ea6fcb56cf4d70",
+      "productionSha256": "12d6396ebbb122cc25e38f2d3788befd75d12a493c6c08ae77ce9906f4563cff",
+      "localSha256": "12d6396ebbb122cc25e38f2d3788befd75d12a493c6c08ae77ce9906f4563cff",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/whatsapp/providers.ts",
+      "productionSha1": "6208b4ca41be712b93561e87b8144a1e7d3914a7",
+      "productionSha256": "4af44c1d90267b186a2d98e3501ca3d7f5ba80a1e0619a7b522ffed238be547f",
+      "localSha256": "9134669b11648050fb47d0dae358bdafbcc5f7774294499b60423f938b85ca32",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar recibos e historial reparables sin repetir un envío aceptado."
+    },
+    {
+      "path": "src/lib/whatsapp/queuePolicy.ts",
+      "productionSha1": "5d29a619f15900cfa57e97b8a5bd48348673e151",
+      "productionSha256": "c7547344bc4b267782504d7bb48d3f169ff43cc381c4875e1c4ad91c648050a7",
+      "localSha256": "c7547344bc4b267782504d7bb48d3f169ff43cc381c4875e1c4ad91c648050a7",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/whatsapp/service.ts",
+      "productionSha1": "26b717cd6246429fa9e7fda1ebaa492ade47f653",
+      "productionSha256": "a52325367d4f0466ad3a7be4d6dc195c96bf673d05bd49f42c1f8926ee86484c",
+      "localSha256": "73144679f4b78821197752628fd5ae0b1b90b07413f68db3add3638278d037fa",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar búsquedas por pieza, aclaración 4G/5G y cotizaciones actualizadas sin arrastre."
+    },
+    {
+      "path": "src/lib/whatsapp/tools.ts",
+      "productionSha1": "6a542c19b6772e8632e5f489e611010f0fbe1ccf",
+      "productionSha256": "1bc055fec3c3ef2afb7b586ebde30dfaf491300f518ebfa9308cada824e9ef43",
+      "localSha256": "1bc055fec3c3ef2afb7b586ebde30dfaf491300f518ebfa9308cada824e9ef43",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/lib/whatsapp/transport.ts",
+      "productionSha1": "64a4f9e013493b7ac9858d5d2c89793cf93c6320",
+      "productionSha256": "9351958fc4204fccdf3ecbc1efe4da0256dda399f71e4a034232bcaa6dfe1c82",
+      "localSha256": "9351958fc4204fccdf3ecbc1efe4da0256dda399f71e4a034232bcaa6dfe1c82",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "src/middleware.ts",
+      "productionSha1": "c7d6ea0d6eef642923793892b6d48cb953b234f8",
+      "productionSha256": "49b24fc4a2648671a18d4701457b738b6736f36f364d3b74baf4919495159134",
+      "localSha256": "aaf15477699bcee5f824f460d77e32f129ea01477dbeaa728a0d997b967b2c36",
+      "decision": "reviewed-consolidation",
+      "reason": "Combinar acceso profundo publicado con cabeceras y controles locales en éxito y denegación."
+    },
+    {
+      "path": "tailwind.config.js",
+      "productionSha1": "5c173a6c1d63ae02f13b74e2970c7aa169299b8f",
+      "productionSha256": "c67b259e6d3dc4a8b7aa522e283c86f1637ac076507f414f6e2ac1bda0cd6733",
+      "localSha256": "c67b259e6d3dc4a8b7aa522e283c86f1637ac076507f414f6e2ac1bda0cd6733",
+      "decision": "identical",
+      "reason": "Fuente conservada sin diferencias."
+    },
+    {
+      "path": "tsconfig.json",
+      "productionSha1": "05618c3c2939279306be89134d93a64186639a2f",
+      "productionSha256": "9acab46eab5f22824ea10ef72d5e504414b7a650876cb2ce587fd7ace1425456",
+      "localSha256": "ee83d0fedf3bac2c9af6bcd25b901931b265560851d5fa923018a50bc1225982",
+      "decision": "reviewed-consolidation",
+      "reason": "Conservar tipos de la aplicación y excluir respaldos y artefactos QA de la compilación."
+    }
+  ]
+}

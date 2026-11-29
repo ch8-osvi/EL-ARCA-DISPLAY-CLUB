@@ -26,9 +26,10 @@ export async function atomicResponse(run: () => Promise<Response>) {
       {
         success: false,
         error:
-          "No se guardó la operación. Revisa los datos y vuelve a intentarlo.",
+          "No pudimos confirmar el resultado. Comprueba la operación antes de registrar otra; conserva su identificador para reintentar.",
+        outcome: "unknown",
       },
-      { status: 409 },
+      { status: 503 },
     );
   }
 }

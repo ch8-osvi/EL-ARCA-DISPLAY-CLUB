@@ -1,5 +1,5 @@
 "use client";
-import { getProductBadges } from "@/lib/productBadges";
+import { getProductBadges, getQualityBadgeClass } from "@/lib/productBadges";
 import { categoryLabel, productQuality } from "@/lib/categories";
 import { useWhatsAppPhone } from "@/lib/useWhatsAppPhone";
 
@@ -28,15 +28,6 @@ export default function ProductCard({
   currency = "USD",
   exchangeRate = null,
 }: ProductCardProps) {
-  const getQualityBadgeClass = (calidad: string) => {
-    const q = calidad.toUpperCase();
-    if (q.includes("C/M") || q.includes("MARCO")) return "badge-cm";
-    if (q.includes("ORIGINAL")) return "badge-original";
-    if (q.includes("INCELL")) return "badge-incell";
-    if (q.includes("OLED")) return "badge-oled";
-    return "badge-other";
-  };
-
   // Cuban Peso calculation (strictly rounded to nearest multiple of 100)
   const cupPrice = useMemo(() => {
     return roundCupPrice(product.precio, exchangeRate);
@@ -95,6 +86,7 @@ export default function ProductCard({
 
         {/* Model Title */}
         <ProductIdentity
+          imageId={product.imageId}
           model={product.modelo}
           category={product.categoria}
           className="mb-3"

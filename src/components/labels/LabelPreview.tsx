@@ -50,7 +50,7 @@ export default function LabelPreview({
     <div ref={containerRef} className="w-full space-y-5">
       {pageCount === 0 && grid.ok && (
         <div
-          className="mx-auto rounded-md bg-white/95 flex items-center justify-center text-gray-500 text-xs text-center p-4"
+          className="mx-auto rounded-md bg-white/95 flex items-center justify-center text-gray-700 text-xs text-center p-4"
           style={{ width: sheetW, height: sheetH }}
         >
           {mode === 'box'

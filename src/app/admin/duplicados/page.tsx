@@ -2,7 +2,10 @@
 import ProductIdentity from "@/components/ProductIdentity";
 import { checkAdminSession, loginAdmin } from "@/lib/auth-client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import RouteLoading from "./loading";
+import AdminDialog from "@/components/AdminDialog";
+import AdminNotice, { useAdminNotice } from "@/components/AdminNotice";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -31,8 +34,17 @@ export default function DuplicadosPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [ignoredPairs, setIgnoredPairs] = useState<Set<string>>(new Set());
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const {
+    notice: toastMessage,
+    show: triggerToast,
+    dismiss: dismissToast,
+  } = useAdminNotice();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [fetchError, setFetchError] = useState("");
+  const mergeBusy = useRef(false);
+  const ignoredBusy = useRef(new Set<string>());
+  const [pendingPairs, setPendingPairs] = useState(new Set<string>());
   const [mergedCount, setMergedCount] = useState(0);
   const [activeTab, setActiveTab] = useState<
     "suggestions" | "ignored" | "manual"
@@ -56,35 +68,52 @@ export default function DuplicadosPage() {
   const [finalCalidad, setFinalCalidad] = useState("");
   const [isSubmittingMerge, setIsSubmittingMerge] = useState(false);
 
-  const triggerToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4500);
-  };
-
   // Auth verification
   useEffect(() => {
-    void checkAdminSession().then(setIsAuthenticated);
+    void checkAdminSession().then((value) => {
+      setIsAuthenticated(value);
+      setCheckingSession(false);
+    });
   }, []);
 
   const fetchProducts = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/products?all=true");
-      if (res.ok) {
-        const data = await res.json();
-        setProducts(data.products || []);
-      } else throw new Error("No se pudo verificar el catálogo");
-
-      const ignoredRes = await fetch("/api/duplicados/ignored");
-      if (ignoredRes.ok) {
-        const ignoredData = await ignoredRes.json();
-        if (ignoredData.success && Array.isArray(ignoredData.ignoredIds)) {
-          setIgnoredPairs(new Set(ignoredData.ignoredIds));
-        }
-      }
+      const [res, ignoredRes] = await Promise.all([
+        fetch("/api/products?all=true", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(12000),
+        }),
+        fetch("/api/duplicados/ignored", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(12000),
+        }),
+      ]);
+      const [data, ignoredData] = await Promise.all([
+        res.json(),
+        ignoredRes.json(),
+      ]);
+      if (
+        !res.ok ||
+        !data.success ||
+        !Array.isArray(data.products) ||
+        !ignoredRes.ok ||
+        !ignoredData.success ||
+        !Array.isArray(ignoredData.ignoredIds)
+      )
+        throw new Error(
+          "No se pudo verificar el catálogo y las sugerencias ignoradas",
+        );
+      setProducts(data.products);
+      setIgnoredPairs(new Set(ignoredData.ignoredIds));
+      setFetchError("");
+      dismissToast();
     } catch (err) {
       console.error("Error fetching data:", err);
-      triggerToast("Error cargando catálogo");
+      triggerToast("Error cargando catálogo", true);
+      setFetchError(
+        "No se pudieron verificar el catálogo y las sugerencias ignoradas. Actualiza antes de fusionar productos.",
+      );
     } finally {
       setLoading(false);
     }
@@ -135,9 +164,13 @@ export default function DuplicadosPage() {
 
   // Ignore a pair for this session
   const handleIgnorePair = async (pair: DuplicatePair) => {
+    if (ignoredBusy.current.has(pair.pairId) || fetchError) return;
+    ignoredBusy.current.add(pair.pairId);
+    setPendingPairs(new Set(ignoredBusy.current));
     try {
       const res = await fetch("/api/duplicados/ignored", {
         method: "POST",
+        signal: AbortSignal.timeout(15000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           pairId: pair.pairId,
@@ -145,7 +178,8 @@ export default function DuplicadosPage() {
           productBId: pair.productB.id,
         }),
       });
-      if (res.ok) {
+      const data = await res.json();
+      if (res.ok && data.success) {
         setIgnoredPairs((prev) => {
           const next = new Set(prev);
           next.add(pair.pairId);
@@ -153,23 +187,41 @@ export default function DuplicadosPage() {
         });
         triggerToast("Sugerencia descartada (movida a Ignoradas)");
       } else {
-        triggerToast("Error al ignorar sugerencia");
+        triggerToast(data.error || "Error al ignorar sugerencia", true);
+        if (res.status >= 500)
+          setFetchError(
+            "No se pudo confirmar la sugerencia. Actualiza la lista para comprobar su estado.",
+          );
       }
     } catch (e) {
-      triggerToast("Error de red al ignorar");
+      triggerToast(
+        "No pudimos confirmar si la sugerencia quedó ignorada. Actualiza la lista antes de reintentar.",
+        true,
+      );
+      setFetchError(
+        "Hay una sugerencia pendiente de comprobar. Actualiza la lista antes de continuar.",
+      );
+    } finally {
+      ignoredBusy.current.delete(pair.pairId);
+      setPendingPairs(new Set(ignoredBusy.current));
     }
   };
 
   // Restore a pair to automatic suggestions
   const handleRestorePair = async (pairId: string) => {
+    if (ignoredBusy.current.has(pairId) || fetchError) return;
+    ignoredBusy.current.add(pairId);
+    setPendingPairs(new Set(ignoredBusy.current));
     try {
       const res = await fetch(
         `/api/duplicados/ignored?pairId=${encodeURIComponent(pairId)}`,
         {
           method: "DELETE",
+          signal: AbortSignal.timeout(15000),
         },
       );
-      if (res.ok) {
+      const data = await res.json();
+      if (res.ok && data.success) {
         setIgnoredPairs((prev) => {
           const next = new Set(prev);
           next.delete(pairId);
@@ -177,15 +229,49 @@ export default function DuplicadosPage() {
         });
         triggerToast("Sugerencia restaurada a Automáticas");
       } else {
-        triggerToast("Error al restaurar sugerencia");
+        triggerToast(data.error || "Error al restaurar sugerencia", true);
+        if (res.status >= 500)
+          setFetchError(
+            "No se pudo confirmar la sugerencia. Actualiza la lista para comprobar su estado.",
+          );
       }
     } catch (e) {
-      triggerToast("Error de red al restaurar");
+      triggerToast(
+        "No pudimos confirmar la restauración. Actualiza la lista antes de reintentar.",
+        true,
+      );
+      setFetchError(
+        "Hay una sugerencia pendiente de comprobar. Actualiza la lista antes de continuar.",
+      );
+    } finally {
+      ignoredBusy.current.delete(pairId);
+      setPendingPairs(new Set(ignoredBusy.current));
     }
   };
 
   // Open merge modal from detected pair or manual selection
+  const activateWithKeyboard = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      event.currentTarget.click();
+    }
+  };
+
+  const selectPrimaryTarget = (target: "A" | "B") => {
+    if (!selectedPair || mergeBusy.current) return;
+    const product = target === "A" ? selectedPair.prodA : selectedPair.prodB;
+    setPrimaryTarget(target);
+    setFinalModelo(product.modelo);
+    setFinalPrecio(product.precio.toString());
+    setFinalCalidad(product.calidad);
+  };
+
   const handleOpenMerge = (prodA: Product, prodB: Product) => {
+    if (fetchError || mergeBusy.current) {
+      triggerToast("Actualiza los datos antes de abrir una fusión", true);
+      return;
+    }
+    dismissToast();
     setSelectedPair({ prodA, prodB });
     // Default primary target to A
     setPrimaryTarget("A");
@@ -204,16 +290,24 @@ export default function DuplicadosPage() {
 
   // Confirm and execute merge
   const handleExecuteMerge = async () => {
-    if (!selectedPair) return;
+    if (!selectedPair || mergeBusy.current || fetchError) return;
 
-    const parsedPrice = parseFloat(finalPrecio);
-    if (isNaN(parsedPrice) || parsedPrice < 0) {
-      triggerToast("Ingresa un precio válido");
+    const parsedPrice = Number(finalPrecio);
+    if (
+      !finalPrecio.trim() ||
+      !Number.isFinite(parsedPrice) ||
+      parsedPrice < 0 ||
+      parsedPrice > 1000000
+    ) {
+      triggerToast("Ingresa un precio válido", true);
       return;
     }
 
-    if (!finalModelo.trim()) {
-      triggerToast("El nombre del modelo no puede estar vacío");
+    if (!finalModelo.trim() || finalModelo.length > 200) {
+      triggerToast(
+        "El nombre del modelo debe tener entre 1 y 200 caracteres",
+        true,
+      );
       return;
     }
 
@@ -222,11 +316,13 @@ export default function DuplicadosPage() {
     const secondaryProd =
       primaryTarget === "A" ? selectedPair.prodB : selectedPair.prodA;
 
+    mergeBusy.current = true;
     setIsSubmittingMerge(true);
 
     try {
       const res = await fetch("/api/products/merge", {
         method: "POST",
+        signal: AbortSignal.timeout(30000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           primaryId: primaryProd.id,
@@ -255,13 +351,24 @@ export default function DuplicadosPage() {
         setManualProdA(null);
         setManualProdB(null);
       } else {
-        triggerToast(data.error || "Error al ejecutar fusión");
+        triggerToast(data.error || "Error al ejecutar fusión", true);
+        if (res.status >= 500 || data.outcome === "unknown")
+          setFetchError(
+            "No se pudo confirmar la fusión. Cierra el formulario y actualiza la lista para comprobar el resultado.",
+          );
       }
     } catch (err) {
       console.error("Error executing merge:", err);
-      triggerToast("Error de red al fusionar productos");
+      triggerToast(
+        "No pudimos confirmar la fusión. Cierra el formulario y actualiza la lista antes de reintentar.",
+        true,
+      );
+      setFetchError(
+        "Hay una fusión pendiente de comprobar. Actualiza la lista antes de continuar.",
+      );
     } finally {
       setIsSubmittingMerge(false);
+      mergeBusy.current = false;
     }
   };
 
@@ -294,6 +401,7 @@ export default function DuplicadosPage() {
   }, [products, manualSearchB, manualProdA]);
 
   // Auth gate
+  if (checkingSession) return <RouteLoading />;
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-[#0A0D14] flex items-center justify-center p-4">
@@ -324,15 +432,8 @@ export default function DuplicadosPage() {
   return (
     <div className="min-h-screen bg-[#0A0D14] text-gray-100 flex flex-col font-sans">
       {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 animate-slide-up">
-          <div className="glass-panel px-5 py-3.5 rounded-2xl border border-[#D4AF37]/50 shadow-2xl flex items-center gap-3 bg-[#10131E]/95 backdrop-blur-xl">
-            <CheckCircle2 className="w-5 h-5 text-[#E5C158] shrink-0" />
-            <span className="text-xs sm:text-sm font-semibold text-white">
-              {toastMessage}
-            </span>
-          </div>
-        </div>
+      {!isModalOpen && (
+        <AdminNotice notice={toastMessage} onDismiss={dismissToast} />
       )}
 
       {/* Header Bar */}
@@ -357,6 +458,22 @@ export default function DuplicadosPage() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        {fetchError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-amber-500/30 p-4 text-sm text-amber-100"
+          >
+            <p>{fetchError}</p>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void fetchProducts()}
+              className="mt-2 underline"
+            >
+              Reintentar carga
+            </button>
+          </div>
+        )}
         {/* Hero Section */}
         <section className="glass-panel rounded-3xl p-6 sm:p-8 border border-amber-500/30 relative overflow-hidden flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
@@ -509,7 +626,8 @@ export default function DuplicadosPage() {
                   </div>
                 ))}
               </div>
-            ) : visiblePairs.length === 0 ? (
+            ) : visiblePairs.length === 0 &&
+              fetchError ? null : visiblePairs.length === 0 ? (
               <div className="glass-panel rounded-3xl p-12 text-center border border-white/10 max-w-xl mx-auto space-y-4">
                 <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
                   <ShieldCheck className="w-7 h-7" />
@@ -518,7 +636,7 @@ export default function DuplicadosPage() {
                   <h3 className="text-lg font-bold text-white">
                     {searchTerm
                       ? "No hay duplicados con ese filtro"
-                      : "¡Catálogo 100% Limpio!"}
+                      : "Sin sugerencias de duplicados"}
                   </h3>
                   <p className="text-xs sm:text-sm text-gray-400">
                     {searchTerm
@@ -646,6 +764,9 @@ export default function DuplicadosPage() {
                           onClick={() =>
                             handleOpenMerge(pair.productA, pair.productB)
                           }
+                          disabled={
+                            !!fetchError || pendingPairs.has(pair.pairId)
+                          }
                           className="w-full sm:w-auto lg:w-44 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg shadow-amber-500/15 transition-all hover:scale-102"
                         >
                           <GitMerge className="w-3.5 h-3.5" />
@@ -654,6 +775,9 @@ export default function DuplicadosPage() {
 
                         <button
                           onClick={() => handleIgnorePair(pair)}
+                          disabled={
+                            pendingPairs.has(pair.pairId) || !!fetchError
+                          }
                           className="w-full sm:w-auto lg:w-44 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-gray-200 text-xs font-semibold transition-colors"
                         >
                           Ignorar sugerencia
@@ -756,6 +880,9 @@ export default function DuplicadosPage() {
                       <div className="flex flex-col sm:flex-row lg:flex-col items-center gap-2.5 shrink-0 justify-center">
                         <button
                           onClick={() => handleRestorePair(pair.pairId)}
+                          disabled={
+                            pendingPairs.has(pair.pairId) || !!fetchError
+                          }
                           className="w-full sm:w-auto lg:w-44 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs flex items-center justify-center gap-2 transition-all"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
@@ -793,6 +920,8 @@ export default function DuplicadosPage() {
                   <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
                   <input
                     type="text"
+                    aria-label="Buscar producto principal de la fusión"
+                    maxLength={200}
                     value={manualSearchA}
                     onChange={(e) => setManualSearchA(e.target.value)}
                     placeholder="Buscar primer repuesto..."
@@ -821,6 +950,7 @@ export default function DuplicadosPage() {
                       </p>
                     </div>
                     <button
+                      aria-label="Quitar producto principal seleccionado"
                       onClick={() => setManualProdA(null)}
                       className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white"
                     >
@@ -833,6 +963,10 @@ export default function DuplicadosPage() {
                       {manualFilteredA.map((p) => (
                         <div
                           key={p.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Seleccionar principal: ${p.marca} ${p.modelo}, ${p.calidad}, ${p.stock} unidades`}
+                          onKeyDown={activateWithKeyboard}
                           onClick={() => {
                             setManualProdA(p);
                             setManualSearchA("");
@@ -869,6 +1003,8 @@ export default function DuplicadosPage() {
                   <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
                   <input
                     type="text"
+                    aria-label="Buscar producto secundario de la fusión"
+                    maxLength={200}
                     value={manualSearchB}
                     onChange={(e) => setManualSearchB(e.target.value)}
                     placeholder="Buscar segundo repuesto..."
@@ -897,6 +1033,7 @@ export default function DuplicadosPage() {
                       </p>
                     </div>
                     <button
+                      aria-label="Quitar producto secundario seleccionado"
                       onClick={() => setManualProdB(null)}
                       className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white"
                     >
@@ -909,6 +1046,10 @@ export default function DuplicadosPage() {
                       {manualFilteredB.map((p) => (
                         <div
                           key={p.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Seleccionar secundario: ${p.marca} ${p.modelo}, ${p.calidad}, ${p.stock} unidades`}
+                          onKeyDown={activateWithKeyboard}
                           onClick={() => {
                             setManualProdB(p);
                             setManualSearchB("");
@@ -962,268 +1103,286 @@ export default function DuplicadosPage() {
 
       {/* MERGE MODAL (Apple Style Side-by-Side Comparison) */}
       {isModalOpen && selectedPair && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in overflow-y-auto">
-          <div className="glass-panel w-full max-w-2xl rounded-3xl border border-[#D4AF37]/50 shadow-2xl bg-[#0D101A] overflow-hidden my-8">
-            {/* Modal Header */}
-            <div className="p-6 border-b border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-                  <GitMerge className="w-5 h-5" />
+        <AdminDialog
+          labelledBy="merge-dialog-title"
+          busy={isSubmittingMerge}
+          onClose={() => {
+            if (!mergeBusy.current) setIsModalOpen(false);
+          }}
+          notice={toastMessage?.text}
+          className="max-w-2xl !p-0 border-[#D4AF37]/50 bg-[#0D101A]"
+        >
+          {/* Modal Header */}
+          <div className="p-6 border-b border-white/10 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                <GitMerge className="w-5 h-5" />
+              </div>
+              <div>
+                <h3
+                  id="merge-dialog-title"
+                  className="text-base sm:text-lg font-bold text-white"
+                >
+                  Fusión y Unificación de Repuestos
+                </h3>
+                <p className="text-xs text-gray-400">
+                  Marca:{" "}
+                  <strong className="text-[#E5C158]">
+                    {selectedPair.prodA.marca}
+                  </strong>
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Cerrar fusión de productos"
+              disabled={isSubmittingMerge}
+              onClick={() => setIsModalOpen(false)}
+              className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Modal Body */}
+          <fieldset disabled={isSubmittingMerge} className="p-6 space-y-6">
+            {/* Product Target Selector */}
+            <div className="space-y-2">
+              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
+                1. ¿Cuál es el registro principal que conservará el ID?
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Option A */}
+                <div
+                  role="button"
+                  tabIndex={isSubmittingMerge ? -1 : 0}
+                  aria-label={`Conservar opción A: ${selectedPair.prodA.id}`}
+                  aria-pressed={primaryTarget === "A"}
+                  aria-disabled={isSubmittingMerge}
+                  onKeyDown={activateWithKeyboard}
+                  onClick={() => selectPrimaryTarget("A")}
+                  className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                    primaryTarget === "A"
+                      ? "bg-amber-500/10 border-[#D4AF37] ring-1 ring-[#D4AF37]"
+                      : "bg-[#10131E] border-white/10 hover:border-white/20"
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-extrabold text-[#E5C158] uppercase">
+                      Opción A (ID: {selectedPair.prodA.id})
+                    </span>
+                    {primaryTarget === "A" && (
+                      <Check className="w-4 h-4 text-[#D4AF37]" />
+                    )}
+                  </div>
+                  <ProductIdentity
+                    model={selectedPair.prodA.modelo}
+                    category={selectedPair.prodA.categoria}
+                    as="p"
+                    titleClassName="text-sm"
+                  />
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-gray-400">
+                    <span>
+                      Stock:{" "}
+                      <strong className="text-gray-200">
+                        {selectedPair.prodA.stock} uds
+                      </strong>
+                    </span>
+                    <span className="text-[#F3E0A9] font-bold">
+                      ${selectedPair.prodA.precio} USD
+                    </span>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-base sm:text-lg font-bold text-white">
-                    Fusión y Unificación de Repuestos
-                  </h3>
-                  <p className="text-xs text-gray-400">
-                    Marca:{" "}
-                    <strong className="text-[#E5C158]">
-                      {selectedPair.prodA.marca}
-                    </strong>
-                  </p>
+
+                {/* Option B */}
+                <div
+                  role="button"
+                  tabIndex={isSubmittingMerge ? -1 : 0}
+                  aria-label={`Conservar opción B: ${selectedPair.prodB.id}`}
+                  aria-pressed={primaryTarget === "B"}
+                  aria-disabled={isSubmittingMerge}
+                  onKeyDown={activateWithKeyboard}
+                  onClick={() => selectPrimaryTarget("B")}
+                  className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                    primaryTarget === "B"
+                      ? "bg-amber-500/10 border-[#D4AF37] ring-1 ring-[#D4AF37]"
+                      : "bg-[#10131E] border-white/10 hover:border-white/20"
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-extrabold text-[#E5C158] uppercase">
+                      Opción B (ID: {selectedPair.prodB.id})
+                    </span>
+                    {primaryTarget === "B" && (
+                      <Check className="w-4 h-4 text-[#D4AF37]" />
+                    )}
+                  </div>
+                  <ProductIdentity
+                    model={selectedPair.prodB.modelo}
+                    category={selectedPair.prodB.categoria}
+                    as="p"
+                    titleClassName="text-sm"
+                  />
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-gray-400">
+                    <span>
+                      Stock:{" "}
+                      <strong className="text-gray-200">
+                        {selectedPair.prodB.stock} uds
+                      </strong>
+                    </span>
+                    <span className="text-[#F3E0A9] font-bold">
+                      ${selectedPair.prodB.precio} USD
+                    </span>
+                  </div>
                 </div>
               </div>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
             </div>
 
-            {/* Modal Body */}
-            <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
-              {/* Product Target Selector */}
-              <div className="space-y-2">
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
-                  1. ¿Cuál es el registro principal que conservará el ID?
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* Option A */}
-                  <div
-                    onClick={() => {
-                      setPrimaryTarget("A");
-                      setFinalModelo(selectedPair.prodA.modelo);
-                      setFinalPrecio(selectedPair.prodA.precio.toString());
-                      setFinalCalidad(selectedPair.prodA.calidad);
-                    }}
-                    className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                      primaryTarget === "A"
-                        ? "bg-amber-500/10 border-[#D4AF37] ring-1 ring-[#D4AF37]"
-                        : "bg-[#10131E] border-white/10 hover:border-white/20"
-                    }`}
+            {/* Model Name Customizer */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                  2. Nombre / Modelo Final Unificado
+                </label>
+                <div className="flex items-center gap-1.5 text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setFinalModelo(selectedPair.prodA.modelo)}
+                    className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-gray-300 font-medium"
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-extrabold text-[#E5C158] uppercase">
-                        Opción A (ID: {selectedPair.prodA.id})
-                      </span>
-                      {primaryTarget === "A" && (
-                        <Check className="w-4 h-4 text-[#D4AF37]" />
-                      )}
-                    </div>
-                    <ProductIdentity
-                      model={selectedPair.prodA.modelo}
-                      category={selectedPair.prodA.categoria}
-                      as="p"
-                      titleClassName="text-sm"
-                    />
-                    <div className="mt-2 flex items-center justify-between text-[11px] text-gray-400">
-                      <span>
-                        Stock:{" "}
-                        <strong className="text-gray-200">
-                          {selectedPair.prodA.stock} uds
-                        </strong>
-                      </span>
-                      <span className="text-[#F3E0A9] font-bold">
-                        ${selectedPair.prodA.precio} USD
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Option B */}
-                  <div
-                    onClick={() => {
-                      setPrimaryTarget("B");
-                      setFinalModelo(selectedPair.prodB.modelo);
-                      setFinalPrecio(selectedPair.prodB.precio.toString());
-                      setFinalCalidad(selectedPair.prodB.calidad);
-                    }}
-                    className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                      primaryTarget === "B"
-                        ? "bg-amber-500/10 border-[#D4AF37] ring-1 ring-[#D4AF37]"
-                        : "bg-[#10131E] border-white/10 hover:border-white/20"
-                    }`}
+                    Usar Nombre A
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFinalModelo(selectedPair.prodB.modelo)}
+                    className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-gray-300 font-medium"
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-extrabold text-[#E5C158] uppercase">
-                        Opción B (ID: {selectedPair.prodB.id})
-                      </span>
-                      {primaryTarget === "B" && (
-                        <Check className="w-4 h-4 text-[#D4AF37]" />
-                      )}
-                    </div>
-                    <ProductIdentity
-                      model={selectedPair.prodB.modelo}
-                      category={selectedPair.prodB.categoria}
-                      as="p"
-                      titleClassName="text-sm"
-                    />
-                    <div className="mt-2 flex items-center justify-between text-[11px] text-gray-400">
-                      <span>
-                        Stock:{" "}
-                        <strong className="text-gray-200">
-                          {selectedPair.prodB.stock} uds
-                        </strong>
-                      </span>
-                      <span className="text-[#F3E0A9] font-bold">
-                        ${selectedPair.prodB.precio} USD
-                      </span>
-                    </div>
-                  </div>
+                    Usar Nombre B
+                  </button>
                 </div>
               </div>
+              <input
+                type="text"
+                aria-label="Modelo final de la fusión"
+                maxLength={200}
+                value={finalModelo}
+                onChange={(e) => setFinalModelo(e.target.value.toUpperCase())}
+                className="w-full px-4 py-3 bg-[#10131E] border border-white/10 rounded-xl text-white font-bold text-xs sm:text-sm focus:outline-none focus:border-[#D4AF37]"
+              />
+            </div>
 
-              {/* Model Name Customizer */}
+            {/* Price & Quality Customizer */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                    2. Nombre / Modelo Final Unificado
+                    3. Precio Final (USD)
                   </label>
-                  <div className="flex items-center gap-1.5 text-[10px]">
+                  <div className="flex items-center gap-1 text-[10px]">
                     <button
                       type="button"
-                      onClick={() => setFinalModelo(selectedPair.prodA.modelo)}
-                      className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-gray-300 font-medium"
+                      onClick={() =>
+                        setFinalPrecio(selectedPair.prodA.precio.toString())
+                      }
+                      className="px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[#F3E0A9]"
                     >
-                      Usar Nombre A
+                      ${selectedPair.prodA.precio}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setFinalModelo(selectedPair.prodB.modelo)}
-                      className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-gray-300 font-medium"
+                      onClick={() =>
+                        setFinalPrecio(selectedPair.prodB.precio.toString())
+                      }
+                      className="px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[#F3E0A9]"
                     >
-                      Usar Nombre B
+                      ${selectedPair.prodB.precio}
                     </button>
                   </div>
                 </div>
-                <input
-                  type="text"
-                  value={finalModelo}
-                  onChange={(e) => setFinalModelo(e.target.value.toUpperCase())}
-                  className="w-full px-4 py-3 bg-[#10131E] border border-white/10 rounded-xl text-white font-bold text-xs sm:text-sm focus:outline-none focus:border-[#D4AF37]"
-                />
-              </div>
-
-              {/* Price & Quality Customizer */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                      3. Precio Final (USD)
-                    </label>
-                    <div className="flex items-center gap-1 text-[10px]">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFinalPrecio(selectedPair.prodA.precio.toString())
-                        }
-                        className="px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[#F3E0A9]"
-                      >
-                        ${selectedPair.prodA.precio}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFinalPrecio(selectedPair.prodB.precio.toString())
-                        }
-                        className="px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[#F3E0A9]"
-                      >
-                        ${selectedPair.prodB.precio}
-                      </button>
-                    </div>
-                  </div>
-                  <div className="relative">
-                    <DollarSign className="w-4 h-4 text-[#D4AF37] absolute left-3.5 top-3" />
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={finalPrecio}
-                      onChange={(e) => setFinalPrecio(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 bg-[#10131E] border border-white/10 rounded-xl text-white font-extrabold text-sm focus:outline-none focus:border-[#D4AF37]"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
-                    4. Calidad (se conserva)
-                  </label>
+                <div className="relative">
+                  <DollarSign className="w-4 h-4 text-[#D4AF37] absolute left-3.5 top-3" />
                   <input
-                    type="text"
-                    value={finalCalidad}
-                    readOnly
-                    aria-label="Calidad conservada al fusionar"
-                    className="w-full px-4 py-2.5 bg-[#10131E] border border-white/10 rounded-xl text-white font-bold text-xs sm:text-sm focus:outline-none focus:border-[#D4AF37]"
+                    type="number"
+                    aria-label="Precio final de la fusión"
+                    step="0.01"
+                    value={finalPrecio}
+                    onChange={(e) => setFinalPrecio(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2.5 bg-[#10131E] border border-white/10 rounded-xl text-white font-extrabold text-sm focus:outline-none focus:border-[#D4AF37]"
                   />
                 </div>
               </div>
 
-              {/* Mathematical Summary Card */}
-              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-2">
-                <span className="text-[10px] font-extrabold text-emerald-400 uppercase tracking-wider block">
-                  Resultado Matemático del Inventario
-                </span>
-                <div className="flex items-center justify-between text-xs sm:text-sm text-gray-200">
-                  <span>
-                    Stock Actual: <strong>{selectedPair.prodA.stock}</strong>{" "}
-                    (A) + <strong>{selectedPair.prodB.stock}</strong> (B)
-                  </span>
-                  <span className="text-emerald-400 font-extrabold text-base">
-                    ={" "}
-                    {(selectedPair.prodA.stock || 0) +
-                      (selectedPair.prodB.stock || 0)}{" "}
-                    unidades
-                  </span>
-                </div>
-                <p className="text-[11px] text-gray-400 leading-snug pt-1 border-t border-white/5">
-                  🛡️ <strong>Trazabilidad protegida:</strong> Todo el historial
-                  de entradas y salidas se conserva. Si el secundario tiene
-                  ventas o devoluciones, la fusión se rechaza para mantener sus
-                  referencias. No se mezcla stock oculto con stock público.
-                </p>
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
+                  4. Calidad (se conserva)
+                </label>
+                <input
+                  type="text"
+                  value={finalCalidad}
+                  readOnly
+                  aria-label="Calidad conservada al fusionar"
+                  className="w-full px-4 py-2.5 bg-[#10131E] border border-white/10 rounded-xl text-white font-bold text-xs sm:text-sm focus:outline-none focus:border-[#D4AF37]"
+                />
               </div>
             </div>
 
-            {/* Modal Footer */}
-            <div className="p-6 border-t border-white/10 bg-[#0A0D14]/50 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white font-semibold text-xs transition-colors"
-              >
-                Cancelar
-              </button>
-
-              <button
-                type="button"
-                disabled={isSubmittingMerge}
-                onClick={handleExecuteMerge}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-amber-500/20 disabled:opacity-50"
-              >
-                {isSubmittingMerge ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Fusionando inventario...</span>
-                  </>
-                ) : (
-                  <>
-                    <GitMerge className="w-4 h-4" />
-                    <span>Confirmar y Fusionar</span>
-                  </>
-                )}
-              </button>
+            {/* Mathematical Summary Card */}
+            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-2">
+              <span className="text-[10px] font-extrabold text-emerald-400 uppercase tracking-wider block">
+                Resultado Matemático del Inventario
+              </span>
+              <div className="flex items-center justify-between text-xs sm:text-sm text-gray-200">
+                <span>
+                  Stock Actual: <strong>{selectedPair.prodA.stock}</strong> (A)
+                  + <strong>{selectedPair.prodB.stock}</strong> (B)
+                </span>
+                <span className="text-emerald-400 font-extrabold text-base">
+                  ={" "}
+                  {(selectedPair.prodA.stock || 0) +
+                    (selectedPair.prodB.stock || 0)}{" "}
+                  unidades
+                </span>
+              </div>
+              <p className="text-[11px] text-gray-400 leading-snug pt-1 border-t border-white/5">
+                🛡️ <strong>Trazabilidad protegida:</strong> Todo el historial de
+                entradas y salidas se conserva. Si el secundario tiene ventas o
+                devoluciones, la fusión se rechaza para mantener sus
+                referencias. No se mezcla stock oculto con stock público.
+              </p>
             </div>
+          </fieldset>
+
+          {/* Modal Footer */}
+          <div className="p-6 border-t border-white/10 bg-[#0A0D14]/50 flex items-center justify-end gap-3">
+            <button
+              type="button"
+              disabled={isSubmittingMerge}
+              onClick={() => setIsModalOpen(false)}
+              className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white font-semibold text-xs transition-colors"
+            >
+              Cancelar
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmittingMerge || !!fetchError}
+              onClick={handleExecuteMerge}
+              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-amber-500/20 disabled:opacity-50"
+            >
+              {isSubmittingMerge ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  <span>Fusionando inventario...</span>
+                </>
+              ) : (
+                <>
+                  <GitMerge className="w-4 h-4" />
+                  <span>Confirmar y Fusionar</span>
+                </>
+              )}
+            </button>
           </div>
-        </div>
+        </AdminDialog>
       )}
     </div>
   );

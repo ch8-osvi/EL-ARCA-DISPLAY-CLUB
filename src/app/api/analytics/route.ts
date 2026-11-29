@@ -33,21 +33,28 @@ async function handleGET() {
       },
     };
 
-    const [totalVisits, uniqueVisitorsArray, todayVisits, todayUniqueArray] =
+    const [totalVisits, uniqueVisitors, todayVisits, todayUnique] =
       await Promise.all([
         Visit.countDocuments(),
-        Visit.distinct("visitorId"),
+        Visit.aggregate([
+          { $group: { _id: "$visitorId" } },
+          { $count: "count" },
+        ]).allowDiskUse(true),
         Visit.countDocuments(today),
-        Visit.distinct("visitorId", today),
+        Visit.aggregate([
+          { $match: today },
+          { $group: { _id: "$visitorId" } },
+          { $count: "count" },
+        ]).allowDiskUse(true),
       ]);
 
     return NextResponse.json({
       success: true,
       stats: {
         totalVisits,
-        uniqueVisitors: uniqueVisitorsArray.length,
+        uniqueVisitors: uniqueVisitors[0]?.count || 0,
         todayVisits,
-        todayUnique: todayUniqueArray.length,
+        todayUnique: todayUnique[0]?.count || 0,
       },
     });
   } catch (err) {

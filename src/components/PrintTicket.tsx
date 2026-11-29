@@ -267,7 +267,7 @@ async function sendBytesViaBluetooth(
     return {
       success: false,
       error:
-        "Web Bluetooth no soportado en este navegador. Usa Chrome o Edge sobre HTTPS.",
+        "Este navegador no admite Bluetooth directo. Usa la impresión del sistema o un equipo compatible con Web Bluetooth.",
     };
   }
 
@@ -329,8 +329,16 @@ async function sendBytesViaBluetooth(
     const CHUNK_SIZE = 128;
     for (let i = 0; i < rawBytes.length; i += CHUNK_SIZE) {
       const chunk = rawBytes.slice(i, i + CHUNK_SIZE);
-      if (targetChar.writeValueWithoutResponse) {
+      if (
+        targetChar.properties.writeWithoutResponse &&
+        typeof targetChar.writeValueWithoutResponse === "function"
+      ) {
         await targetChar.writeValueWithoutResponse(chunk);
+      } else if (
+        targetChar.properties.write &&
+        typeof targetChar.writeValueWithResponse === "function"
+      ) {
+        await targetChar.writeValueWithResponse(chunk);
       } else {
         await targetChar.writeValue(chunk);
       }
@@ -360,17 +368,19 @@ async function sendBytesViaUsb(
     return {
       success: false,
       error:
-        "Web Serial / USB no soportado en este navegador. Usa Chrome o Edge.",
+        "Este navegador no admite USB / Serial. Usa la impresión del sistema o un equipo compatible.",
     };
   }
 
+  let port: any;
+  let writer: any;
+  let opened = false;
   try {
-    const port = await (navigator as any).serial.requestPort();
+    port = await (navigator as any).serial.requestPort();
     await port.open({ baudRate: 9600 });
-    const writer = port.writable.getWriter();
+    opened = true;
+    writer = port.writable.getWriter();
     await writer.write(rawBytes);
-    writer.releaseLock();
-    await port.close();
     return { success: true };
   } catch (err: any) {
     if (err.name === "NotFoundError") {
@@ -381,6 +391,18 @@ async function sendBytesViaUsb(
       success: false,
       error: err.message || "Error al imprimir por USB.",
     };
+  } finally {
+    try {
+      writer?.releaseLock();
+    } catch {
+      /* Preserve the original print error. */
+    }
+    if (opened)
+      try {
+        await port.close();
+      } catch {
+        /* A disconnected port may already be closed. */
+      }
   }
 }
 

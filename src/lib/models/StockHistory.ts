@@ -1,6 +1,8 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
 export interface IStockHistory extends Document {
+  requestId?: string;
+  requestHash?: string;
   productId: string;
   productName: string;
   type: "entrada" | "salida" | "merma" | "retirado";
@@ -13,6 +15,8 @@ export interface IStockHistory extends Document {
 
 const StockHistorySchema = new Schema<IStockHistory>(
   {
+    requestId: { type: String, unique: true, sparse: true },
+    requestHash: String,
     productId: { type: String, required: true, index: true },
     productName: { type: String, required: true },
     type: {
@@ -28,6 +32,7 @@ const StockHistorySchema = new Schema<IStockHistory>(
   { timestamps: true },
 );
 
+StockHistorySchema.index({ productId: 1, createdAt: -1, _id: -1 });
 export const StockHistory: Model<IStockHistory> =
   mongoose.models.StockHistory ||
   mongoose.model<IStockHistory>("StockHistory", StockHistorySchema);

@@ -20,6 +20,8 @@ function loadSource(file, mocks = {}, cache = new Map()) {
       : id.startsWith(".")
         ? path.resolve(path.dirname(filename), id)
         : null;
+    if (base && fs.existsSync(base) && base.endsWith(".json"))
+      return original(base);
     if (base)
       for (const suffix of [".ts", ".tsx"])
         if (fs.existsSync(base + suffix))

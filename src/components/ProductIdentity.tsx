@@ -1,4 +1,5 @@
 import { CATEGORY_ICONS } from "./CategoryIcon";
+import ProductThumbnail from "./ProductThumbnail";
 import {
   CATEGORIES,
   productCategory,
@@ -38,12 +39,14 @@ export default function ProductIdentity({
   as: Title = "h3",
   className = "",
   titleClassName = "text-base",
+  imageId,
 }: {
   model: string;
   category?: unknown;
   as?: "h3" | "h4" | "p";
   className?: string;
   titleClassName?: string;
+  imageId?: string | null;
 }) {
   const { label, Icon } = categoryIdentity(category);
   return (
@@ -67,6 +70,9 @@ export default function ProductIdentity({
           {productDisplayModel(model, category)}
         </Title>
       </div>
+      {imageId && (
+        <ProductThumbnail key={imageId} imageId={imageId} model={model} />
+      )}
     </div>
   );
 }

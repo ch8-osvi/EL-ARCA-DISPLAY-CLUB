@@ -9,6 +9,17 @@
   .labels-print-area {
     display: none;
   }
+
+  /* Keep the individual stickers measurable before the print dialog opens. */
+  .labels-print-area:has(.single-sticker-label) {
+    display: block;
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
 }
 
 /*

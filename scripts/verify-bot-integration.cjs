@@ -1,3 +1,5 @@
+// This legacy check exercises one-message-per-job behavior; grouping is covered separately.
+process.env.BOT_GROUP_MESSAGES = "false";
 // Integration checks use a NEW database. They never connect to the business database name.
 const fs = require("node:fs"),
   path = require("node:path"),
@@ -441,21 +443,24 @@ async function main() {
       };
     };
     await identity.processWhatsAppAiMessage(
-      "¿Pantalla Samsung A50?",
+      "¿Qué diferencia tiene la pantalla Samsung A50?",
       "5350000010",
     );
     let context = JSON.parse(customerSystem.split("DATOS VERIFICADOS:\n")[1]);
     assert.equal(context.productos.length, 1);
     assert.equal(context.productos[0].id, "legacy-cat");
     assert.equal(context.productos[0].categoria, "DISPLAY");
-    await identity.processWhatsAppAiMessage("Ahora Redmi 9A", "5350000010");
-    context = JSON.parse(customerSystem.split("DATOS VERIFICADOS:\n")[1]);
-    assert.equal(context.productos.length, 1);
-    assert.equal(context.productos[0].modelo, "REDMI 9A");
-    assert.equal(context.productos[0].disponibilidad, "Agotado");
-    await identity.processWhatsAppAiMessage("Ahora Pixel 99Z", "5350000010");
-    context = JSON.parse(customerSystem.split("DATOS VERIFICADOS:\n")[1]);
-    assert.equal(context.productos.length, 0);
+    const exhaustedModelReply = await identity.processWhatsAppAiMessage(
+      "¿Qué diferencia tiene la pantalla Redmi 9A?",
+      "5350000010",
+    );
+    assert.equal(exhaustedModelReply, "Este modelo está agotado.");
+    const missingModelReply = await identity.processWhatsAppAiMessage(
+      "Ahora Pixel 99Z",
+      "5350000010",
+    );
+    assert.match(missingModelReply, /coincidencia verificada/);
+    assert.doesNotMatch(missingModelReply, /no tenemos|REDMI 9A/i);
     await states.BotConversation.updateOne(
       { _id: "5350000010" },
       { $set: { quotedUSD: 99, quotedProductId: "legacy-cat" } },
@@ -524,10 +529,8 @@ async function main() {
     assert.equal(await inbox.processNextMessage(), true);
     const outgoing = await states.BotOutbound.findById("reply:" + incoming);
     assert.equal(outgoing.chatJid, "123456789012345@lid");
-    assert.equal(
-      outgoing.text,
-      "Tenemos *Redmi 9A*.\n\n_Asistente automático de El Arca Display Club_",
-    );
+    assert.equal(outgoing.text, "Este modelo está agotado.");
+    assert.doesNotMatch(outgoing.text, /Tenemos \*Redmi/);
     await inbox.receiveMessage(
       "incoming-test",
       "5350000001",
@@ -967,6 +970,52 @@ async function main() {
       400,
     );
     const stockRoute = load("src/app/api/stock/route.ts");
+    await Product.create({
+      id: "audit-stock-retry",
+      marca: "QA",
+      modelo: "STOCK RETRY",
+      calidad: "ORIGINAL",
+      precio: 1,
+      stock: 10,
+    });
+    const stockEntry = {
+      action: "add",
+      productId: "audit-stock-retry",
+      qty: 3,
+      reason: "QA retry",
+      requestId: "stock-entry-concurrent-qa",
+    };
+    const stockResponses = await Promise.all([
+      stockRoute.POST(apiRequest("/api/stock", stockEntry)),
+      stockRoute.POST(apiRequest("/api/stock", stockEntry)),
+    ]);
+    assert.deepEqual(
+      stockResponses.map((r) => r.status),
+      [200, 200],
+    );
+    assert.equal(
+      (await Product.findOne({ id: "audit-stock-retry" })).stock,
+      13,
+    );
+    assert.equal(
+      await StockHistory.countDocuments({ requestId: stockEntry.requestId }),
+      1,
+    );
+    assert.equal(
+      (
+        await stockRoute.POST(
+          apiRequest("/api/stock", { ...stockEntry, qty: 4 }),
+        )
+      ).status,
+      409,
+    );
+    assert.equal(
+      (await Product.findOne({ id: "audit-stock-retry" })).stock,
+      13,
+    );
+    console.log(
+      "PASS: entrada de stock concurrente registra una sola vez y rechaza reutilizar el ID con otra cantidad",
+    );
     assert.equal(
       (
         await stockRoute.POST(
@@ -1781,6 +1830,633 @@ async function main() {
     assert.equal((await receiptRoute.POST(foreignReceipt)).status, 403);
     console.log(
       "PASS: venta con WhatsApp, vista previa sin envío, cola deduplicada concurrente, importes históricos privados, reintentos seguros, estados reales y protección de sesión/origen",
+    );
+    // Search and pagination include orders older than the former 200-record cap.
+    const oldHistory = await Sale.create({
+      orderNumber: "HIST-UNIQUE-2020",
+      clientName: "Busqueda historica exclusiva",
+      clientPhone: "5350000000",
+      createdAt: new Date("2020-01-02T15:00:00Z"),
+      currency: "CUP",
+      exchangeRate: 835,
+      totalUSD: 12,
+      totalCUP: 10000,
+      subtotalUSD: 12,
+      paid: true,
+      items: [
+        {
+          productId: "old-history",
+          marca: "QA OLD",
+          modelo: "A12",
+          calidad: "ORIGINAL",
+          qty: 1,
+          precioUSD: 12,
+          subtotalUSD: 12,
+        },
+      ],
+    });
+    const historyGet = (query) =>
+      new Request("https://elarca.test/api/sales?view=history&" + query, {
+        headers: { cookie: "el_arca_admin_session=" + token },
+      });
+    const pageOne = await saleRoute.GET(historyGet("page=1&size=25"));
+    const pageOneData = await pageOne.json();
+    assert.equal(pageOne.status, 200, JSON.stringify(pageOneData));
+    assert.equal(pageOneData.sales.length, 25);
+    assert.equal(pageOneData.filteredCount, await Sale.countDocuments({}));
+    const pageTwoData = await (
+      await saleRoute.GET(historyGet("page=2&size=25"))
+    ).json();
+    assert.equal(
+      new Set([...pageOneData.sales, ...pageTwoData.sales].map((s) => s._id))
+        .size,
+      50,
+    );
+    const oldSearch = await saleRoute.GET(historyGet("q=HIST-UNIQUE-2020"));
+    const oldSearchData = await oldSearch.json();
+    assert.equal(oldSearch.status, 200, JSON.stringify(oldSearchData));
+    assert.equal(oldSearchData.sales.length, 1);
+    assert.equal(oldSearchData.sales[0]._id, String(oldHistory._id));
+    assert.equal(oldSearchData.filteredSummary.totalCUP, 10000);
+    assert.equal(oldSearchData.filteredSummary.totalUSD, 0);
+    assert.equal((await saleRoute.GET(historyGet("page=-1"))).status, 400);
+    console.log(
+      "PASS: historial completo paginado, búsqueda de órdenes anteriores a las últimas 200, resumen monetario por moneda y validación de filtros",
+    );
+
+    const cash = load("src/lib/cashClose.ts");
+    const beforeCash = await cash.cashCloseSnapshot();
+    const credit = await Sale.create({
+      orderNumber: "CASH-OLD-CREDIT",
+      clientName: "QA cash",
+      createdAt: new Date(Date.now() - 10 * 86400000),
+      currency: "USD",
+      exchangeRate: 835,
+      totalUSD: 20,
+      totalCUP: 16700,
+      subtotalUSD: 20,
+      paid: false,
+      items: [
+        {
+          productId: "cash-old",
+          marca: "QA CASH",
+          modelo: "A12",
+          calidad: "ORIGINAL",
+          qty: 4,
+          precioUSD: 5,
+          subtotalUSD: 20,
+        },
+      ],
+    });
+    const originalCreditDate = credit.createdAt.getTime();
+    credit.paid = true;
+    await credit.save();
+    const afterPaidCash = await cash.cashCloseSnapshot();
+    assert.equal(
+      Number(
+        (afterPaidCash.USD.collected - beforeCash.USD.collected).toFixed(2),
+      ),
+      20,
+    );
+    credit.totalRefundedUSD = 5;
+    credit.totalRefundedCUP = 4175;
+    credit.items[0].returnedQty = 1;
+    credit.status = "PARTIALLY_REFUNDED";
+    await credit.save();
+    const afterRefundCash = await cash.cashCloseSnapshot();
+    assert.equal(
+      Number((afterRefundCash.USD.net - beforeCash.USD.net).toFixed(2)),
+      15,
+    );
+    assert.equal(credit.createdAt.getTime(), originalCreditDate);
+    assert.equal(credit.cashEvents.length, 2);
+    assert.equal(credit.cashEvents[0].kind, "payment");
+    assert.equal(credit.cashEvents[1].kind, "refund");
+    const closeApi = load("src/app/api/sales/close/route.ts");
+    const closePreview = await closeApi.GET(
+      new Request("https://elarca.test/api/sales/close", {
+        headers: { cookie: "el_arca_admin_session=" + token },
+      }),
+    );
+    assert.equal(closePreview.status, 200);
+    assert.match((await closePreview.json()).text, /CIERRE DE CAJA/);
+    assert.equal(
+      (await closeApi.GET(new Request("https://elarca.test/api/sales/close")))
+        .status,
+      401,
+    );
+    const closeService = load("src/lib/whatsapp/service.ts");
+    const manualClose = await closeService.processWhatsAppAiMessage(
+      "Cerrar caja hoy",
+      "",
+      {
+        webAdmin: true,
+        conversationId: "cash-close-audit",
+        requestId: "cash-close-manual-audit",
+      },
+    );
+    assert.match(manualClose, /CIERRE DE CAJA/);
+    const clientClose = await closeService.processWhatsAppAiMessage(
+      "Cerrar caja hoy",
+      "5350000088",
+      { requestId: "cash-close-client-audit" },
+    );
+    assert.match(clientClose, /solo para administradores/);
+    assert.doesNotMatch(clientClose, /USD cobrado/);
+    console.log(
+      "PASS: cobros de créditos antiguos fechados hoy, devoluciones sin reescribir fechas, cierre privado solicitado por el administrador sin programación automática",
+    );
+    await Product.create([
+      {
+        id: "client-xr",
+        marca: "IPHONE",
+        modelo: "IPHONE XR",
+        categoria: "DISPLAY",
+        calidad: "INCELL",
+        precio: 20,
+        stock: 7,
+        isHidden: false,
+      },
+      {
+        id: "client-xr-battery",
+        marca: "IPHONE",
+        modelo: "IPHONE XR",
+        categoria: "BATERIA",
+        calidad: "ORIGINAL",
+        precio: 15,
+        stock: 1,
+        isHidden: false,
+      },
+      {
+        id: "client-iphone11",
+        marca: "IPHONE",
+        modelo: "IPHONE 11",
+        categoria: "DISPLAY",
+        calidad: "INCELL",
+        precio: 22,
+        stock: 3,
+        isHidden: false,
+      },
+      {
+        id: "client-hidden-xr",
+        marca: "IPHONE",
+        modelo: "IPHONE XR",
+        categoria: "DISPLAY",
+        calidad: "ORIGINAL",
+        precio: 30,
+        stock: 3,
+        isHidden: true,
+      },
+    ]);
+    gemini.queryGemini = async (system) => {
+      customerSystem = system;
+      return {
+        text: "Respuesta de prueba",
+        tokens: 1,
+        actions: [],
+        model: "integration-mock",
+      };
+    };
+    await identity.processWhatsAppAiMessage(
+      "Qué diferencia tiene la pantalla de iPhone XR",
+      "5350000016",
+    );
+    context = JSON.parse(customerSystem.split("DATOS VERIFICADOS:\n")[1]);
+    assert.deepEqual(
+      context.productos.map((p) => p.id),
+      ["client-xr"],
+    );
+    assert.equal(context.productos[0].disponibilidad, "Disponible");
+    assert.equal(context.productos[0].stock, undefined);
+    const batteryReply = await identity.processWhatsAppAiMessage(
+      "Batería",
+      "5350000016",
+    );
+    assert.match(batteryReply, /15 USD/);
+    assert.doesNotMatch(batteryReply, /20 USD|22 USD/);
+    const batteryPrice = await identity.processWhatsAppAiMessage(
+      "Y los precios",
+      "5350000016",
+    );
+    assert.match(batteryPrice, /15 USD/);
+    assert.doesNotMatch(batteryPrice, /20 USD|22 USD/);
+    await identity.processWhatsAppAiMessage("Pantallas iPhone", "5350000016");
+    await identity.processWhatsAppAiMessage("Y los precios", "5350000016");
+    context = JSON.parse(customerSystem.split("DATOS VERIFICADOS:\n")[1]);
+    assert.deepEqual(context.productos.map((p) => p.id).sort(), [
+      "client-iphone11",
+      "client-xr",
+    ]);
+    console.log(
+      "PASS: cliente XR exacto, catálogo oculto protegido, cambio de pieza y precios de la última marca sin arrastre",
+    );
+    const { ProductImage } = load("src/lib/models/ProductImage.ts");
+    const { importCatalog } = load("src/lib/catalogImport.ts");
+    const photoId = "00112233-4455-4677-8899-aabbccddeeff";
+    await ProductImage.create({ _id: photoId, width: 1200, height: 600 });
+    const photoProduct = await productRoute.POST(
+      apiRequest("/api/products", {
+        action: "add",
+        product: {
+          marca: "PRUEBA",
+          modelo: "FOTO INTEGRACION",
+          categoria: "ACCESORIO",
+          calidad: "ORIGINAL",
+          precio: 4,
+          stock: 0,
+          imageId: photoId,
+        },
+      }),
+    );
+    assert.equal(photoProduct.status, 200);
+    const photoSku = (await photoProduct.json()).product;
+    assert.equal(photoSku.imageId, photoId);
+    const initialMovements = await StockHistory.countDocuments({
+      productId: photoSku.id,
+    });
+    const photoEdit = await productRoute.POST(
+      apiRequest("/api/products", {
+        action: "update",
+        id: photoSku.id,
+        precio: 5,
+      }),
+    );
+    assert.equal(photoEdit.status, 200);
+    assert.equal((await photoEdit.json()).product.imageId, photoId);
+    assert.equal((await Product.findOne({ id: photoSku.id })).stock, 0);
+    const forgedPhoto = await productRoute.POST(
+      apiRequest("/api/products", {
+        action: "update",
+        id: photoSku.id,
+        imageId: "https://evil.test/image.svg",
+      }),
+    );
+    assert.equal(forgedPhoto.status, 400);
+    const missingPhoto = await productRoute.POST(
+      apiRequest("/api/products", {
+        action: "update",
+        id: photoSku.id,
+        imageId: "11112233-4455-4677-8899-aabbccddeeff",
+      }),
+    );
+    assert.equal(missingPhoto.status, 400);
+    assert.equal((await Product.findOne({ id: photoSku.id })).imageId, photoId);
+    await importCatalog([
+      {
+        id: photoSku.id,
+        marca: "PRUEBA",
+        modelo: "FOTO INTEGRACION",
+        categoria: "ACCESORIO",
+        calidad: "ORIGINAL",
+        precio: 6,
+        stock: 0,
+      },
+    ]);
+    assert.equal((await Product.findOne({ id: photoSku.id })).imageId, photoId);
+    const photoRemove = await productRoute.POST(
+      apiRequest("/api/products", {
+        action: "update",
+        id: photoSku.id,
+        imageId: null,
+      }),
+    );
+    assert.equal(photoRemove.status, 200);
+    const afterPhotoRemove = await Product.findOne({ id: photoSku.id });
+    assert.equal(afterPhotoRemove.imageId, null);
+    assert.equal(afterPhotoRemove.precio, 6);
+    assert.equal(afterPhotoRemove.stock, 0);
+    assert.equal(
+      await StockHistory.countDocuments({ productId: photoSku.id }),
+      initialMovements,
+    );
+    console.log(
+      "PASS: fotos se guardan, se conservan al editar precio/Excel, rechazan referencias falsas y se quitan sin alterar stock ni movimientos",
+    );
+    await Product.create([
+      {
+        id: "verified-note9",
+        marca: "XIAOMI",
+        modelo: "REDMI NOTE 9 / 10X",
+        categoria: "DISPLAY",
+        calidad: "ORIGINAL",
+        precio: 13,
+        stock: 0,
+        isHidden: false,
+      },
+      {
+        id: "verified-note9-pro",
+        marca: "XIAOMI",
+        modelo: "REDMI NOTE 9 PRO / NOTE 9S",
+        categoria: "DISPLAY",
+        calidad: "ORIGINAL",
+        precio: 99,
+        stock: 7,
+        isHidden: false,
+      },
+      {
+        id: "verified-note11-mixed",
+        marca: "XIAOMI",
+        modelo: "NOTE 10 PRO 4G / NOTE 11 PRO",
+        categoria: "DISPLAY",
+        calidad: "INCELL",
+        precio: 99,
+        stock: 5,
+        isHidden: false,
+      },
+      {
+        id: "verified-note11-4g",
+        marca: "XIAOMI",
+        modelo: "REDMI NOTE 11 4G",
+        categoria: "DISPLAY",
+        calidad: "ORIGINAL",
+        precio: 12,
+        stock: 1,
+        isHidden: false,
+      },
+    ]);
+    gemini.queryGemini = async () => {
+      throw new Error(
+        "Proveedor desactivado en prueba de respuestas verificadas",
+      );
+    };
+    const baseNote = await identity.processWhatsAppAiMessage(
+      "Hay pantalla Redmi Note 9",
+      "5350000017",
+    );
+    assert.equal(baseNote, "Este modelo está agotado.");
+    const retryNote = await identity.processWhatsAppAiMessage(
+      "???",
+      "5350000017",
+    );
+    assert.equal(retryNote, "Este modelo está agotado.");
+    const proNote = await identity.processWhatsAppAiMessage(
+      "Pantalla Redmi Note 9 Pro",
+      "5350000017",
+    );
+    assert.match(proNote, /Disponible/);
+    assert.match(proNote, /99 USD/);
+    const networkNote = await identity.processWhatsAppAiMessage(
+      "Pantalla Redmi Note 11 4G",
+      "5350000017",
+    );
+    assert.match(networkNote, /12 USD/);
+    assert.doesNotMatch(networkNote, /99 USD/);
+    await Product.create([
+      {
+        id: "audit-note10-5g",
+        marca: "XIAOMI",
+        modelo: "REDMI NOTE 10 PRO 5G / POCO X3 GT",
+        categoria: "DISPLAY",
+        calidad: "INCELL",
+        precio: 20,
+        stock: 0,
+      },
+      ...[
+        {
+          id: "audit-carga",
+          modelo: "REGION DE CARGA QA VISIBLE",
+          stock: 2,
+          isHidden: false,
+        },
+        {
+          id: "audit-carga-oculta",
+          modelo: "REGION DE CARGA QA OCULTA",
+          stock: 2,
+          isHidden: true,
+        },
+        {
+          id: "audit-carga-agotada",
+          modelo: "REGION DE CARGA QA AGOTADA",
+          stock: 0,
+          isHidden: false,
+        },
+        {
+          id: "audit-carga-flex",
+          modelo: "FLEX DE CARGA QA EXCLUIDO",
+          stock: 2,
+          isHidden: false,
+        },
+      ].map((row) => ({
+        marca: "QA",
+        categoria: "REPUESTO",
+        calidad: "ORIGINAL",
+        precio: 5,
+        ...row,
+      })),
+    ]);
+    const noteCustomer = "5350000048";
+    assert.equal(
+      await identity.processWhatsAppAiMessage(
+        "Pantalla de Xiaomi Redmi Note 10 Pro",
+        noteCustomer,
+      ),
+      "¿Tu teléfono es la versión 4G o 5G?",
+    );
+    assert.match(
+      await identity.processWhatsAppAiMessage("4G", noteCustomer),
+      /NOTE 10 PRO 4G[\s\S]*99 USD/,
+    );
+    assert.equal(
+      await identity.processWhatsAppAiMessage("5G", noteCustomer),
+      "Este modelo está agotado.",
+    );
+    const chargingCustomer = "5350000049";
+    for (const message of [
+      "Dime todas las regiones de cargas que hay disponibles",
+      "Todas",
+    ]) {
+      const reply = await identity.processWhatsAppAiMessage(
+        message,
+        chargingCustomer,
+      );
+      assert.match(
+        reply,
+        /Centros de carga disponibles[\s\S]*REGION DE CARGA QA VISIBLE/,
+      );
+      assert.doesNotMatch(reply, /QA OCULTA|QA AGOTADA|QA EXCLUIDO/);
+    }
+    assert.match(
+      await identity.processWhatsAppAiMessage(
+        "Batería d iPhone 11?",
+        "5350000050",
+      ),
+      /No encontré una batería que coincida.*HUMANO/,
+    );
+    console.log(
+      "PASS: recorrido de chats auditados en MongoDB, aclaración 4G/5G, centros disponibles y batería sin coincidencia",
+    );
+    await Product.create([
+      {
+        id: "quote-12-incell",
+        marca: "IPHONE",
+        modelo: "IPHONE 12 PRO MAX",
+        categoria: "DISPLAY",
+        calidad: "INCELL",
+        precio: 27,
+        stock: 0,
+        isHidden: false,
+      },
+      {
+        id: "quote-12-oled",
+        marca: "IPHONE",
+        modelo: "IPHONE 12 PRO MAX",
+        categoria: "DISPLAY",
+        calidad: "OLED SOFT 120HZ DIAG",
+        precio: 50,
+        stock: 1,
+        isHidden: false,
+      },
+      {
+        id: "quote-15-incell",
+        marca: "IPHONE",
+        modelo: "IPHONE 15 PRO",
+        categoria: "DISPLAY",
+        calidad: "INCELL",
+        precio: 22,
+        stock: 1,
+        isHidden: false,
+      },
+      {
+        id: "quote-14-oled",
+        marca: "IPHONE",
+        modelo: "IPHONE 14 PRO MAX",
+        categoria: "DISPLAY",
+        calidad: "OLED SOFT 120HZ DIAG",
+        precio: 85,
+        stock: 1,
+        isHidden: false,
+      },
+    ]);
+    const multiQuote = await identity.processWhatsAppAiMessage(
+      "Pantalla de iPhone 12 pro Max\nPantalla de iPhone 15 pro\nPantalla de iPhone 14 Pro Max",
+      "5350000018",
+    );
+    assert.match(multiQuote, /50 USD/);
+    assert.match(multiQuote, /22 USD/);
+    assert.match(multiQuote, /85 USD/);
+    assert.doesNotMatch(
+      multiQuote,
+      /27 USD|agotado|referencia|12 PRO MAX · INCELL/i,
+    );
+    const unavailableQuality = await identity.processWhatsAppAiMessage(
+      "Pantalla iPhone 12 Pro Max INCELL",
+      "5350000018",
+    );
+    assert.equal(unavailableQuality, "Este modelo está agotado.");
+    await identity.processWhatsAppAiMessage(
+      "Pantalla iPhone 15 Pro",
+      "5350000018",
+    );
+    await Product.updateOne({ id: "quote-15-incell" }, { $set: { stock: 0 } });
+    const unavailableConversion = await identity.processWhatsAppAiMessage(
+      "En CUP",
+      "5350000018",
+    );
+    assert.equal(unavailableConversion, "Este modelo está agotado.");
+    const unavailablePhoto = await identity.processWhatsAppAiMessage(
+      "Foto pantalla iPhone 15 Pro",
+      "5350000018",
+    );
+    assert.equal(unavailablePhoto, "Este modelo está agotado.");
+    console.log(
+      "PASS: cotización múltiple omite variantes agotadas; agotados sin precios ni fotos, incluso al convertir una cotización anterior",
+    );
+    console.log(
+      "PASS: precios y disponibilidad sin proveedor IA, reintento contextual y variantes Note 9/Pro/Note 11 4G sin mezclar compatibilidades",
+    );
+    const handoffPhone = "5350000051";
+    const handoffKey = `bridge:${handoffPhone}:qa-handoff`;
+    const originalHandoffLogUpdate = WhatsAppLog.updateOne;
+    try {
+      WhatsAppLog.updateOne = async function (filter, update, ...args) {
+        if (update?.$set?.actionExecuted === "ATENCION_HUMANA")
+          throw new Error("QA: registro de derivación no disponible");
+        return originalHandoffLogUpdate.call(this, filter, update, ...args);
+      };
+      await assert.rejects(
+        inbox.receiveMessage(
+          "qa-handoff",
+          handoffPhone,
+          "¿Puedo hablar con una persona?",
+        ),
+        /registro de derivación/,
+      );
+    } finally {
+      WhatsAppLog.updateOne = originalHandoffLogUpdate;
+    }
+    assert.equal(
+      await states.BotConversation.findById(handoffPhone).lean(),
+      null,
+    );
+    assert.equal(
+      await states.BotOutbound.countDocuments({ to: handoffPhone }),
+      0,
+    );
+    assert.equal(
+      (await states.BotInbox.findById(handoffKey)).status,
+      "receiving",
+    );
+    await inbox.receiveMessage(
+      "qa-handoff",
+      handoffPhone,
+      "¿Puedo hablar con una persona?",
+    );
+    await inbox.receiveMessage(
+      "qa-handoff",
+      handoffPhone,
+      "¿Puedo hablar con una persona?",
+    );
+    const handoff = await states.BotConversation.findById(handoffPhone).lean();
+    assert.equal(handoff.paused, true);
+    assert.equal(handoff.attentionEpoch, 1);
+    assert.match(
+      (await WhatsAppLog.findOne({ messageId: handoffKey })).botReply,
+      /solicitud de atención humana quedó registrada/,
+    );
+    assert.equal(
+      await states.BotOutbound.countDocuments({ to: handoffPhone }),
+      1,
+    );
+    const followupKey = await inbox.receiveMessage(
+      "qa-handoff-repeat",
+      handoffPhone,
+      "HUMANO",
+    );
+    assert.equal(
+      (await states.BotConversation.findById(handoffPhone)).attentionEpoch,
+      1,
+    );
+    assert.match(
+      (await WhatsAppLog.findOne({ messageId: followupKey })).botReply,
+      /ya está pausada/,
+    );
+    console.log(
+      "PASS: derivación solicitada por cliente revierte acuse y pausa ante fallo, recupera el reintento y reconoce una pausa existente",
+    );
+    const blockedHandoffPhone = "5350000052";
+    assert.equal(
+      (await configRequest("add_blacklist", blockedHandoffPhone)).status,
+      200,
+    );
+    const blockedKey = await inbox.receiveMessage(
+      "qa-blocked-handoff",
+      blockedHandoffPhone,
+      "HUMANO",
+    );
+    assert.equal(
+      await states.BotConversation.findById(blockedHandoffPhone).lean(),
+      null,
+    );
+    assert.equal(
+      await states.BotOutbound.countDocuments({ to: blockedHandoffPhone }),
+      0,
+    );
+    assert.equal(
+      (await WhatsAppLog.findOne({ messageId: blockedKey })).actionExecuted,
+      "",
+    );
+    console.log(
+      "PASS: HUMANO desde un contacto bloqueado no pausa ni genera acuse",
     );
     console.log(
       "Integración completa en base aislada; no se cambiaron permisos del negocio.",

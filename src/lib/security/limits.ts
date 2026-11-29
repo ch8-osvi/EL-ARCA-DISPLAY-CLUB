@@ -11,13 +11,23 @@ export async function allowRequest(
 ) {
   await connect();
   const bucket = Math.floor(Date.now() / (seconds * 1000));
-  const doc = await Limit.findOneAndUpdate(
-    { _id: scope + ":" + bucket },
-    {
-      $inc: { count: 1 },
-      $setOnInsert: { expiresAt: new Date((bucket + 2) * seconds * 1000) },
-    },
-    { upsert: true, returnDocument: "after" },
-  );
-  return doc.count <= max;
+  const filter = { _id: scope + ":" + bucket };
+  const update = {
+    $inc: { count: 1 },
+    $setOnInsert: { expiresAt: new Date((bucket + 2) * seconds * 1000) },
+  };
+  let doc;
+  try {
+    doc = await Limit.findOneAndUpdate(filter, update, {
+      upsert: true,
+      returnDocument: "after",
+    });
+  } catch (error) {
+    // Concurrent first requests can race on the unique bucket ID.
+    if ((error as { code?: number })?.code !== 11000) throw error;
+    doc = await Limit.findOneAndUpdate(filter, update, {
+      returnDocument: "after",
+    });
+  }
+  return !!doc && doc.count <= max;
 }

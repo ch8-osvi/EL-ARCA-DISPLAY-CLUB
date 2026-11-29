@@ -1,4 +1,5 @@
 "use client";
+import { readCatalogCache } from "@/lib/catalogCache";
 import { useWhatsAppPhone } from "@/lib/useWhatsAppPhone";
 
 import { useActiveExchangeRate } from "@/lib/useActiveExchangeRate";
@@ -82,29 +83,8 @@ export default function Home() {
         if (!active) return;
         if (!quiet) {
           try {
-            const cached = JSON.parse(
-              localStorage.getItem("el_arca_products") || "[]",
-            );
             setProducts(
-              Array.isArray(cached)
-                ? cached.filter(
-                    (p) =>
-                      p &&
-                      typeof p.id === "string" &&
-                      typeof p.marca === "string" &&
-                      typeof p.modelo === "string" &&
-                      typeof p.calidad === "string" &&
-                      Number.isFinite(p.precio) &&
-                      p.precio >= 0 &&
-                      Number.isSafeInteger(p.stock) &&
-                      p.stock >= 0 &&
-                      !p.isHidden &&
-                      (p.categoria === "TAPA" ||
-                        CATEGORIES.some(
-                          (c) => c.id === (p.categoria || "DISPLAY"),
-                        )),
-                  )
-                : [],
+              readCatalogCache(localStorage.getItem("el_arca_products")),
             );
           } catch {
             setProducts([]);
@@ -238,7 +218,6 @@ export default function Home() {
       <Navbar
         viewMode={viewMode}
         onViewModeChange={setViewMode}
-        totalProducts={loading ? null : filteredProducts.length}
         exchangeRate={exchangeRate}
       />
 
@@ -250,7 +229,7 @@ export default function Home() {
           <div className="relative z-10 max-w-3xl space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#171B2B] border border-[#D4AF37]/30 text-xs font-bold text-[#E5C158]">
               <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Catálogo Oficial de Displays & Repuestos
+              Catálogo de repuestos y accesorios
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
@@ -259,13 +238,9 @@ export default function Home() {
             </h1>
 
             <p className="text-gray-300 text-sm sm:text-base leading-relaxed">
-              Explora pantallas y repuestos organizados por categoría. En
-              pantallas encontrarás calidad{" "}
-              <strong className="text-[#F3E0A9]">
-                Original, InCell, OLED y Con Marco (C/M)
-              </strong>
-              . Búsqueda instantánea en tiempo real y cotización directa por
-              WhatsApp.
+              Pantallas, baterías, repuestos, accesorios y herramientas en un
+              solo catálogo. Busca por modelo o marca, compara calidades y
+              consulta disponibilidad por WhatsApp.
             </p>
 
             {/* Direct WhatsApp Callouts & Group Link */}
@@ -273,7 +248,7 @@ export default function Home() {
               <a
                 href={
                   whatsappNumber
-                    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Hola! Deseo información general sobre el catálogo de displays en EL ARCA DISPLAY CLUB.")}`
+                    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Hola, deseo información sobre el catálogo de repuestos y accesorios de EL ARCA DISPLAY CLUB.")}`
                     : undefined
                 }
                 aria-disabled={!whatsappNumber}
@@ -363,11 +338,25 @@ export default function Home() {
         {/* Results Counter Header */}
         <div className="flex items-center justify-between border-b border-white/10 pb-4">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-gray-400">
-              Mostrando{" "}
-              <strong className="text-white">{filteredProducts.length}</strong>{" "}
-              de <strong className="text-[#D4AF37]">{products.length}</strong>{" "}
-              modelos
+            <span
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              className="text-sm font-semibold text-gray-400"
+            >
+              {loading ? (
+                "Actualizando catálogo…"
+              ) : (
+                <>
+                  Mostrando{" "}
+                  <strong className="text-white">
+                    {filteredProducts.length}
+                  </strong>{" "}
+                  de{" "}
+                  <strong className="text-[#D4AF37]">{products.length}</strong>{" "}
+                  modelos
+                </>
+              )}
             </span>
             {(searchTerm ||
               selectedCategory !== "ALL" ||
@@ -441,16 +430,23 @@ export default function Home() {
               <SearchX className="w-8 h-8" />
             </div>
             <h3 className="text-xl font-bold text-white">
-              No se encontraron displays
+              {catalogError && products.length === 0
+                ? "Catálogo temporalmente no disponible"
+                : products.length === 0
+                  ? "Todavía no hay repuestos disponibles"
+                  : "No se encontraron repuestos"}
             </h3>
             <p className="text-gray-400 text-sm">
-              No hay coincidencias para tu búsqueda "{searchTerm}". Intenta
-              buscar con otro término como "Samsung", "OLED" o limpia los
-              filtros.
+              {catalogError && products.length === 0
+                ? "Usa el botón Reintentar para volver a consultar el catálogo. Puedes contactarnos por WhatsApp cuando el contacto esté disponible."
+                : products.length === 0
+                  ? "Vuelve más tarde o consulta los próximos arribos en nuestro grupo de WhatsApp."
+                  : `No hay coincidencias${searchTerm ? ` para “${searchTerm}”` : " con los filtros seleccionados"}. Prueba otro modelo, marca o categoría, o restablece los filtros.`}
             </p>
             <button
               onClick={() => {
                 setSearchTerm("");
+                setSelectedCategory("ALL");
                 setSelectedBrand("ALL");
                 setSelectedQuality("ALL");
               }}
@@ -482,7 +478,7 @@ export default function Home() {
             href={whatsappGroupUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg shadow-emerald-900/40 hover:scale-105 active:scale-95 transition-all whitespace-nowrap"
+            className="px-5 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-lg shadow-emerald-900/40 hover:scale-105 active:scale-95 transition-all whitespace-nowrap"
           >
             Unirme al Grupo Oficial
           </a>

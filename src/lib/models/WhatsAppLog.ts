@@ -20,12 +20,22 @@ export interface IWhatsAppLog extends Document {
   responseTimeMs?: number;
   createdAt?: Date;
   updatedAt?: Date;
+  groupedInto?: string;
+  replyAt?: Date;
+  audioTranscript?: string;
+  imageId?: string;
+  campaignId?: string;
 }
 
 const WhatsAppLogSchema = new Schema<IWhatsAppLog>(
   {
     messageId: { type: String, index: true },
     outboundId: { type: String, index: true },
+    groupedInto: String,
+    replyAt: Date,
+    audioTranscript: String,
+    imageId: String,
+    campaignId: String,
     aiModel: { type: String, default: "" },
     tokens: { type: Number, default: 0 },
     aiFailed: { type: Boolean, default: false },
@@ -52,6 +62,8 @@ const WhatsAppLogSchema = new Schema<IWhatsAppLog>(
   },
 );
 WhatsAppLogSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+WhatsAppLogSchema.index({ createdAt: -1, _id: -1 });
+WhatsAppLogSchema.index({ senderPhone: 1, createdAt: -1, _id: -1 });
 
 export const WhatsAppLog: Model<IWhatsAppLog> =
   mongoose.models.WhatsAppLog ||

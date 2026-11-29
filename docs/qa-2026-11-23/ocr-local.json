@@ -1,0 +1,79 @@
+{
+  "recordedAt": "2026-11-23T07:10:27.688Z",
+  "engine": "Tesseract local",
+  "cloudRequests": 0,
+  "synthetic": true,
+  "checks": [
+    {
+      "name": "PNG",
+      "rows": [
+        {
+          "brand": "SAMSUNG",
+          "models": "A12",
+          "quality": "ORIGINAL S/M",
+          "price": "12.50 USD",
+          "status": "available",
+          "source": "SAMSUNG | A12 | ORIGINAL S/M | 12.50 USD",
+          "warnings": [],
+          "region": {
+            "left": 0,
+            "top": 79,
+            "width": 1400,
+            "height": 80
+          }
+        },
+        {
+          "brand": "MOTOROLA",
+          "models": "G20",
+          "quality": "INCELL C/M",
+          "price": "8 USD",
+          "status": "available",
+          "source": "MOTOROLA | G20 | INCELL C/M | 8 USD",
+          "warnings": [],
+          "region": {
+            "left": 0,
+            "top": 159,
+            "width": 1400,
+            "height": 79
+          }
+        }
+      ]
+    },
+    {
+      "name": "JPEG 80 %",
+      "rows": [
+        {
+          "brand": "SAMSUNG",
+          "models": "A12",
+          "quality": "ORIGINAL S/M",
+          "price": "12.50 USD",
+          "status": "available",
+          "source": "SAMSUNG | A12 | ORIGINAL S/M | 12.50 USD",
+          "warnings": [],
+          "region": {
+            "left": 0,
+            "top": 79,
+            "width": 1400,
+            "height": 80
+          }
+        },
+        {
+          "brand": "MOTOROLA",
+          "models": "G20",
+          "quality": "INCELL C/M",
+          "price": "8 USD",
+          "status": "available",
+          "source": "MOTOROLA | G20 | INCELL C/M | 8 USD",
+          "warnings": [],
+          "region": {
+            "left": 0,
+            "top": 159,
+            "width": 1400,
+            "height": 79
+          }
+        }
+      ]
+    }
+  ],
+  "limitation": "Synthetic legible tables; representative competitor images and manual review still required"
+}

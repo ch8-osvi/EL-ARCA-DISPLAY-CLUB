@@ -1,5 +1,7 @@
 "use client";
 import { checkAdminSession, loginAdmin } from "@/lib/auth-client";
+import { readCatalogCache } from "@/lib/catalogCache";
+import RouteLoading from "./loading";
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -49,6 +51,8 @@ const SINGLE_STORAGE_KEY = "el_arca_single_stickers_draft_v1";
 
 export default function EtiquetasPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [inventoryWarning, setInventoryWarning] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
@@ -148,7 +152,10 @@ export default function EtiquetasPage() {
 
   // Auth check
   useEffect(() => {
-    void checkAdminSession().then(setIsAuthenticated);
+    void checkAdminSession().then((value) => {
+      setIsAuthenticated(value);
+      setCheckingSession(false);
+    });
   }, []);
 
   const triggerToast = (msg: string, ms = 4000) => {
@@ -164,11 +171,15 @@ export default function EtiquetasPage() {
     const fetchAllProducts = async () => {
       setLoadingProducts(true);
       try {
-        const res = await fetch("/api/products?all=true");
+        const res = await fetch("/api/products?all=true", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(12000),
+        });
         if (res.ok) {
           const data = await res.json();
           if (active && Array.isArray(data.products)) {
             setProducts(data.products);
+            setInventoryWarning("");
             return;
           }
         }
@@ -181,11 +192,15 @@ export default function EtiquetasPage() {
       try {
         const local = localStorage.getItem("el_arca_products");
         if (local && active) {
-          setProducts(JSON.parse(local));
+          setProducts(readCatalogCache(local, true));
         }
       } catch {
         /* no local */
       } finally {
+        if (active)
+          setInventoryWarning(
+            "No se pudo verificar el inventario. El respaldo local puede estar desactualizado o incompleto; confirma nombres y cantidades antes de preparar etiquetas.",
+          );
         if (active) setLoadingProducts(false);
       }
     };
@@ -290,6 +305,16 @@ export default function EtiquetasPage() {
 
   // Handlers para modo individual
   const handleAddSingleItem = (product: Product, copies: number) => {
+    if (
+      !Number.isSafeInteger(copies) ||
+      copies < 1 ||
+      singleItems.reduce((n, item) => n + item.copies, 0) + copies > 10000
+    ) {
+      triggerToast(
+        "El lote admite hasta 10.000 stickers. Revisa la cantidad antes de añadir.",
+      );
+      return;
+    }
     setSingleItems((prev) => {
       const idx = prev.findIndex((it) => it.productId === product.id);
       if (idx !== -1) {
@@ -319,6 +344,15 @@ export default function EtiquetasPage() {
     const inStock = products.filter((p) => (p.stock ?? 0) > 0);
     if (inStock.length === 0) {
       triggerToast("No hay productos con stock actualmente.");
+      return;
+    }
+    if (
+      inStock.reduce((total, product) => total + (product.stock ?? 0), 0) >
+      10000
+    ) {
+      triggerToast(
+        "El stock supera 10.000 stickers. Prepara el lote por modelos para conservar una cantidad manejable.",
+      );
       return;
     }
     setSingleItems(
@@ -382,6 +416,7 @@ export default function EtiquetasPage() {
     window.print();
   };
 
+  if (checkingSession) return <RouteLoading />;
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-[#090A0F] text-white flex flex-col justify-center items-center p-4">
@@ -411,7 +446,7 @@ export default function EtiquetasPage() {
       <div className="labels-screen min-h-screen bg-[#090A0F] text-white flex flex-col font-sans">
         {/* Header Bar idéntico al de /admin/duplicados y /admin/pos/historial */}
         <header className="sticky top-0 z-40 w-full glass-panel border-b border-[#D4AF37]/15 backdrop-blur-xl bg-[#090A0F]/90">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 sm:min-h-20 py-2 flex flex-wrap items-center justify-between gap-2">
             <Link
               href="/admin"
               className="flex items-center gap-2 text-[#D4AF37] hover:text-white transition-colors group"
@@ -420,7 +455,7 @@ export default function EtiquetasPage() {
               <span className="text-sm font-bold">Panel Admin</span>
             </Link>
 
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-xs font-bold text-cyan-300">
                 <Tag className="w-3.5 h-3.5 text-cyan-400" />
                 {mode === "box"
@@ -456,6 +491,14 @@ export default function EtiquetasPage() {
         </header>
 
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+          {inventoryWarning && (
+            <p
+              role="alert"
+              className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100"
+            >
+              {inventoryWarning}
+            </p>
+          )}
           {/* Hero Section Banner */}
           <section className="glass-panel rounded-3xl p-6 sm:p-8 border border-amber-500/30 relative overflow-hidden flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
@@ -530,11 +573,11 @@ export default function EtiquetasPage() {
 
           {/* Conmutador de Modo: Etiquetas para Cajas vs Stickers Individuales */}
           <div className="glass-panel rounded-2xl p-2.5 border border-white/10 flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
               <span className="text-xs font-bold text-gray-300 ml-2">
                 Modo de Etiquetado:
               </span>
-              <div className="inline-flex rounded-xl p-1 bg-[#10131E] border border-white/10">
+              <div className="flex min-w-0 max-w-full flex-wrap rounded-xl p-1 bg-[#10131E] border border-white/10">
                 <button
                   type="button"
                   onClick={() => setMode("box")}

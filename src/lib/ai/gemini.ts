@@ -1,4 +1,5 @@
 import { functionDeclarations, type Action } from "./contracts";
+import { reserveTokens } from "./tokenBudget";
 export class AiError extends Error {
   constructor(
     public status: number,
@@ -12,6 +13,36 @@ export async function queryGemini(
   contents: object[],
   admin: boolean,
   budgetMs = 38000,
+) {
+  if (!(process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY))
+    throw new AiError(
+      503,
+      "La atención IA no está configurada. Solicita atención humana.",
+    );
+  const serialized = JSON.stringify(contents);
+  // Conservative bound for text input + output; audio adds a bounded allowance.
+  const audio = /"inlineData"/.test(serialized);
+  const textInput = audio
+    ? serialized.replace(/"data":"[^"]*"/g, '"data":""')
+    : serialized;
+  const estimate =
+    Buffer.byteLength(system + textInput, "utf8") + 4096 + (audio ? 10000 : 0);
+  const settle = await reserveTokens(estimate * 2);
+  try {
+    const result = await generate(system, contents, admin, budgetMs);
+    await settle((result.tokens || estimate) + (result.attempt - 1) * estimate);
+    return result;
+  } catch (error) {
+    // Failed provider requests may consume tokens: retain the conservative charge.
+    throw error;
+  }
+}
+async function generate(
+  system: string,
+  contents: object[],
+  admin: boolean,
+  budgetMs = 38000,
+  responseJsonSchema?: object,
 ) {
   const key =
     process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
@@ -30,10 +61,12 @@ export async function queryGemini(
   ].slice(0, 2);
   let status = 503;
   const started = Date.now();
+  let attempt = 0;
   for (const model of models) {
     try {
       const remaining = budgetMs - (Date.now() - started);
       if (remaining < 3000) break;
+      attempt++;
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         {
@@ -49,6 +82,7 @@ export async function queryGemini(
             generationConfig: {
               temperature: 0.15,
               maxOutputTokens: 4096,
+              ...(responseJsonSchema ? { responseMimeType: "application/json", responseJsonSchema } : {}),
               // These pinned models support minimal thinking for short bot replies.
               // Do not send this setting to arbitrary configured models.
               ...(/^gemini-3\.1-flash-lite(?:-|$)/.test(model) ||
@@ -94,6 +128,7 @@ export async function queryGemini(
           actions,
           model,
           tokens: data.usageMetadata?.totalTokenCount || 0,
+          attempt,
         };
     } catch (error) {
       console.warn("[AI provider]", {
@@ -112,4 +147,10 @@ export async function queryGemini(
       ? "La IA alcanzó temporalmente su cuota. Inténtalo más tarde o solicita atención humana."
       : "La IA no está disponible en este momento. Solicita atención humana.",
   );
+}
+
+export async function queryGeminiCapture(system: string, instruction: string, mimeType: string, data: string, schema: object) {
+  if (!(process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY)) return null;
+  const result = await generate(system, [{ role: "user", parts: [{ text: instruction }, { inlineData: { mimeType, data } }] }], false, 25_000, schema);
+  return JSON.parse(result.text) as unknown;
 }

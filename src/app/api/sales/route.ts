@@ -14,6 +14,7 @@ import { Sale } from "@/lib/models/Sale";
 import { Product } from "@/lib/models/Product";
 import { StockHistory } from "@/lib/models/StockHistory";
 import { getHavanaMonthDay } from "@/lib/dateUtils";
+import { salesHistoryPage, HistoryQueryError } from "@/lib/salesHistoryQuery";
 
 export const dynamic = "force-dynamic";
 
@@ -31,9 +32,19 @@ function generateOrderNumber(totalItems: number): string {
  * GET /api/sales
  * Returns all sales sorted newest first, plus daily summary metrics (gross, refunds, net).
  */
-async function handleGET() {
+async function handleGET(req?: Request) {
   try {
     await connectToDatabase();
+    if (req && new URL(req.url).searchParams.get("view") === "history") {
+      const [history, daily] = await Promise.all([
+        salesHistoryPage(new URL(req.url).searchParams),
+        Sale.aggregate(dailySalesPipeline()),
+      ]);
+      return NextResponse.json(
+        { ...history, daily: daily[0] || EMPTY_DAILY_SALES },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
 
     const [sales, daily, totalCount] = await Promise.all([
       Sale.find({}).sort({ createdAt: -1, _id: -1 }).limit(201).lean(),
@@ -48,6 +59,11 @@ async function handleGET() {
       daily: daily[0] || EMPTY_DAILY_SALES,
     });
   } catch (err) {
+    if (err instanceof HistoryQueryError)
+      return NextResponse.json(
+        { success: false, error: err.message },
+        { status: 400 },
+      );
     console.error("[sales GET]", err);
     return NextResponse.json(
       { success: false, error: "Error obteniendo ventas" },

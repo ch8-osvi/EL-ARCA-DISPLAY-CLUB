@@ -183,7 +183,7 @@ export function calculateDuplicateScore(
   if (variant(a.modelo) !== variant(b.modelo))
     return { score: 0, matchingTokens: [], reasons: [] };
   // 1. Coincidencia idéntica exacta
-  if (compactA.length > 3 && compactA === compactB) {
+  if (compactA.length > 0 && compactA === compactB) {
     if (calA === calB) {
       return {
         score: 100,

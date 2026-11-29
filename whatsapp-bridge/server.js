@@ -24,6 +24,7 @@ const { messageStore } = require("./message-store");
 const { scanPage } = require("./scan-page");
 const { recoverableSignalError } = require("./errors");
 const { sendQueuedText } = require("./send-text");
+const incomingChats = require("./chat-receiver").chatReceiver();
 const { transientConnectionError, reconnectScheduler } = require("./reconnect");
 const { signedHeaders, equalSecret, extractText } = require("./security");
 const PORT = Number(process.env.PORT || 7860),
@@ -47,13 +48,21 @@ const AUTH = path.join(__dirname, "auth_session"),
   SPOOL = path.join(__dirname, "spool");
 const retryMessages = messageStore(path.join(__dirname, "message-cache"));
 const uiSession = randomBytes(32).toString("hex");
-let nextPoll = 500,
+const ACTIVE_POLL_MS = 500,
+  IDLE_POLL_MAX_MS = 30000,
+  ERROR_POLL_MAX_MS = 60000;
+let nextPoll = ACTIVE_POLL_MS,
   workTimer = null;
 let wakeRequested = false,
   flushingReceipts = false;
 const seenReceipts = new Set();
+let protocol = 1,
+  preparationLimit = 2,
+  preparing = 0,
+  profiling = false,
+  nextProfileCheck = 0;
 function wakeWorker() {
-  nextPoll = 500;
+  nextPoll = ACTIVE_POLL_MS;
   if (working) {
     wakeRequested = true;
     return;
@@ -103,6 +112,9 @@ app.get(["/", "/health", "/ping"], (req, res) =>
     service: "El Arca local bridge",
     connected,
     busy: working || submitting,
+    protocol,
+    preparing,
+    preparationLimit,
     lastError: lastError ? "Se requiere revisión del registro local" : "",
     time: new Date().toISOString(),
   }),
@@ -173,11 +185,22 @@ async function flushIncoming() {
   if (submitting) return;
   submitting = true;
   try {
-    for (const file of (await fs.readdir(SPOOL)).filter(
-      (n) => n.startsWith("in-") && n.endsWith(".json"),
-    )) {
+    const files = await Promise.all(
+      (await fs.readdir(SPOOL))
+        .filter((n) => n.startsWith("in-") && n.endsWith(".json"))
+        .map(async (file) => ({
+          file,
+          stat: await fs.stat(path.join(SPOOL, file)),
+        })),
+    );
+    files.sort(
+      (a, b) => a.stat.mtimeMs - b.stat.mtimeMs || a.file.localeCompare(b.file),
+    );
+    const blocked = new Set();
+    for (const { file } of files.slice(0, 20)) {
       const target = path.join(SPOOL, file);
       const event = JSON.parse(await fs.readFile(target, "utf8"));
+      if (blocked.has(event.senderPhone)) continue;
       const raw = JSON.stringify(event);
       const r = await fetch(WEBHOOK, {
         method: "POST",
@@ -185,7 +208,11 @@ async function flushIncoming() {
         body: raw,
         signal: AbortSignal.timeout(15000),
       });
-      if (!r.ok) throw new Error("Webhook HTTP " + r.status);
+      if (!r.ok) {
+        console.warn("[Entrada pendiente] HTTP", r.status);
+        blocked.add(event.senderPhone);
+        continue;
+      }
       await fs.unlink(target);
       wakeWorker();
     }
@@ -254,87 +281,249 @@ async function captureReceipt(key, status) {
     console.warn("[Receipt pending]", e.message),
   );
 }
+function kickPreparation() {
+  if (protocol < 2 || !connected || stopping) return;
+  while (preparing < preparationLimit) {
+    preparing++;
+    void cloud({ action: "process" })
+      .then((result) => {
+        if (result.processed) wakeWorker();
+      })
+      .catch((e) => console.warn("[Preparación pendiente]", e.message))
+      .finally(() => {
+        preparing--;
+      });
+  }
+}
+async function updateProfile() {
+  if (
+    profiling ||
+    stopping ||
+    !connected ||
+    protocol < 2 ||
+    Date.now() < nextProfileCheck
+  )
+    return;
+  nextProfileCheck = Date.now() + 15000;
+  profiling = true;
+  try {
+    const { profile } = await cloud({ action: "profile_pull" });
+    if (!profile) return;
+    let data;
+    try {
+      const url = await sock.profilePictureUrl(
+        profile._id + "@s.whatsapp.net",
+        "preview",
+        5000,
+      );
+      if (url) {
+        const target = new URL(url);
+        if (
+          target.protocol !== "https:" ||
+          !/(^|\.)(whatsapp\.net|fbcdn\.net)$/.test(target.hostname)
+        )
+          throw new Error("Origen de foto no autorizado");
+        const r = await fetch(target, {
+          signal: AbortSignal.timeout(5000),
+          redirect: "error",
+        });
+        if (!r.ok || Number(r.headers.get("content-length") || 0) > 63000)
+          throw new Error("Foto no disponible");
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of r.body) {
+          size += chunk.length;
+          if (size > 63000) {
+            await r.body.cancel().catch(() => {});
+            throw new Error("Foto demasiado grande");
+          }
+          chunks.push(chunk);
+        }
+        data = Buffer.concat(chunks).toString("base64");
+      }
+    } catch {
+      /* Privacy restrictions are expected: initials remain visible. */
+    }
+    await cloud({
+      action: "profile_result",
+      phone: profile._id,
+      owner: profile.photoOwner,
+      data,
+    });
+  } catch (e) {
+    console.warn("[Perfil pendiente]", e.message);
+  } finally {
+    profiling = false;
+  }
+}
 async function worker() {
   if (working || stopping) return;
   clearTimeout(workTimer);
   working = true;
   try {
     await flushReceipts();
-    await flushIncoming();
-    const { messages = [], processed = false } = await cloud({
+    void flushIncoming().catch((e) =>
+      console.warn("[Entrada pendiente]", e.message),
+    );
+    const {
+      messages = [],
+      processed = false,
+      protocol: supported,
+      concurrency,
+    } = await cloud({
       action: "work",
+      protocol: 3,
+      capabilities: ["text", "image", "campaigns"],
       connected,
       phone,
     });
     lastHeartbeat = Date.now();
-    if (!connected) return;
+    protocol = supported >= 3 ? 3 : supported === 2 ? 2 : 1;
+    preparationLimit = Math.max(1, Math.min(4, Number(concurrency) || 2));
+    if (!connected) {
+      nextPoll = Math.min(IDLE_POLL_MAX_MS, Math.max(3000, nextPoll * 2));
+      return;
+    }
+    kickPreparation();
+    void updateProfile();
     for (const message of messages) {
-      const journal = path.join(
-        SPOOL,
-        "out-" +
-          createHash("sha256").update(message.id).digest("hex") +
-          ".json",
-      );
-      let state;
+      let transmitted = false;
       try {
-        state = JSON.parse(await fs.readFile(journal, "utf8"));
-      } catch (e) {
-        if (e.code !== "ENOENT") throw e;
-        state = {
-          version: 2,
-          sent: 0,
-          providerId: generateMessageIDV2(sock.user?.id),
-        };
-        await save(journal, state);
-      }
-      if (state.version === 2) {
-        const delivery = await sendQueuedText({
-          sock,
-          message,
-          state,
-          cache: retryMessages,
-          saveState: (updated) => save(journal, updated),
-        });
-        console.info(
-          "[Delivery]",
-          JSON.stringify({ ...delivery, status: "submitted" }),
+        if (
+          protocol >= 2 &&
+          !(await cloud({ action: "authorize_send", id: message.id })).allow
+        )
+          continue;
+        const journal = path.join(
+          SPOOL,
+          "out-" +
+            createHash("sha256").update(message.id).digest("hex") +
+            ".json",
         );
-      } else {
-        const chunks = message.text.match(/[\s\S]{1,3500}/g) || [];
-        for (let i = state.sent; i < chunks.length; i++) {
-          const id = createHash("sha256")
-            .update(message.id + ":" + i)
-            .digest("hex")
-            .slice(0, 32)
-            .toUpperCase();
-          await retryMessages.put(id, { conversation: chunks[i] });
-          const result = await sock.sendMessage(
-            message.to + "@s.whatsapp.net",
-            { text: chunks[i] },
-            { messageId: id },
-          );
-          if (result?.message) await retryMessages.put(id, result.message);
+        let state;
+        try {
+          state = JSON.parse(await fs.readFile(journal, "utf8"));
+        } catch (e) {
+          if (e.code !== "ENOENT") throw e;
           state = {
-            sent: i + 1,
-            providerId: result?.key?.id,
-            updatedAt: Date.now(),
+            version: 2,
+            sent: 0,
+            providerId: generateMessageIDV2(sock.user?.id),
           };
           await save(journal, state);
         }
+        if (state.version === 2) {
+          const delivery = await sendQueuedText({
+            sock,
+            message,
+            state,
+            cache: retryMessages,
+            saveState: (updated) => save(journal, updated),
+            authorize:
+              protocol >= 3
+                ? async () =>
+                    (await cloud({ action: "authorize_send", id: message.id }))
+                      .allow
+                : undefined,
+            loadImage: async (item) => {
+              const url = new URL(cloudUrl + "/media");
+              url.searchParams.set("token", item.mediaToken);
+              const r = await fetch(url, {
+                headers: signedHeaders("", SECRET),
+                signal: AbortSignal.timeout(20000),
+                redirect: "error",
+              });
+              if (
+                [404, 410, 422].includes(r.status) &&
+                item.origin === "service"
+              ) {
+                if (
+                  (await cloud({ action: "media_fallback", id: item.id }))
+                    .success
+                )
+                  return null;
+              }
+              if (
+                !r.ok ||
+                Number(r.headers.get("content-length") || 0) > 3 * 1024 * 1024
+              )
+                throw new Error("No se pudo descargar la imagen autorizada");
+              const chunks = [];
+              let size = 0;
+              for await (const chunk of r.body) {
+                size += chunk.length;
+                if (size > 3 * 1024 * 1024)
+                  throw new Error("Imagen demasiado grande");
+                chunks.push(chunk);
+              }
+              return Buffer.concat(chunks);
+            },
+          });
+          if (delivery.cancelled) continue;
+          console.info(
+            "[Delivery]",
+            JSON.stringify({ ...delivery, status: "submitted" }),
+          );
+        } else {
+          const chunks = message.text.match(/[\s\S]{1,3500}/g) || [];
+          for (let i = state.sent; i < chunks.length; i++) {
+            const id = createHash("sha256")
+              .update(message.id + ":" + i)
+              .digest("hex")
+              .slice(0, 32)
+              .toUpperCase();
+            await retryMessages.put(id, { conversation: chunks[i] });
+            const result = await sock.sendMessage(
+              message.to + "@s.whatsapp.net",
+              { text: chunks[i] },
+              { messageId: id },
+            );
+            if (result?.message) await retryMessages.put(id, result.message);
+            state = {
+              sent: i + 1,
+              providerId: result?.key?.id,
+              updatedAt: Date.now(),
+            };
+            await save(journal, state);
+          }
+        }
+        transmitted = true;
+        await cloud({
+          action: "ack",
+          id: message.id,
+          success: true,
+          providerId: state.providerId,
+          status: state.version === 2 ? "submitted" : "sent",
+        });
+      } catch (error) {
+        if (
+          protocol >= 3 &&
+          (message.kind === "image" ||
+            message.origin === "campaign" ||
+            message.origin === "test")
+        ) {
+          await cloud({
+            action: "delivery_failure",
+            id: message.id,
+            attempted: transmitted || !!error.deliveryAttempted,
+          });
+          console.warn(
+            "[Entrega en revisión]",
+            transmitted || error.deliveryAttempted ? "incierta" : "fallida",
+          );
+          continue;
+        }
+        throw error;
       }
-      await cloud({
-        action: "ack",
-        id: message.id,
-        success: true,
-        providerId: state.providerId,
-        status: state.version === 2 ? "submitted" : "sent",
-      });
     }
     nextPoll =
-      messages.length || processed ? 500 : Math.min(3000, nextPoll + 500);
+      messages.length || processed
+        ? ACTIVE_POLL_MS
+        : Math.min(IDLE_POLL_MAX_MS, nextPoll * 2);
     lastError = "";
   } catch (e) {
     lastError = e.message;
+    nextPoll = Math.min(ERROR_POLL_MAX_MS, Math.max(5000, nextPoll * 2));
     console.warn("[Bridge]", e.message);
   } finally {
     working = false;
@@ -423,104 +612,124 @@ async function start() {
         if (stopping) return;
         if (event.type !== "notify") return;
         for (const msg of event.messages) {
-          const jid = msg.key.remoteJid || "";
-          if (msg.key.fromMe || /@(g\.us|newsletter|broadcast)$/.test(jid))
-            continue;
-          const alternative =
-            msg.key.remoteJidAlt ||
-            msg.key.participantPn ||
-            msg.key.senderPn ||
-            "";
-          let sender = jid.endsWith("@s.whatsapp.net") ? jid : alternative;
-          if (!sender.endsWith("@s.whatsapp.net")) {
-            const resolved =
-              await current.signalRepository?.lidMapping?.getPNForLID?.(jid);
-            sender = resolved || "";
-          }
-          if (!sender && lidToPhone.has(jid)) sender = lidToPhone.get(jid);
-          const senderPhone = sender
-            .split("@")[0]
-            .split(":")[0]
-            .replace(/\D/g, "");
-          if (!/^\d{8,15}$/.test(senderPhone)) {
-            console.warn(
-              "[WhatsApp] Identidad pendiente de resolver; no se otorgan permisos a LIDs.",
-            );
-            continue;
-          }
-          const id = msg.key.id;
-          if (!id) continue;
-          const content = normalizeMessageContent(msg.message);
-          if (!content) continue;
-          const userText = extractText({ message: content }).slice(0, 20000);
-          if (!userText) continue; // Protocol, receipts and reactions are not customer queries.
-          const eventBody = {
-            source: "baileys_bridge",
-            senderPhone,
-            userText,
-            messageId: id,
-            chatJid: jid,
-          };
-          if (content.audioMessage) {
-            const media = content.audioMessage;
-            const mimeType = (media.mimetype || "audio/ogg")
-              .split(";")[0]
-              .trim()
-              .toLowerCase();
-            const maxBytes = 2 * 1024 * 1024;
-            if (
-              !/^audio\/(ogg|mpeg|mp3|mp4|wav|webm|flac|aac)$/.test(mimeType)
-            ) {
-              eventBody.userText =
-                "[Formato de audio no compatible. Pide reenviar una nota de voz de WhatsApp o escribir la consulta.]";
-            } else if (
-              Number(media.fileLength || 0) > maxBytes ||
-              Number(media.seconds || 0) > 180
-            ) {
-              eventBody.userText =
-                "[Nota de voz demasiado larga. Pide al usuario que envíe una nota de máximo tres minutos y 2 MB, o que escriba la consulta.]";
-            } else {
-              try {
-                const stream = await downloadMediaMessage(
-                  msg,
-                  "stream",
-                  { options: { timeout: 20000 } },
-                  {
-                    logger: pino({ level: "error" }),
-                    reuploadRequest: current.updateMediaMessage,
-                  },
-                );
-                const chunks = [];
-                let length = 0;
-                for await (const chunk of stream) {
-                  length += chunk.length;
-                  if (length > maxBytes) {
-                    stream.destroy();
-                    throw new Error("Audio supera 2 MB");
-                  }
-                  chunks.push(chunk);
-                }
-                eventBody.audio = {
-                  data: Buffer.concat(chunks).toString("base64"),
-                  mimeType,
-                  seconds: Number(media.seconds || 0),
-                };
-                eventBody.userText = "[Nota de voz]";
-              } catch {
-                eventBody.userText =
-                  "[No se pudo descargar la nota de voz. Pide reenviarla o escribir la consulta. No adivines su contenido.]";
+          const arrivedAt = Date.now();
+          void incomingChats
+            .enqueue(msg.key.remoteJid || "unknown", async () => {
+              const jid = msg.key.remoteJid || "";
+              if (msg.key.fromMe || /@(g\.us|newsletter|broadcast)$/.test(jid))
+                return;
+              const alternative =
+                msg.key.remoteJidAlt ||
+                msg.key.participantPn ||
+                msg.key.senderPn ||
+                "";
+              let sender = jid.endsWith("@s.whatsapp.net") ? jid : alternative;
+              if (!sender.endsWith("@s.whatsapp.net")) {
+                const resolved =
+                  await current.signalRepository?.lidMapping?.getPNForLID?.(
+                    jid,
+                  );
+                sender = resolved || "";
               }
-            }
-          }
-          const target = path.join(
-            SPOOL,
-            "in-" +
-              createHash("sha256")
-                .update(senderPhone + ":" + id)
-                .digest("hex") +
-              ".json",
-          );
-          await save(target, eventBody);
+              if (!sender && lidToPhone.has(jid)) sender = lidToPhone.get(jid);
+              const senderPhone = sender
+                .split("@")[0]
+                .split(":")[0]
+                .replace(/\D/g, "");
+              if (!/^\d{8,15}$/.test(senderPhone)) {
+                console.warn(
+                  "[WhatsApp] Identidad pendiente de resolver; no se otorgan permisos a LIDs.",
+                );
+                return;
+              }
+              const id = msg.key.id;
+              if (!id) return;
+              const content = normalizeMessageContent(msg.message);
+              if (!content) return;
+              const userText = extractText({ message: content }).slice(
+                0,
+                20000,
+              );
+              if (!userText) return; // Protocol, receipts and reactions are not customer queries.
+              const eventBody = {
+                source: "baileys_bridge",
+                senderPhone,
+                senderName:
+                  typeof msg.pushName === "string"
+                    ? msg.pushName.slice(0, 100)
+                    : "",
+                receivedAt: arrivedAt,
+                userText,
+                messageId: id,
+                chatJid: jid,
+              };
+              if (content.audioMessage) {
+                const media = content.audioMessage;
+                const mimeType = (media.mimetype || "audio/ogg")
+                  .split(";")[0]
+                  .trim()
+                  .toLowerCase();
+                const maxBytes = 2 * 1024 * 1024;
+                if (
+                  !/^audio\/(ogg|mpeg|mp3|mp4|wav|webm|flac|aac)$/.test(
+                    mimeType,
+                  )
+                ) {
+                  eventBody.userText =
+                    "[Formato de audio no compatible. Pide reenviar una nota de voz de WhatsApp o escribir la consulta.]";
+                } else if (
+                  Number(media.fileLength || 0) > maxBytes ||
+                  Number(media.seconds || 0) > 180
+                ) {
+                  eventBody.userText =
+                    "[Nota de voz demasiado larga. Pide al usuario que envíe una nota de máximo tres minutos y 2 MB, o que escriba la consulta.]";
+                } else {
+                  try {
+                    const stream = await downloadMediaMessage(
+                      msg,
+                      "stream",
+                      { options: { timeout: 20000 } },
+                      {
+                        logger: pino({ level: "error" }),
+                        reuploadRequest: current.updateMediaMessage,
+                      },
+                    );
+                    const chunks = [];
+                    let length = 0;
+                    for await (const chunk of stream) {
+                      length += chunk.length;
+                      if (length > maxBytes) {
+                        stream.destroy();
+                        throw new Error("Audio supera 2 MB");
+                      }
+                      chunks.push(chunk);
+                    }
+                    eventBody.audio = {
+                      data: Buffer.concat(chunks).toString("base64"),
+                      mimeType,
+                      seconds: Number(media.seconds || 0),
+                    };
+                    eventBody.userText = "[Nota de voz]";
+                  } catch {
+                    eventBody.userText =
+                      "[No se pudo descargar la nota de voz. Pide reenviarla o escribir la consulta. No adivines su contenido.]";
+                  }
+                }
+              }
+              const target = path.join(
+                SPOOL,
+                "in-" +
+                  createHash("sha256")
+                    .update(senderPhone + ":" + id)
+                    .digest("hex") +
+                  ".json",
+              );
+              await save(target, eventBody);
+              void flushIncoming().catch((e) =>
+                console.warn("[Entrada pendiente]", e.message),
+              );
+            })
+            .catch((e) => console.warn("[Entrada]", e.message));
         }
         void flushIncoming().catch((e) =>
           console.warn("[Entrada pendiente]", e.message),
@@ -538,7 +747,14 @@ async function shutdown(code = 0) {
   stopping = true;
   reconnect.reset();
   clearTimeout(workTimer);
-  while (working || submitting || flushingReceipts)
+  while (
+    working ||
+    submitting ||
+    flushingReceipts ||
+    preparing ||
+    profiling ||
+    incomingChats.size()
+  )
     await new Promise((resolve) => setTimeout(resolve, 100));
   connected = false;
   await cloud({ action: "heartbeat", connected: false, phone }).catch(() => {});

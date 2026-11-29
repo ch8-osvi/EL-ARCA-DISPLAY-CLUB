@@ -1,4 +1,5 @@
 export interface Product {
+  imageId?: string | null;
   categoria?: import("./categories").ProductCategory;
   id: string;
   marca: string;

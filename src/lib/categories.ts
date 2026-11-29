@@ -33,23 +33,36 @@ export const CATEGORIES: {
     label: "Baterías",
     singular: "Batería",
     description: "Baterías para cada modelo",
-    qualities: ["ORIGINAL", "COMPATIBLE", "GENÉRICA AAA"],
+    qualities: [
+      "ORIGINAL",
+      "AAA",
+      "EVERIZ CERTIFICADAS",
+      "NEXCORE DIAGNOSTICO",
+    ],
   },
   {
     id: "REPUESTO",
     label: "Repuestos",
     singular: "Repuestos",
     description: "Tapas, centros de carga, flex y otras piezas",
-    qualities: ["ORIGINAL", "COMPATIBLE"],
+    qualities: ["ORIGINAL", "AAA"],
   },
   {
     id: "ACCESORIO",
     label: "Accesorios y herramientas",
     singular: "Accesorios y herramientas",
     description: "Complementos y herramientas de reparación",
-    qualities: ["ORIGINAL", "COMPATIBLE", "GENÉRICA"],
+    qualities: ["ORIGINAL", "AAA"],
   },
 ];
+/** Every new form starts from its active category, never the previous product's quality. */
+export function productFormDefaults(filter: ProductCategory | "ALL") {
+  const category = filter === "ALL" ? "DISPLAY" : productCategory(filter);
+  return {
+    category,
+    quality: CATEGORIES.find((c) => c.id === category)!.qualities[0],
+  };
+}
 /** Original and Incell omit the no-frame suffix; keep user specifications. */
 export function productQuality(value: string): string {
   const quality = value.trim().toUpperCase().replace(/\s+/g, " ");

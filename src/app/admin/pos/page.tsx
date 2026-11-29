@@ -1,4 +1,9 @@
 "use client";
+import OperationRecoveryNotice from "@/components/OperationRecoveryNotice";
+import { requestOperation } from "@/lib/pendingOperation";
+
+import { getQualityBadgeClass } from "@/lib/productBadges";
+import SlidingSegment from "@/components/SlidingSegment";
 import RouteLoading from "./loading";
 import { useWhatsAppPhone } from "@/lib/useWhatsAppPhone";
 import { checkAdminSession, loginAdmin } from "@/lib/auth-client";
@@ -15,8 +20,6 @@ import {
   Trash2,
   Printer,
   CheckCircle2,
-  History,
-  Boxes,
   ShieldAlert,
   Banknote,
   Layers,
@@ -45,6 +48,7 @@ import {
 import { fuzzyMatchProduct, roundCupPrice } from "@/lib/searchUtils";
 
 interface CartItem {
+  imageId?: string | null;
   categoria?: ProductCategory;
   productId: string;
   marca: string;
@@ -56,14 +60,14 @@ interface CartItem {
 }
 
 export default function PosPage() {
-  const checkoutAttempt = useRef<{ fingerprint: string; id: string } | null>(
-    null,
-  );
   const businessPhone = useWhatsAppPhone();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const catalogRequest = useRef(0);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("ALL");
   const [selectedCategory, setSelectedCategory] = useState<
@@ -84,6 +88,8 @@ export default function PosPage() {
   const [exchangeRate, setExchangeRate] = useActiveExchangeRate();
   const [isEditingRate, setIsEditingRate] = useState(false);
   const [tempRate, setTempRate] = useState<string>("");
+  const [savingRate, setSavingRate] = useState(false);
+  const rateBusy = useRef(false);
   const [isPaid, setIsPaid] = useState(true);
   const [notes, setNotes] = useState("");
   const [copies, setCopies] = useState<number>(1);
@@ -113,31 +119,37 @@ export default function PosPage() {
   }, []);
 
   // Fetch products & exchange rate
-  const fetchProductsAndRate = async () => {
+  const fetchProductsAndRate = async (refreshRate = false) => {
+    const request = ++catalogRequest.current;
+    setRefreshing(true);
+    if (refreshRate) window.dispatchEvent(new Event("exchange-rate-changed"));
     if (!productsLoaded.current) setLoading(true);
     try {
-      const [prodRes, rateRes] = await Promise.all([
-        fetch("/api/products"),
-        fetch("/api/exchange-rate"),
-      ]);
-
-      if (prodRes.ok) {
-        const prodData = await prodRes.json();
-        setProducts(prodData.products || []);
+      const prodRes = await fetch("/api/products", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(12000),
+      });
+      const prodData = await prodRes.json();
+      if (!prodRes.ok || !prodData.success || !Array.isArray(prodData.products))
+        throw new Error("No se pudo verificar el catálogo");
+      if (request === catalogRequest.current) {
+        setProducts(prodData.products);
         productsLoaded.current = true;
-      }
-      if (rateRes.ok) {
-        const rateData = await rateRes.json();
-        if (rateData.rate) {
-          setExchangeRate(rateData.rate);
-          setTempRate(rateData.rate.toString());
-        }
+        setCatalogError("");
       }
     } catch (err) {
       console.error("Error fetching POS data:", err);
-      triggerToast("Error cargando catálogo o tasa", true);
+      if (request === catalogRequest.current)
+        setCatalogError(
+          productsLoaded.current
+            ? "No se pudo actualizar el catálogo. Los precios y existencias mostrados pueden estar desactualizados."
+            : "No se pudo cargar el catálogo. Reintenta para consultar las existencias.",
+        );
     } finally {
-      setLoading(false);
+      if (request === catalogRequest.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   };
 
@@ -149,17 +161,21 @@ export default function PosPage() {
 
   // Save exchange rate update
   const handleSaveRate = async () => {
-    const num = parseFloat(tempRate);
+    if (rateBusy.current) return;
+    const num = Number(tempRate);
     if (!Number.isFinite(num) || num < 1) {
       triggerToast("Ingresa una tasa válida mayor a 0", true);
       return;
     }
 
+    rateBusy.current = true;
+    setSavingRate(true);
     try {
       const response = await fetch("/api/exchange-rate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rate: num }),
+        signal: AbortSignal.timeout(12000),
       });
       const data = await response.json();
       if (!response.ok || !data.success)
@@ -176,6 +192,9 @@ export default function PosPage() {
         err instanceof Error ? err.message : "Error guardando tasa",
         true,
       );
+    } finally {
+      rateBusy.current = false;
+      setSavingRate(false);
     }
   };
 
@@ -234,6 +253,7 @@ export default function PosPage() {
 
   // Cart operations
   const addToCart = (product: Product) => {
+    if (checkoutBusy.current) return;
     if (product.stock <= 0) {
       triggerToast(`Sin stock para ${product.modelo}`, true);
       return;
@@ -254,6 +274,7 @@ export default function PosPage() {
           ...prev,
           {
             productId: product.id,
+            imageId: product.imageId,
             marca: product.marca,
             modelo: product.modelo,
             calidad: product.calidad,
@@ -268,6 +289,7 @@ export default function PosPage() {
   };
 
   const updateCartQty = (productId: string, delta: number) => {
+    if (checkoutBusy.current) return;
     setCart(
       (prev) =>
         prev
@@ -290,15 +312,18 @@ export default function PosPage() {
   };
 
   const removeFromCart = (productId: string) => {
+    if (checkoutBusy.current) return;
     setCart((prev) => prev.filter((item) => item.productId !== productId));
   };
 
-  const clearCart = () => {
-    checkoutAttempt.current = null;
+  const resetCart = () => {
     setCart([]);
     setClientName("");
     setClientPhone("");
     setNotes("");
+  };
+  const clearCart = () => {
+    if (!checkoutBusy.current) resetCart();
   };
 
   // Calculations
@@ -407,17 +432,7 @@ export default function PosPage() {
         notes,
       };
 
-      const fingerprint = JSON.stringify(payload);
-      if (checkoutAttempt.current?.fingerprint !== fingerprint)
-        checkoutAttempt.current = { fingerprint, id: crypto.randomUUID() };
-      const res = await fetch("/api/sales", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...payload,
-          requestId: checkoutAttempt.current.id,
-        }),
-      });
+      const res = await requestOperation("sale", payload);
 
       const data = await res.json();
       if (!res.ok || !data.success) {
@@ -426,13 +441,12 @@ export default function PosPage() {
         return;
       }
 
-      checkoutAttempt.current = null;
       const orderData = data.sale;
       setCompletedOrder(orderData);
       triggerToast(`¡Venta #${orderData.orderNumber} registrada con éxito!`);
 
       // Refresh product stock list in background
-      fetchProductsAndRate();
+      fetchProductsAndRate(true);
 
       // Print ticket if requested
       if (autoPrint) {
@@ -442,10 +456,13 @@ export default function PosPage() {
       }
 
       // Reset cart
-      clearCart();
+      resetCart();
     } catch (err) {
       console.error("Error during checkout:", err);
-      triggerToast("Error de conexión al procesar la venta", true);
+      triggerToast(
+        "No pudimos confirmar la venta. Revisa el historial o reintenta con la misma orden; antes de cambiarla o salir, comprueba si ya fue registrada.",
+        true,
+      );
     } finally {
       checkoutBusy.current = false;
       setIsSubmitting(false);
@@ -479,6 +496,8 @@ export default function PosPage() {
       {/* Toast Notification */}
       {toastMessage && (
         <div
+          role="status"
+          aria-live="polite"
           className={`fixed bottom-6 right-6 z-[100] glass-panel px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 animate-bounce border ${
             toastMessage.isError
               ? "border-rose-500/60 bg-[#1A1118] text-rose-300 shadow-rose-950/50"
@@ -490,7 +509,22 @@ export default function PosPage() {
           ) : (
             <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
           )}
-          <span className="text-xs font-bold">{toastMessage.text}</span>
+          <span
+            role={toastMessage.isError ? "alert" : "status"}
+            className="text-xs font-bold"
+          >
+            {toastMessage.text}
+          </span>
+          {toastMessage.isError && (
+            <button
+              type="button"
+              aria-label="Cerrar aviso"
+              onClick={() => setToastMessage(null)}
+              className="min-h-11 min-w-11 shrink-0 rounded-lg border border-white/15"
+            >
+              ×
+            </button>
+          )}
         </div>
       )}
 
@@ -556,43 +590,30 @@ export default function PosPage() {
           {/* Quick links & Exchange rate pill */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* Live Currency Selector [ USD | CUP ] */}
-            <div className="flex items-center bg-[#10131E] border border-[#D4AF37]/30 rounded-xl p-0.5 shadow-inner">
-              <button
-                type="button"
-                id="btn-pos-currency-usd"
-                disabled={isSubmitting}
-                onClick={() => setCurrency("USD")}
-                className={`px-2 sm:px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-bold transition-all duration-200 ${
-                  currency === "USD"
-                    ? "bg-gradient-to-r from-[#D4AF37] to-[#AA8826] text-black shadow-sm"
-                    : "text-gray-400 hover:text-white"
-                }`}
-                title="Ver precios y facturar en USD"
-              >
-                USD
-              </button>
-              <button
-                type="button"
-                id="btn-pos-currency-cup"
-                disabled={isSubmitting}
-                onClick={() => setCurrency("CUP")}
-                className={`px-2 sm:px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-bold transition-all duration-200 ${
-                  currency === "CUP"
-                    ? "bg-gradient-to-r from-[#D4AF37] to-[#AA8826] text-black shadow-sm"
-                    : "text-gray-400 hover:text-white"
-                }`}
-                title={`Ver precios y facturar en CUP (Tasa: 1 USD = ${exchangeRate} CUP)`}
-              >
-                CUP
-              </button>
-            </div>
+            <SlidingSegment
+              value={currency}
+              label="Moneda de los precios y de la orden"
+              compact
+              disabled={isSubmitting}
+              options={[
+                { value: "USD", label: "USD", id: "btn-pos-currency-usd" },
+                { value: "CUP", label: "CUP", id: "btn-pos-currency-cup" },
+              ]}
+              onChange={setCurrency}
+              className="w-28 border-[#D4AF37]/30"
+            />
 
             {/* Exchange Rate Badge */}
             <div className="flex items-center bg-[#10131E] border border-[#D4AF37]/30 rounded-xl px-2 sm:px-3 py-1 sm:py-1.5 gap-1.5 sm:gap-2">
               <Banknote className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />
               {!isEditingRate ? (
-                <div
-                  onClick={() => setIsEditingRate(true)}
+                <button
+                  type="button"
+                  aria-label="Editar tasa CUP"
+                  onClick={() => {
+                    setTempRate(exchangeRate?.toString() || "");
+                    setIsEditingRate(true);
+                  }}
                   className="cursor-pointer flex items-center gap-1 text-[11px] sm:text-xs"
                   title="Clic para modificar tasa CUP"
                 >
@@ -600,55 +621,70 @@ export default function PosPage() {
                     1 USD =
                   </span>
                   <span className="font-extrabold text-emerald-300 underline decoration-dotted whitespace-nowrap">
-                    {exchangeRate} CUP
+                    {exchangeRate ? `${exchangeRate} CUP` : "Sin tasa"}
                   </span>
-                </div>
+                </button>
               ) : (
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
+                    aria-label="Nueva tasa CUP por USD"
+                    min={1}
+                    disabled={savingRate}
                     value={tempRate}
                     onChange={(e) => setTempRate(e.target.value)}
                     className="w-14 sm:w-16 px-1 py-0.5 bg-black/50 border border-emerald-500/50 rounded text-xs text-white text-center focus:outline-none"
                     autoFocus
                   />
                   <button
+                    disabled={savingRate}
+                    aria-label="Guardar tasa CUP"
                     onClick={handleSaveRate}
                     className="px-1.5 sm:px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-black font-bold text-[10px] rounded"
                   >
-                    OK
+                    {savingRate ? "…" : "OK"}
                   </button>
                 </div>
               )}
             </div>
-
-            {/* Inventory Link */}
-            <Link
-              href="/admin/pos/inventario"
-              title="Inventario de Repuestos"
-              className="p-1.5 sm:px-3 sm:py-2 rounded-xl bg-[#10131E] hover:bg-white/5 border border-white/10 text-xs font-bold text-gray-300 hover:text-white flex items-center gap-1.5 transition-all"
-            >
-              <Boxes className="w-4 h-4 text-[#D4AF37]" />
-              <span className="hidden xl:inline">Inventario</span>
-            </Link>
-
-            {/* Sales History Link */}
-            <Link
-              href="/admin/pos/historial"
-              title="Historial de Ventas"
-              className="p-1.5 sm:px-3 sm:py-2 rounded-xl bg-[#10131E] hover:bg-white/5 border border-white/10 text-xs font-bold text-gray-300 hover:text-white flex items-center gap-1.5 transition-all"
-            >
-              <History className="w-4 h-4 text-blue-400" />
-              <span className="hidden xl:inline">Historial</span>
-            </Link>
           </div>
         </div>
       </header>
 
       {/* Main 2-Column POS Layout */}
+      <OperationRecoveryNotice
+        kind="sale"
+        onRecovered={(data) => {
+          if (data.sale) setCompletedOrder(data.sale);
+          resetCart();
+          void fetchProductsAndRate(true);
+        }}
+      />
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 min-w-0">
         {/* Left Column: Product Selection & Catalog (7 Cols) */}
         <section className="lg:col-span-7 flex flex-col space-y-4 min-w-0">
+          {(catalogError || !exchangeRate) && (
+            <div
+              role="alert"
+              className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100"
+            >
+              {catalogError && <p>{catalogError}</p>}
+              {!exchangeRate && (
+                <p>
+                  La tasa activa aún no está disponible. Verifícala o
+                  configúrala antes de facturar.
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={refreshing}
+                onClick={() => void fetchProductsAndRate(true)}
+                className="mt-2 underline disabled:opacity-50"
+              >
+                {refreshing ? "Verificando…" : "Reintentar catálogo y tasa"}
+              </button>
+            </div>
+          )}
           <CategoryFilter
             loading={loading}
             products={allAvailableProducts}
@@ -661,6 +697,8 @@ export default function PosPage() {
               <Search className="w-4 h-4 text-[#D4AF37] absolute left-3.5 top-3.5" />
               <input
                 type="text"
+                aria-label="Buscar productos para la venta"
+                maxLength={200}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar por modelo, repuesto o calidad (ej. A55, InCell, Samsung)..."
@@ -704,7 +742,8 @@ export default function PosPage() {
                 </div>
               ))}
             </div>
-          ) : filteredProducts.length === 0 ? (
+          ) : catalogError &&
+            !productsLoaded.current ? null : filteredProducts.length === 0 ? (
             <div className="glass-panel rounded-2xl p-12 text-center space-y-2 border border-white/10">
               <Layers className="w-8 h-8 text-gray-500 mx-auto" />
               <p className="text-gray-300 font-bold text-sm">
@@ -735,12 +774,15 @@ export default function PosPage() {
                         <span className="text-[10px] font-bold text-[#E5C158] uppercase px-2 py-0.5 rounded-md bg-[#10131E] border border-white/10">
                           {prod.marca}
                         </span>
-                        <span className="text-[10px] text-gray-300 font-semibold px-2 py-0.5 rounded-md bg-white/5">
+                        <span
+                          className={`max-w-full rounded-md px-2 py-0.5 text-[10px] font-semibold [overflow-wrap:anywhere] ${getQualityBadgeClass(prod.calidad)}`}
+                        >
                           {prod.calidad}
                         </span>
                       </div>
                       <ProductIdentity
                         model={prod.modelo}
+                        imageId={prod.imageId}
                         category={prod.categoria}
                         titleClassName="text-sm"
                       />
@@ -786,8 +828,8 @@ export default function PosPage() {
         </section>
 
         {/* Right Column: Active Cart & Checkout (5 Cols) */}
-        <section className="lg:col-span-5 min-w-0">
-          <div className="glass-panel rounded-3xl p-4 sm:p-6 border border-[#D4AF37]/30 shadow-2xl space-y-5 lg:sticky lg:top-24">
+        <section className="min-w-0 w-full max-w-2xl justify-self-center lg:col-span-5">
+          <div className="glass-panel rounded-2xl p-4 sm:p-5 border border-[#D4AF37]/30 space-y-3 lg:sticky lg:top-24">
             {completedOrder && (
               <div className="space-y-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-3 sm:p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -847,7 +889,7 @@ export default function PosPage() {
             {/* Cart Item List */}
             <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
               {cart.length === 0 ? (
-                <div className="py-8 text-center space-y-2">
+                <div className="py-4 text-center space-y-1.5">
                   <ShoppingCart className="w-8 h-8 text-gray-600 mx-auto" />
                   <p className="text-xs text-gray-400">
                     Selecciona repuestos para iniciar la venta
@@ -870,6 +912,7 @@ export default function PosPage() {
                       </div>
                       <ProductIdentity
                         model={item.modelo}
+                        imageId={item.imageId}
                         category={item.categoria}
                         as="h4"
                         titleClassName="text-xs"

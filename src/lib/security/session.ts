@@ -34,6 +34,7 @@ export async function validSession(token?: string): Promise<boolean> {
       extra ||
       !/^[a-f0-9]{64}$/.test(signature || "") ||
       !nonce ||
+      !/^\d{10}$/.test(expires || "") ||
       Number(expires) <= Date.now() / 1000 ||
       Number(expires) > Date.now() / 1000 + 28860
     )
@@ -59,5 +60,6 @@ export async function authenticated(req: Request) {
 }
 export function sameOrigin(req: Request) {
   const origin = req.headers.get("origin");
+  if (req.headers.get("sec-fetch-site") === "cross-site") return false;
   return !origin || origin === new URL(req.url).origin;
 }

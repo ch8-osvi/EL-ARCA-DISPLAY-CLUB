@@ -2,9 +2,11 @@
 import ProductPrice from "@/components/ProductPrice";
 import { useActiveExchangeRate } from "@/lib/useActiveExchangeRate";
 import ProductIdentity from "@/components/ProductIdentity";
+import AdminNotice, { useAdminNotice } from "@/components/AdminNotice";
 import { checkAdminSession, loginAdmin } from "@/lib/auth-client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import RouteLoading from "./loading";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -13,7 +15,6 @@ import {
   ShieldAlert,
   X,
   Plus,
-  CheckCircle2,
   Search,
 } from "lucide-react";
 import { sortProductsByPopularity } from "@/lib/brandUtils";
@@ -36,31 +37,45 @@ export default function OcultosPage() {
   const [hiddenProducts, setHiddenProducts] = useState<HiddenProduct[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const {
+    notice: toastMessage,
+    show: triggerToast,
+    dismiss: dismissToast,
+  } = useAdminNotice();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [fetchError, setFetchError] = useState("");
+  const restoreBusy = useRef(false);
 
   const [restoringId, setRestoringId] = useState<string | null>(null);
 
-  const triggerToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
-  };
-
   useEffect(() => {
-    void checkAdminSession().then(setIsAuthenticated);
+    void checkAdminSession().then((value) => {
+      setIsAuthenticated(value);
+      setCheckingSession(false);
+    });
   }, []);
 
   const fetchHidden = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/products/hidden");
-      if (res.ok) {
-        const data = await res.json();
-        const raw = data.products || [];
-        setHiddenProducts(sortProductsByPopularity(raw));
-      }
+      const res = await fetch("/api/products/hidden", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(12000),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success || !Array.isArray(data.products))
+        throw new Error(
+          data.error || "No se pudo verificar la lista de productos ocultos",
+        );
+      setHiddenProducts(sortProductsByPopularity(data.products));
+      setFetchError("");
+      dismissToast();
     } catch (err) {
       console.error("Error fetching hidden products:", err);
+      setFetchError(
+        "No se pudieron cargar los productos ocultos. La lista mostrada puede estar incompleta.",
+      );
     } finally {
       setLoading(false);
     }
@@ -88,10 +103,13 @@ export default function OcultosPage() {
   }, [hiddenProducts, searchTerm]);
 
   const handleDirectRestore = async (product: HiddenProduct) => {
+    if (restoreBusy.current || fetchError) return;
+    restoreBusy.current = true;
     setRestoringId(product.id);
     try {
       const res = await fetch("/api/products", {
         method: "POST",
+        signal: AbortSignal.timeout(15000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "unhide",
@@ -99,21 +117,34 @@ export default function OcultosPage() {
         }),
       });
 
-      if (res.ok) {
+      const data = await res.json();
+      if (res.ok && data.success) {
         setHiddenProducts((prev) => prev.filter((p) => p.id !== product.id));
         triggerToast(
-          `¡${product.modelo} reactivado en catálogo! (${product.stock} uds conservadas)`,
+          `${product.modelo}: visibilidad restaurada. Las existencias no se modificaron.`,
         );
       } else {
-        triggerToast("Error al restaurar producto");
+        triggerToast(data.error || "No se pudo restaurar el producto", true);
+        if (res.status >= 500 || data.outcome === "unknown")
+          setFetchError(
+            "No se pudo confirmar la recuperación. Actualiza la lista para comprobar el resultado.",
+          );
       }
     } catch {
-      triggerToast("Error de conexión");
+      triggerToast(
+        "No pudimos confirmar la recuperación. Actualiza la lista antes de reintentar.",
+        true,
+      );
+      setFetchError(
+        "Hay una recuperación pendiente de comprobar. Actualiza la lista antes de continuar.",
+      );
     } finally {
       setRestoringId(null);
+      restoreBusy.current = false;
     }
   };
 
+  if (checkingSession) return <RouteLoading />;
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-[#090A0F] text-white flex flex-col justify-center items-center p-4">
@@ -137,12 +168,7 @@ export default function OcultosPage() {
   return (
     <div className="min-h-screen bg-[#090A0F] text-white flex flex-col">
       {/* Toast */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 glass-panel border border-[#D4AF37]/40 bg-[#121522] px-5 py-3.5 rounded-2xl shadow-gold-glow flex items-center gap-3 animate-bounce">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-          <span className="text-xs font-bold text-white">{toastMessage}</span>
-        </div>
-      )}
+      <AdminNotice notice={toastMessage} onDismiss={dismissToast} />
 
       {/* Simple Header */}
       <header className="sticky top-0 z-40 w-full glass-panel border-b border-[#D4AF37]/15 backdrop-blur-xl">
@@ -157,13 +183,33 @@ export default function OcultosPage() {
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/10 border border-rose-500/30">
             <EyeOff className="w-3.5 h-3.5 text-rose-400" />
             <span className="text-xs font-bold text-rose-300">
-              {hiddenProducts.length} Ocultos
+              {loading
+                ? "Verificando…"
+                : fetchError
+                  ? "Lista sin verificar"
+                  : `${hiddenProducts.length} Ocultos con existencias`}
             </span>
           </div>
         </div>
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        {fetchError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-amber-500/30 p-4 text-sm text-amber-100"
+          >
+            <p>{fetchError}</p>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void fetchHidden()}
+              className="mt-2 underline"
+            >
+              Reintentar carga
+            </button>
+          </div>
+        )}
         {/* Page Header */}
         <section className="glass-panel rounded-3xl p-6 sm:p-8 border border-rose-500/20 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-80 h-80 bg-rose-500/5 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
@@ -190,6 +236,8 @@ export default function OcultosPage() {
             </div>
             <input
               id="input-search-hidden"
+              aria-label="Buscar productos ocultos"
+              maxLength={200}
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -233,17 +281,18 @@ export default function OcultosPage() {
               </div>
             ))}
           </div>
-        ) : hiddenProducts.length === 0 ? (
+        ) : hiddenProducts.length === 0 &&
+          fetchError ? null : hiddenProducts.length === 0 ? (
           <div className="glass-panel rounded-3xl py-20 px-6 text-center space-y-4 border border-white/10">
             <div className="w-16 h-16 rounded-2xl bg-[#171B2B] border border-white/10 flex items-center justify-center mx-auto text-gray-500">
               <EyeOff className="w-8 h-8" />
             </div>
             <h3 className="text-xl font-bold text-white">
-              Sin productos ocultos
+              Sin ocultos con existencias
             </h3>
             <p className="text-gray-400 text-sm">
-              No hay productos ocultos en este momento. ¡El catálogo está
-              completo!
+              No hay productos ocultos con existencias. Los agotados se revisan
+              en Inventario.
             </p>
           </div>
         ) : filteredHiddenProducts.length === 0 ? (
@@ -266,7 +315,7 @@ export default function OcultosPage() {
             {filteredHiddenProducts.map((product) => (
               <div
                 key={product.id}
-                className="glass-card rounded-2xl p-4 border border-rose-500/20 flex flex-col gap-3 opacity-80 hover:opacity-100 transition-opacity"
+                className="glass-card rounded-2xl p-4 border border-rose-500/20 flex flex-col gap-3"
               >
                 {/* Hidden badge */}
                 <div className="flex items-center justify-between">
@@ -321,7 +370,7 @@ export default function OcultosPage() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleDirectRestore(product)}
-                    disabled={restoringId === product.id}
+                    disabled={restoringId !== null || !!fetchError}
                     className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition-all hover:scale-[1.02] disabled:opacity-50"
                   >
                     <RotateCcw

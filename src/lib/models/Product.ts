@@ -8,6 +8,7 @@ import {
 } from "../categories";
 
 export interface IProduct extends Document {
+  imageId?: string | null;
   createdAt?: Date;
   updatedAt?: Date;
   categoria: ProductCategory;
@@ -22,6 +23,7 @@ export interface IProduct extends Document {
 
 const ProductSchema = new Schema<IProduct>(
   {
+    imageId: { type: String, default: null, index: true },
     categoria: { type: String, enum: STORED_CATEGORY_IDS, default: "DISPLAY" },
     id: {
       type: String,

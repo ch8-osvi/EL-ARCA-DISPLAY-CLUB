@@ -19,7 +19,7 @@ async function main() {
   const columns = [0, 220, 650, 1050, 1400];
   const rows = [
     ["MARCA", "MODELO", "CALIDAD", "PRECIO"],
-    ["SAMSUNG", "A55", "ORIGINAL S/M", "12.50 USD"],
+    ["SAMSUNG", "NOTE", "ORIGINAL S/M", "12.50 USD"],
     ["MOTOROLA", "G20", "INCELL C/M", "8 USD"],
   ];
   // Avoid 1/l ambiguity in this layout fixture across platform font substitutes.
@@ -49,7 +49,7 @@ async function main() {
     const result = await readCapture(prepared, "available");
     assert.equal(result.length, 2, JSON.stringify(result));
     for (const [model, cents, quality, brand] of [
-      ["A55", 1250, "ORIGINAL S/M", "SAMSUNG"],
+      ["NOTE", 1250, "ORIGINAL S/M", "SAMSUNG"],
       ["G20", 800, "INCELL C/M", "MOTOROLA"],
     ]) {
       const row = result.find((item) => normalizeLabel(item.models) === model);

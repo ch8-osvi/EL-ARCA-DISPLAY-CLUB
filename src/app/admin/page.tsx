@@ -36,8 +36,6 @@ import {
   KeyRound,
   ShieldAlert,
   RefreshCw,
-  Plus,
-  PlusCircle,
   Search,
   CheckCircle2,
   AlertTriangle,
@@ -1036,25 +1034,6 @@ export default function AdminPage() {
           void fetchProducts();
         }}
       />
-      <nav
-        aria-label="Accesos operativos"
-        className="mx-auto flex w-full max-w-7xl flex-wrap gap-2 px-4 pt-4 text-sm"
-      >
-        {[
-          ["/admin/pos", "Ventas"],
-          ["/admin/pos/inventario", "Inventario"],
-          ["/admin/pos/historial", "Caja e historial"],
-          ["/admin/seguimiento", "Seguimiento"],
-        ].map(([href, label]) => (
-          <Link
-            key={href}
-            href={href}
-            className="inline-flex min-h-11 items-center rounded-xl border border-white/15 px-3 text-gray-200 hover:border-[#D4AF37]/50"
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Notificación de elTOQUE (Colapsable con Skeleton Anti-CLS) */}
         {loadingRates ? (
@@ -1203,23 +1182,6 @@ export default function AdminPage() {
               Administra productos, precios y existencias. Importa o exporta el
               catálogo en Excel (.xlsx).
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                const category =
-                  selectedCategory === "ALL" ? "DISPLAY" : selectedCategory;
-                setNewCategory(category);
-                setNewCalidadSelect(
-                  CATEGORIES.find((item) => item.id === category)!.qualities[0],
-                );
-                setToastMessage(null);
-                setShowAddModal(true);
-              }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-2 text-xs font-bold text-[#E5C158] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Nuevo producto
-            </button>
           </div>
 
           {/* Action Buttons: 2 filas organizadas */}

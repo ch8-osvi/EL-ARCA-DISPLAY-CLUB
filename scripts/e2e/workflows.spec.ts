@@ -1,11 +1,66 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
+import * as XLSX from "xlsx";
 import { ensureAuth } from "./auth";
 
 const auth = path.resolve("test-results/workflows-auth.json");
 test.use({ storageState: auth, viewport: { width: 390, height: 844 } });
 test.beforeAll(async ({ playwright }) => ensureAuth(playwright, auth));
+
+test("Excel rechaza toda la hoja con un precio inválido y acepta el archivo corregido", async ({
+  page,
+  request,
+}) => {
+  const model = "QA IMPORTACIÓN " + Date.now();
+  const upload = async (price: string, priceHeader = "PRECIO USD") => {
+    const book = XLSX.utils.book_new();
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ["MARCA", "MODELO", "CALIDAD", priceHeader, "UNIDADES", "PRECIO CUP"],
+      ["QA", model + " A", "ORIGINAL", 12, 1, 10800],
+      ["OTRA MARCA", model + " B", "ORIGINAL", price, 2, 1111050],
+    ]);
+    XLSX.utils.book_append_sheet(book, sheet, "DISPLAYS");
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "catalogo.xlsx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer: XLSX.write(book, { type: "buffer", bookType: "xlsx" }),
+    });
+  };
+  const imported = async () => {
+    const response = await request.get("/api/stock");
+    expect(response.ok()).toBe(true);
+    const { products } = await response.json();
+    return products.filter((p: { modelo: string }) =>
+      p.modelo.startsWith(model),
+    );
+  };
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "Cargar Excel" }).click();
+  await upload("12", "NOTAS");
+  await expect(
+    page.getByRole("dialog").getByText(/requiere una columna de precio en USD/),
+  ).toBeVisible();
+  expect(await imported()).toHaveLength(0);
+  await upload("1.23.4,50");
+  await expect(
+    page.getByRole("dialog").getByText(/Fila 3: precio inválido/),
+  ).toBeVisible();
+  expect(await imported()).toHaveLength(0);
+  await upload("1.234,50");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await imported()).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ modelo: model + " A", precio: 12, stock: 1 }),
+      expect.objectContaining({
+        modelo: model + " B",
+        precio: 1234.5,
+        stock: 2,
+      }),
+    ]),
+  );
+});
 
 test("duplicados: el error no desaparece y se puede descartar sin alterar stock", async ({
   page,

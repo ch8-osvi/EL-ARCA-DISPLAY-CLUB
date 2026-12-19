@@ -2,6 +2,18 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadSource } = require("./helpers/load-source.cjs");
 
+test("Excel conserva los decimales y valida los grupos de miles antes de quitarlos", () => {
+  const { parseCatalogNumber } = loadSource("src/lib/catalogNumbers.ts");
+  for (const text of ["$1,234.50 USD", "1.234,50", "1 234,50", "1\u202f234.50"])
+    assert.equal(parseCatalogNumber(text), 1234.5, text);
+  for (const text of ["1.23.4,50", "1,25,0.50", "1 2", "1$2", "1 USD 2"])
+    assert.ok(Number.isNaN(parseCatalogNumber(text)), text);
+  assert.equal(parseCatalogNumber("1,234"), 1.234);
+  assert.equal(parseCatalogNumber("-$12,50"), -12.5);
+  assert.equal(parseCatalogNumber("12,50 $"), 12.5);
+  assert.equal(parseCatalogNumber("0"), 0);
+});
+
 test("importación: rechaza campos no textuales y excesivos antes de escribir", async () => {
   let writes = 0;
   const { importCatalog } = loadSource("src/lib/catalogImport.ts", {

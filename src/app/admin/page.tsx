@@ -650,6 +650,9 @@ export default function AdminPage() {
           if (!row || !Array.isArray(row)) continue;
           let foundHeader = false;
           let namedStockColumn = -1;
+          let usdPriceColumn = -1;
+          let namedPriceColumn = -1;
+          let hasCupPrice = false;
           row.forEach((cell, idx) => {
             const s = cleanStr(cell).toUpperCase();
             if (s === "ID") {
@@ -668,9 +671,12 @@ export default function AdminPage() {
             // "PRECIO \nUSD" or "PRECIO USD" or just "PRECIO"
             else if (
               s.startsWith("PRECIO") ||
+              s === "CUP" ||
               (s.includes("USD") && !s.includes("UNIDAD"))
             ) {
-              colPrecio = idx;
+              if (/\bCUP\b/.test(s)) hasCupPrice = true;
+              else if (/\bUSD\b/.test(s)) usdPriceColumn = idx;
+              else namedPriceColumn = idx;
             }
             // "UNIDADES" or "STOCK" or "CANTIDAD"
             else if (
@@ -682,6 +688,12 @@ export default function AdminPage() {
             }
           });
           if (foundHeader) {
+            if (usdPriceColumn >= 0) colPrecio = usdPriceColumn;
+            else if (namedPriceColumn >= 0) colPrecio = namedPriceColumn;
+            else if (hasCupPrice)
+              throw new Error(
+                "El catálogo requiere una columna de precio en USD.",
+              );
             // With named headers, an absent stock column means preserve stock.
             colStock = namedStockColumn;
             headerRowIdx = r;

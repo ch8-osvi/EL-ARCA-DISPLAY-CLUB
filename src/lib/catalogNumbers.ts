@@ -2,16 +2,18 @@
 export function parseCatalogNumber(value: unknown): number {
   if (typeof value === "number") return value;
   if (typeof value !== "string" || !value.trim()) return NaN;
-  let text = value
+  const text = value
     .trim()
-    .replace(/\b(?:USD|CUP)\b/gi, "")
-    .replace(/[$\s]/g, "");
-  if (!/^[+-]?\d+(?:[.,]\d+)*$/.test(text)) return NaN;
-  if (text.includes(",") && text.includes("."))
-    text =
-      text.lastIndexOf(",") > text.lastIndexOf(".")
-        ? text.replace(/\./g, "").replace(",", ".")
-        : text.replace(/,/g, "");
-  else if (text.includes(",")) text = text.replace(",", ".");
-  return Number(text);
+    .replace(/^([+-]?)\s*(?:(?:USD|CUP)\s*\$?|\$\s*(?:USD|CUP)?)\s*/i, "$1")
+    .replace(/\s*(?:(?:USD|CUP)\s*\$?|\$\s*(?:USD|CUP)?)$/i, "")
+    .trim();
+  if (/^[+-]?\d+(?:[.,]\d+)?$/.test(text))
+    return Number(text.replace(",", "."));
+  if (/^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/.test(text))
+    return Number(text.replace(/\./g, "").replace(",", "."));
+  if (/^[+-]?\d{1,3}(?:,\d{3})+\.\d+$/.test(text))
+    return Number(text.replace(/,/g, ""));
+  if (/^[+-]?\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?$/.test(text))
+    return Number(text.replace(/\s/g, "").replace(",", "."));
+  return NaN;
 }

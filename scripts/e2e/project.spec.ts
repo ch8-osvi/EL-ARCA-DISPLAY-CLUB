@@ -30,7 +30,7 @@ for (const width of [320, 390, 768, 1440]) {
   test.describe(`${width}px`, () => {
     test.use({ viewport: { width, height: 844 } });
     for (const [route, title] of screens)
-      test(`pantalla ${route}`, async ({ page }) => {
+      test(`pantalla ${route}`, async ({ page }, testInfo) => {
         const errors: string[] = [];
         page.on("pageerror", (error) => errors.push(error.message));
         await page.goto(route);
@@ -61,9 +61,10 @@ for (const width of [320, 390, 768, 1440]) {
               page.getByRole("button", { name: /Todos los productos/ }),
             ).toContainText("(3)");
           }
-          fs.mkdirSync("docs/qa-2026-11-22", { recursive: true });
           await page.screenshot({
-            path: `docs/qa-2026-11-22/${route.endsWith("inventario") ? "inventario" : "etiquetas"}-${width}.png`,
+            path: testInfo.outputPath(
+              `${route.endsWith("inventario") ? "inventario" : "etiquetas"}-${width}.png`,
+            ),
             fullPage: true,
           });
         }

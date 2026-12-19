@@ -5,7 +5,7 @@ import { claimProfile, saveProfile } from "@/lib/whatsapp/profiles";
 import { botConcurrency } from "@/lib/whatsapp/queuePolicy";
 import { getWhatsAppConfig } from "@/lib/models/WhatsAppConfig";
 import { normalizePhoneNumber, validPhone } from "@/lib/whatsapp/identity";
-import { processNextMessage } from "@/lib/whatsapp/inbox";
+import { hasPreparationWork, processNextMessage } from "@/lib/whatsapp/inbox";
 import { dispatchProviderMessages } from "@/lib/whatsapp/providers";
 import { advanceDelivery, type DeliveryStatus } from "@/lib/whatsapp/delivery";
 import { formatWhatsAppText } from "@/lib/whatsapp/format";
@@ -139,7 +139,8 @@ export async function POST(req: Request) {
       return Response.json({ allow: true });
     }
     if (body.action === "process") {
-      const processed = await processNextMessage();
+      const processed =
+        (await hasPreparationWork()) && (await processNextMessage());
       await dispatchProviderMessages();
       return Response.json({ success: true, processed });
     }
@@ -156,9 +157,10 @@ export async function POST(req: Request) {
       await config.save();
       if (body.action === "heartbeat") return Response.json({ success: true });
       if (
-        body.connected ||
-        (process.env.WHATSAPP_PROVIDER &&
-          process.env.WHATSAPP_PROVIDER !== "bridge")
+        (Number(body.protocol) || 1) < 2 &&
+        (body.connected ||
+          (process.env.WHATSAPP_PROVIDER &&
+            process.env.WHATSAPP_PROVIDER !== "bridge"))
       ) {
         const ready = await BotOutbound.exists({
           provider: "bridge",
@@ -170,12 +172,19 @@ export async function POST(req: Request) {
             { leaseUntil: { $lte: new Date() } },
           ],
         });
-        if (!ready && (Number(body.protocol) || 1) < 2)
-          processed = await processNextMessage();
+        if (!ready) processed = await processNextMessage();
       }
       await dispatchProviderMessages();
     }
     if (body.action === "pull" || body.action === "work") {
+      const wantsHint =
+        body.action === "work" &&
+        body.connected &&
+        Array.isArray(body.capabilities) &&
+        body.capabilities.includes("preparation-hint");
+      const preparationPending = wantsHint
+        ? await hasPreparationWork()
+        : undefined;
       const messages = [];
       for (let i = 0; i < 5; i++) {
         const message = await BotOutbound.findOneAndUpdate(
@@ -247,6 +256,7 @@ export async function POST(req: Request) {
       return Response.json({
         messages,
         processed,
+        preparationPending,
         protocol: Number(body.protocol) >= 3 ? 3 : 2,
         concurrency: botConcurrency(),
       });

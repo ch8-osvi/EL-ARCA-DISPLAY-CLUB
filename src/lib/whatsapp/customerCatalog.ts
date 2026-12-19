@@ -14,6 +14,8 @@ export function normalizeCustomerQuery(text: string) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toUpperCase()
+    .replace(/\b(REDMI)\s*NOTE(?=\s|\d)/g, "$1 NOTE")
+    .replace(/\b(REDMI|IPHONE|POCO|NOTE|GALAXY)(?=\d)/g, "$1 ")
     .replace(/\bRED\s+MI\b/g, "REDMI")
     .replace(/\bREALMI\b/g, "REALME")
     .replace(/\bRM\b/g, "REDMI")
@@ -131,12 +133,16 @@ export function customerCatalogReply(
     /^[?¿!¡]+$/.test(text.trim()) ||
     /^(?:DIMELO|REPITELO|OTRA VEZ)[.!?]*$/.test(normalized.trim());
   const compatible = /COMPATIB|SIRVE PARA|FUNCIONA EN/.test(normalized);
+  const choosing = isChoosingOption(text);
+  const cheapest = asksForLowestPrice(text) && request.codes.length === 1;
   const exactQuantity =
     /CUANT[OA]S?\s+(?:UNIDADES|PIEZAS)|CANTIDAD|STOCK EXACTO/.test(normalized);
   if (
     !retry &&
     !compatible &&
     !exactQuantity &&
+    !choosing &&
+    !cheapest &&
     ((!/PRECIO|CUANTO|CUESTA|TIENES|\bHAY\b|HABRA|DISPON|PANTALLA|DISPLAY|BATERIA|\bMARCO\b|ORIGINAL|INCELL|OLED|AMOLED/.test(
       normalized,
     ) &&
@@ -154,6 +160,10 @@ export function customerCatalogReply(
   if (compatible) {
     if (products.length !== 1) return undefined;
     return `La ficha de ${products[0].marca} en calidad ${productQuality(products[0].calidad)} indica estos modelos compatibles: ${productDisplayModel(products[0].modelo, products[0].categoria)}.`;
+  }
+  if (cheapest) {
+    const minimum = Math.min(...products.map((product) => product.precio));
+    products = products.filter((product) => product.precio === minimum);
   }
   const lines = products.slice(0, 5).map((product) => {
     const alias =
@@ -178,7 +188,33 @@ export function customerCatalogReply(
     lines.length === 1
       ? lines[0]
       : lines.map((line) => `• ${line}`).join("\n\n");
+  if (cheapest)
+    return (
+      "Al menor precio entre las opciones verificadas para ese modelo:\n" +
+      result
+    );
+  if (choosing && products.length > 1)
+    return (
+      result + "\n\n¿Quieres la de menor precio o buscas una calidad concreta?"
+    );
   return browse || products.length > 5
     ? `${result}\n\nEstas son hasta cinco coincidencias verificadas de una consulta parcial. Indica el modelo y la pieza para afinar la búsqueda.`
     : result;
+}
+
+export function asksForLowestPrice(text: string) {
+  const query = normalizeCustomerQuery(text);
+  return (
+    !/\b(?:NO|NI|PERO|EXCEPTO)\b/.test(query) &&
+    /\b(?:MAS (?:BARAT[AO]|ECONOMIC[AO])|MENOR PRECIO|(?:QUIERO|BUSCO|PREFIERO) AHORRAR|GASTAR LO MENOS POSIBLE)\b/.test(
+      query,
+    )
+  );
+}
+
+/** A choice among the references just discussed, distinct from repair or installation advice. */
+export function isChoosingOption(text: string) {
+  return /^(?:DE (?:ESAS|ESTAS)(?: OPCIONES)?[, ]+)?[¿ ]*(?:CUAL (?:ME (?:RECOMIENDAS|CONVIENE)|ELEGIRIAS)|QUE OPCION ME RECOMIENDAS)[?!. ]*$/.test(
+    normalizeCustomerQuery(text).trim(),
+  );
 }

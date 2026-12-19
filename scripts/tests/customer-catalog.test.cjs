@@ -7,6 +7,31 @@ const {
   normalizeCustomerQuery,
 } = loadSource("src/lib/whatsapp/customerCatalog.ts");
 const { customerSearchText } = loadSource("src/lib/whatsapp/customer.ts");
+test("conversación: elige el menor precio disponible de la referencia solicitada", () => {
+  const options = [
+    { ...item("REDMI 9A"), precio: 20, calidad: "ORIGINAL" },
+    { ...item("REDMI 9A"), precio: 12, calidad: "INCELL" },
+    { ...item("REDMI 9A"), precio: 3, stock: 0 },
+    { ...item("REDMI 9C"), precio: 4 },
+  ];
+  const question = "De esas opciones, ¿cuál es la más económica?";
+  const query = customerSearchText(question, [{ sender: "user", text: "busco pantalla para mi Redmi9a" }]);
+  const found = filterCustomerModelVariants(options, query);
+  const reply = customerCatalogReply(question, query, found, 900);
+  assert.match(reply, /12 USD/);
+  assert.doesNotMatch(reply, /20 USD|3 USD|4 USD|9C/);
+  const advice = "¿Cuál me recomiendas?";
+  const turns = [{ sender: "user", text: "Busco pantalla Redmi9A" }];
+  const adviceQuery = customerSearchText(advice, turns);
+  const adviceReply = customerCatalogReply(advice, adviceQuery, filterCustomerModelVariants(options, adviceQuery), 900);
+  assert.match(adviceReply, /20 USD/);
+  assert.match(adviceReply, /12 USD/);
+  assert.match(adviceReply, /menor precio o buscas una calidad/);
+  const preference = "Quiero ahorrar";
+  const continued = customerSearchText(preference, [...turns, { sender: "user", text: advice }]);
+  assert.match(customerCatalogReply(preference, continued, filterCustomerModelVariants(options, continued), 900), /menor precio[\s\S]*12 USD/);
+  assert.equal(normalizeCustomerQuery("RedmiNote11"), "REDMI NOTE 11");
+});
 const item = (modelo, id = "test") => ({
   id,
   modelo,

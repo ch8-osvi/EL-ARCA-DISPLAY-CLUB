@@ -2032,6 +2032,18 @@ async function main() {
     );
     assert.equal(context.productos[0].disponibilidad, "Disponible");
     assert.equal(context.productos[0].stock, undefined);
+    const adminFacts = [];
+    for (const [actor, options] of [
+      ["web-admin", { webAdmin: true, conversationId: "qa-paridad" }],
+      ["5350000099", {}],
+    ]) {
+      await identity.processWhatsAppAiMessage("Consulta pantalla iPhone XR", actor, options);
+      await identity.processWhatsAppAiMessage("¿Y qué batería hay para ese mismo teléfono?", actor, options);
+      const facts = JSON.parse(customerSystem.split("DATOS VERIFICADOS:\n")[1]).productos;
+      assert.ok(facts.length > 0 && facts.every(p => p.categoria === "BATERIA"));
+      adminFacts.push(facts.map(p => [p.id, p.precioUSD, p.stock]).sort());
+    }
+    assert.deepEqual(adminFacts[0], adminFacts[1]);
     const batteryReply = await identity.processWhatsAppAiMessage(
       "Batería",
       "5350000016",
@@ -2193,6 +2205,13 @@ async function main() {
       "5350000017",
     );
     assert.equal(retryNote, "Este modelo está agotado.");
+    const conversational = await identity.processWhatsAppAiMessage(
+      "Busco pantalla para mi RedmiNote11 4G", "5350000023",
+    );
+    assert.match(conversational, /12 USD/);
+    assert.match(await identity.processWhatsAppAiMessage(
+      "De esas, ¿cuál es la más económica?", "5350000023",
+    ), /menor precio[\s\S]*12 USD/);
     const proNote = await identity.processWhatsAppAiMessage(
       "Pantalla Redmi Note 9 Pro",
       "5350000017",

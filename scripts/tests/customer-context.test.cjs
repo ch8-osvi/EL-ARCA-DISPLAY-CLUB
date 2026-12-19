@@ -5,6 +5,23 @@ const { customerSearchText, customerCatalogConstraints } = loadSource(
   "src/lib/whatsapp/customer.ts",
 );
 const turns = (...texts) => texts.map((text) => ({ sender: "user", text }));
+test("conversación: cambia de pieza para el mismo teléfono y acepta una corrección de modelo", () => {
+  const history = turns("Necesito la pantalla OLED con marco para mi Redmi9A");
+  const battery = customerSearchText(
+    "¿Y cuánto vale la batería para ese mismo teléfono?",
+    history,
+  );
+  assert.match(battery, /Redmi9A.*batería/i);
+  assert.doesNotMatch(battery, /pantalla|marco|oled/i);
+  assert.equal(
+    customerSearchText("en realidad es un Redmi 9C", history),
+    "pantalla en realidad es un Redmi 9C",
+  );
+  assert.doesNotMatch(
+    customerSearchText("para otro celular quiero batería", history),
+    /9A/i,
+  );
+});
 const { businessReply } = loadSource("src/lib/whatsapp/customerPolicy.ts");
 
 test("cliente: retoma el repuesto tras una pregunta sobre la tienda", () => {

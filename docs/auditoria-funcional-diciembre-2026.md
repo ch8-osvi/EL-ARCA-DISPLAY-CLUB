@@ -39,6 +39,18 @@ Tres navegaciones por tamaño en Chrome desde la misma PC, cada una con contexto
 
 Las seis cargas devolvieron HTTP 200 y terminaron sin excepciones de página. El catálogo requirió 126 kB de JavaScript inicial según Next.js. La espera principal observada estuvo entre la llegada del HTML y la aparición de los productos. Estos valores dependen del equipo, la red y la carga concurrente. La experiencia en teléfonos físicos y redes móviles requiere mediciones de campo.
 
-## Límites de la verificación
+## Excel, IA y consumo de Vercel
+
+El archivo que descarga el panel tiene cuatro pestañas, en el orden de las categorías del catálogo: **Pantallas**, **Baterías**, **Repuestos** y **Accesorios y herramientas**. Cada pestaña agrupa sus productos por marca. La prueba de navegador importa referencias de las cuatro categorías, descarga el archivo, comprueba sus hojas y vuelve a importarlo. También comprueba que un error en la última hoja impide guardar las anteriores. Se mantiene la lectura de los libros históricos de una sola hoja.
+
+El administrador web y el administrador de WhatsApp pasan por el mismo servicio de IA. El contexto de búsqueda ahora se reconstruye a partir de lo que dijo el usuario. Esto permite cambiar de pieza, corregir el modelo y hacer preguntas de seguimiento. Los clientes pueden comparar las opciones disponibles por precio. Si piden una recomendación sin indicar un criterio, el asistente puede mostrar las opciones verificadas y preguntar qué prefieren. Se mantienen los permisos de cada rol y las confirmaciones de operaciones.
+
+Vercel Observability registró **9.162 invocaciones** a `/api/whatsapp/bridge` entre las 00:00 UTC del 18 y del 19 de diciembre de 2026. La función acumuló 162,23 segundos de CPU activa y 0,244 GB·h de duración durante ese intervalo. Estas métricas agrupan las acciones de la ruta. El histórico disponible no separa las llamadas de preparación vacías ni identifica el cargo de una factura anterior.
+
+La versión nueva del puente usa la respuesta de su consulta habitual para saber si hay mensajes que preparar o reintentos vencidos. Cuando la cola está vacía, omite las solicitudes adicionales de preparación. Los clientes anteriores siguen siendo compatibles. La mejora del puente local entra en vigor cuando el proceso cargue su versión nueva. El servidor también evita entrar al planificador si un cliente anterior solicita preparar una cola vacía.
+
+Con una conversación abierta y la pestaña visible, los intervalos anteriores de contactos, salud y detalle sumaban hasta 1.650 lecturas periódicas por hora. Los actuales suman hasta 750 por hora en régimen estable, antes de descontar el tiempo que tarda cada respuesta. Las acciones del operador y la vuelta a la pestaña pueden añadir lecturas. La comprobación usa un reloj simulado para constatar que no se solapan los sondeos de un mismo recurso y que una pestaña oculta deja de programar lecturas. El ahorro en créditos dependerá de las métricas posteriores de Vercel.
+
+## Límites de la verificación con equipos y proveedores
 
 Las escrituras funcionales usaron datos ficticios. La entrega real de WhatsApp, la impresión en papel, el arqueo físico y la calidad de respuestas de una cuenta de IA real requieren validación con sus respectivos equipos o proveedores. El acceso a una pantalla y su comprobación automática de accesibilidad cubren una parte de la experiencia del usuario.

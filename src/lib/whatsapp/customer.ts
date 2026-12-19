@@ -1,5 +1,6 @@
 import { type ProductCategory } from "../categories";
 import { businessReply } from "./customerPolicy";
+import { asksForLowestPrice, isChoosingOption } from "./customerCatalog";
 const chargingPartPattern =
   /centros? de carga|tablilla|regi[oó]n(?:es)?|placas? de carga|m[oó]dulos? de carga|conectores? de carga/i;
 
@@ -100,7 +101,7 @@ function resolveCustomerReference(text: string, previous: string): string {
   const variant = text
     .trim()
     .match(
-      /^[¿¡]?\s*(?:y\s+)?(?:(?:el|la)\s+)?(?:versi[oó]n\s+)?(4g|5g|pro(?: max)?|plus|max)[\s?.!]*$/i,
+      /^[¿¡]?\s*(?:(?:y|s[ií],?|es|el m[ií]o es|la m[ií]a es)\s+)*(?:(?:el|la)\s+)?(?:versi[oó]n\s+)?(4g|5g|pro(?: max)?|plus|max)[\s?.!]*$/i,
     )?.[1];
   if (variant && /\d/.test(previous)) {
     const base = /^[45]G$/i.test(variant)
@@ -121,7 +122,9 @@ function resolveCustomerReference(text: string, previous: string): string {
       previousCategory &&
       previousPart &&
       words <= 7 &&
-      /^[¿¡]?(?:y (?:del? |para )?|(?:del?|para) (?:el )?)/i.test(text.trim())
+      /^[¿¡]?(?:y (?:del? |para )?|(?:del?|para) (?:el )?|(?:perd[oó]n[, ]+|en realidad |quise decir ))/i.test(
+        text.trim(),
+      )
     )
       return `${previousPart} ${text}`;
     return !category &&
@@ -133,7 +136,15 @@ function resolveCustomerReference(text: string, previous: string): string {
       : text;
   }
   if (words > 12) return text;
-  if (previous && category && words <= 4) {
+  if (/\botro (?:tel[eé]fono|celular|modelo)\b/i.test(text)) return text;
+  if (
+    previous &&
+    category &&
+    (words <= 4 ||
+      /\b(?:(?:ese|este|mi)(?: mismo)?|el mismo) (?:tel[eé]fono|celular|modelo)\b/i.test(
+        text,
+      ))
+  ) {
     const previousCategory = detectCategoryIntent(previous);
     if (previousCategory && previousCategory !== category)
       previous = previous.replace(
@@ -152,9 +163,11 @@ function resolveCustomerReference(text: string, previous: string): string {
     );
   }
   return previous &&
-    /\b(?:precios?|cu[aá]nt[oa]s?|dispon\w*|stock|cantidad|unidades|quedan|esa|ese|mismo|marco|original|incell|pesos|cup|habr[aá]|oled|amoled|aaa|fotos?|im[aá]genes?)\b/i.test(
-      text,
-    )
+    (asksForLowestPrice(text) ||
+      isChoosingOption(text) ||
+      /\b(?:precios?|cu[aá]nt[oa]s?|dispon\w*|stock|cantidad|unidades|quedan|esa|ese|mismo|marco|original|incell|pesos|cup|habr[aá]|oled|amoled|aaa|fotos?|im[aá]genes?)\b/i.test(
+        text,
+      ))
     ? previous.slice(0, 400) + " " + text
     : text;
 }

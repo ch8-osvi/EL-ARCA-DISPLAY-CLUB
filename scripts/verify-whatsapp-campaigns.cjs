@@ -72,6 +72,15 @@ async function main() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
+    const work = async () => {
+      const response = await bridge.POST(req({
+        action: "work", protocol: 3, connected: true, phone: "15550009999",
+        capabilities: ["preparation-hint"],
+      }));
+      assert.equal(response.status, 200);
+      return response.json();
+    };
+    assert.equal((await work()).preparationPending, false);
     async function post(b, status = 200) {
       await WhatsAppConfig.updateMany({}, { $set: { lastPingAt: new Date() } });
       const r = await route.POST(req(b));
@@ -125,6 +134,7 @@ async function main() {
       expiresAt: new Date(Date.now() + 60000),
     });
     assert.equal(await campaigns.claimCampaignMessage(), null);
+    assert.equal((await work()).preparationPending, true);
     await BotInbox.deleteOne({ _id: inboxId });
     let first = await campaigns.claimCampaignMessage();
     assert.ok(first);

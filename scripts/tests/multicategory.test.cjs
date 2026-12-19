@@ -377,91 +377,78 @@ test("duplicados: una batería y una pantalla del mismo modelo nunca se fusionan
   );
 });
 
-test("Excel exportado: conserva ID, categoría y stock cero en un archivo real", async () => {
-  const filename = path.resolve(__dirname, "../../src/app/admin/page.tsx");
-  const source = ts.createSourceFile(
-    filename,
-    fs.readFileSync(filename, "utf8"),
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
-  let initializer;
-  function visit(node) {
-    if (
-      ts.isVariableDeclaration(node) &&
-      node.name.getText(source) === "handleExportExcel"
-    )
-      initializer = node.initializer.getText(source);
-    ts.forEachChild(node, visit);
-  }
-  visit(source);
-  assert.ok(initializer);
-  const code = ts.transpileModule("const handleExportExcel = " + initializer, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      esModuleInterop: true,
-    },
-  }).outputText;
-  let workbook;
-  const style = require("xlsx-js-style");
-  const products = [
-    {
-      id: "stable-display",
-      categoria: "DISPLAY",
-      marca: "SAMSUNG",
-      modelo: "A50",
-      calidad: "ORIGINAL",
-      precio: 20,
-      stock: 3,
-    },
-    {
-      id: "stable-battery",
-      categoria: "BATERIA",
-      marca: "SAMSUNG",
-      modelo: "A50",
-      calidad: "ORIGINAL",
-      precio: 8,
-      stock: 0,
-    },
-  ];
-  const messages = [];
-  const run = new Function(
-    "require",
-    "products",
-    "getCanonicalBrand",
-    "productCategory",
-    "triggerToast",
-    code + ";return handleExportExcel;",
-  )(
-    (id) => {
-      assert.equal(id, "xlsx-js-style");
-      return {
-        ...style,
-        writeFile: (value) => {
-          workbook = value;
-        },
-      };
-    },
-    products,
-    (value) => value,
-    categories.productCategory,
-    (value) => messages.push(value),
-  );
-  await run();
-  assert.ok(workbook, messages.join(" "));
+test("Excel separa las cuatro categorías y conserva los productos al reimportar el libro", () => {
+  const { buildCatalogWorkbook, readCatalogWorkbook } =
+    require("./helpers/load-source.cjs").loadSource(
+      "src/lib/catalogWorkbook.ts",
+    );
+  const writer = require("xlsx-js-style");
   const reader = require("xlsx");
-  const result = reader.read(
-    style.write(workbook, { type: "buffer", bookType: "xlsx" }),
-    { type: "buffer" },
+  const products = categories.CATEGORIES.map(({ id }, i) => ({
+    id: "estable-" + i,
+    categoria: id,
+    marca: "MARCA QA",
+    modelo: "A50",
+    calidad: "ORIGINAL",
+    precio: 12.75 + i,
+    stock: i,
+  }));
+  const workbook = buildCatalogWorkbook(products, writer);
+  const bytes = writer.write(workbook, { type: "buffer", bookType: "xlsx" });
+  const book = reader.read(bytes, { type: "buffer" });
+  assert.deepEqual(
+    book.SheetNames,
+    categories.CATEGORIES.map((c) => c.label),
   );
-  const rows = reader.utils.sheet_to_json(result.Sheets.CATALOGO, {
-    header: 1,
+  for (const [i, name] of book.SheetNames.entries()) {
+    const rows = reader.utils.sheet_to_json(book.Sheets[name], { header: 1 });
+    assert.deepEqual(rows[0].slice(7), ["CATEGORIA", "ID"]);
+    assert.deepEqual(
+      rows
+        .slice(1)
+        .filter((row) => row[8])
+        .map((row) => row[8]),
+      [products[i].id],
+    );
+    assert.equal(rows[2][6], products[i].stock);
+  }
+  assert.deepEqual(readCatalogWorkbook(book, reader), {
+    parsedProducts: products,
+    skippedNoPriceCount: 0,
   });
-  assert.equal(rows[0][7], "CATEGORIA");
-  assert.equal(rows[0][8], "ID");
-  assert.equal(rows.find((row) => row[8] === "stable-battery")[7], "BATERIA");
-  assert.equal(rows.find((row) => row[8] === "stable-battery")[6], 0);
-  assert.equal(rows.find((row) => row[8] === "stable-display")[7], "DISPLAY");
+  book.Sheets["Baterías"].H3.v = "DISPLAY";
+  assert.throws(
+    () => readCatalogWorkbook(book, reader),
+    /Baterías.*Fila 3.*categoría/,
+  );
+  const partial = buildCatalogWorkbook(products.slice(0, 1), writer);
+  assert.equal(partial.SheetNames.length, 4);
+  assert.deepEqual(
+    readCatalogWorkbook(partial, reader).parsedProducts,
+    products.slice(0, 1),
+  );
+});
+
+test("Excel admite hojas antiguas con categorías mezcladas", () => {
+  const { readCatalogWorkbook } =
+    require("./helpers/load-source.cjs").loadSource(
+      "src/lib/catalogWorkbook.ts",
+    );
+  const reader = require("xlsx");
+  for (const name of ["DISPLAYS", "CATALOGO", "Hoja1"]) {
+    const book = reader.utils.book_new();
+    reader.utils.book_append_sheet(
+      book,
+      reader.utils.aoa_to_sheet([
+        ["MARCA", "MODELO", "CALIDAD", "PRECIO", "CATEGORIA"],
+        ["QA", "A", "ORIGINAL", 5, "BATERIA"],
+        ["QA", "B", "ORIGINAL", 6, "ACCESORIO"],
+      ]),
+      name,
+    );
+    assert.deepEqual(
+      readCatalogWorkbook(book, reader).parsedProducts.map((p) => p.categoria),
+      ["BATERIA", "ACCESORIO"],
+    );
+  }
 });

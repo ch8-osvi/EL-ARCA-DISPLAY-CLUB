@@ -1,4 +1,5 @@
 "use client";
+import { pollWhileVisible } from "@/lib/pollWhileVisible";
 import Link from "next/link";
 import { WhatsAppAvatar as Avatar } from "@/components/WhatsAppAvatar";
 import { WhatsAppText } from "@/components/WhatsAppText";
@@ -200,36 +201,23 @@ export default function WhatsAppChatPage() {
   );
   useEffect(() => {
     if (!authorized) return;
-    const controller = new AbortController();
-    const update = () => {
-      if (!document.hidden)
-        void refreshContacts(controller.signal).catch((e) => {
-          if (e.name !== "AbortError") setError(e.message);
-        });
-    };
-    const timer = setTimeout(update, 180),
-      interval = setInterval(update, 8000);
-    return () => {
-      clearTimeout(timer);
-      clearInterval(interval);
-      controller.abort();
-    };
+    return pollWhileVisible(
+      refreshContacts,
+      15000,
+      (e) => setError(e.message),
+      180,
+    );
   }, [authorized, refreshContacts]);
   useEffect(() => {
     if (!authorized) return;
-    const controller = new AbortController();
-    const update = () => {
-      if (!document.hidden)
-        void api("/api/whatsapp/admin/health", { signal: controller.signal })
-          .then(setHealth)
-          .catch(() => {});
-    };
-    update();
-    const timer = setInterval(update, 12000);
-    return () => {
-      controller.abort();
-      clearInterval(timer);
-    };
+    return pollWhileVisible(
+      async (signal) => {
+        const health = await api("/api/whatsapp/admin/health", { signal });
+        if (!signal.aborted) setHealth(health);
+      },
+      60000,
+      () => {},
+    );
   }, [authorized]);
   const refreshDetail = useCallback(
     async (target: string, signal?: AbortSignal) => {
@@ -273,19 +261,11 @@ export default function WhatsAppChatPage() {
     setNewMessages(false);
     nearBottom.current = true;
     if (!phone || !authorized) return;
-    const controller = new AbortController();
-    const update = () => {
-      if (!document.hidden)
-        void refreshDetail(phone, controller.signal).catch((e) => {
-          if (e.name !== "AbortError") setError(e.message);
-        });
-    };
-    update();
-    const timer = setInterval(update, 4000);
-    return () => {
-      controller.abort();
-      clearInterval(timer);
-    };
+    return pollWhileVisible(
+      (signal) => refreshDetail(phone, signal),
+      8000,
+      (e) => setError(e.message),
+    );
   }, [phone, authorized, refreshDetail]);
   useEffect(() => {
     if (detail?.profile) {

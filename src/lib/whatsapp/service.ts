@@ -127,7 +127,7 @@ async function catalogFor(
   admin: boolean,
   chargingBrowse = false,
 ) {
-  if (!admin) prompt = normalizeCustomerQuery(prompt);
+  prompt = normalizeCustomerQuery(prompt);
   const tokens = chargingBrowse
     ? []
     : prompt
@@ -642,12 +642,10 @@ export async function processWhatsAppAiMessage(
     );
   }
   const photoRequested = !admin && wantsProductPhoto(text);
-  const searchText = admin
-    ? text
-    : customerSearchText(
-        photoRequested ? productPhotoSearch(text) : text,
-        history,
-      );
+  const searchText = customerSearchText(
+    photoRequested ? productPhotoSearch(text) : text,
+    history,
+  );
   if (!admin && !photoRequested && wantsChargingCatalog(searchText)) {
     const { products: found } = await catalogFor(searchText, false, true);
     await BotConversation.updateOne(
@@ -701,14 +699,7 @@ export async function processWhatsAppAiMessage(
     );
   }
   const { products: catalogProducts, clarification } = await catalogFor(
-    admin
-      ? text +
-          " " +
-          history
-            .slice(-2)
-            .map((h: any) => h.text.slice(0, 200))
-            .join(" ")
-      : searchText,
+    searchText,
     admin,
   );
   const products = admin

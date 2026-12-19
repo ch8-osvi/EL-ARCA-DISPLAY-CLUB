@@ -1,4 +1,5 @@
 import connect from "@/lib/mongoose";
+
 import mongoose, { Schema } from "mongoose";
 import { randomUUID } from "node:crypto";
 import {
@@ -27,6 +28,22 @@ import {
   groupDeadline,
   retryDelay,
 } from "./queuePolicy";
+function eligibleInboxStates(now: Date) {
+  return [
+    { status: "queued", nextAttemptAt: { $not: { $gt: now } } },
+    { status: "processing", leaseUntil: { $lt: now } },
+  ];
+}
+
+/** Hint only. The scheduler still owns leases, ordering and per-phone concurrency. */
+export async function hasPreparationWork(now = new Date()) {
+  return Boolean(
+    await BotInbox.exists({
+      expiresAt: { $gt: now },
+      $or: eligibleInboxStates(now),
+    }),
+  );
+}
 const lockSchema = new Schema({
   _id: String,
   until: Date,
@@ -260,10 +277,7 @@ async function claim() {
       { $replaceRoot: { newRoot: "$message" } },
       {
         $match: {
-          $or: [
-            { status: "queued", nextAttemptAt: { $not: { $gt: now } } },
-            { status: "processing", leaseUntil: { $lt: now } },
-          ],
+          $or: eligibleInboxStates(now),
         },
       },
       {

@@ -1,12 +1,117 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
+import { readFile } from "node:fs/promises";
 import * as XLSX from "xlsx";
 import { ensureAuth } from "./auth";
 
 const auth = path.resolve("test-results/workflows-auth.json");
 test.use({ storageState: auth, viewport: { width: 390, height: 844 } });
 test.beforeAll(async ({ playwright }) => ensureAuth(playwright, auth));
+
+test("Excel por categorías: descargar y reimportar conserva ID, precio y stock", async ({
+  page,
+  request,
+}) => {
+  const prefix = "QA XLSX " + Date.now();
+  const categories = [
+    ["Pantallas", "DISPLAY"],
+    ["Baterías", "BATERIA"],
+    ["Repuestos", "REPUESTO"],
+    ["Accesorios y herramientas", "ACCESORIO"],
+  ];
+  const makeBook = (invalid: boolean) => {
+    const book = XLSX.utils.book_new();
+    categories.forEach(([label], i) => {
+      XLSX.utils.book_append_sheet(
+        book,
+        XLSX.utils.aoa_to_sheet([
+          ["MARCA", "MODELO", "CALIDAD", "PRECIO USD", "UNIDADES"],
+          [
+            "QA",
+            prefix + " " + i,
+            "ORIGINAL",
+            invalid && i === 3 ? "inválido" : 8 + i,
+            2 + i,
+          ],
+        ]),
+        label,
+      );
+    });
+    return XLSX.write(book, { type: "buffer", bookType: "xlsx" });
+  };
+  const upload = async (buffer: Buffer) => {
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "categorias.xlsx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer,
+    });
+  };
+  const inventory = async () => {
+    const response = await request.get("/api/stock");
+    expect(response.ok()).toBe(true);
+    const { products } = await response.json();
+    return products
+      .filter((p: { modelo: string }) => p.modelo.startsWith(prefix))
+      .map(
+        ({
+          id,
+          modelo,
+          categoria,
+          precio,
+          stock,
+        }: {
+          id: string;
+          modelo: string;
+          categoria: string;
+          precio: number;
+          stock: number;
+        }) => ({ id, modelo, categoria, precio, stock }),
+      )
+      .sort((a: { modelo: string }, b: { modelo: string }) =>
+        a.modelo.localeCompare(b.modelo),
+      );
+  };
+  await page.goto("/admin");
+  const open = page.getByRole("button", { name: "Cargar Excel" });
+  await open.click();
+  await upload(makeBook(true));
+  await expect(page.getByRole("dialog")).toContainText(
+    /Accesorios y herramientas.*Fila 2: precio inválido/,
+  );
+  expect(await inventory()).toHaveLength(0);
+  await upload(makeBook(false));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const before = await inventory();
+  expect(before).toHaveLength(4);
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exportar Excel" }).click();
+  const download = await downloaded;
+  const bytes = await readFile((await download.path())!);
+  const book = XLSX.read(bytes, { type: "buffer" });
+  expect(book.SheetNames).toEqual(categories.map(([label]) => label));
+  for (const [i, [label, category]] of categories.entries()) {
+    const rows = XLSX.utils
+      .sheet_to_json<unknown[]>(book.Sheets[label], { header: 1 })
+      .slice(1)
+      .filter((row) => row[8]);
+    expect(rows.every((row) => row[7] === category)).toBe(true);
+    expect(rows.find((row) => row[8] === before[i].id)).toEqual(
+      expect.arrayContaining([prefix + " " + i, category]),
+    );
+    expect(before[i]).toMatchObject({
+      modelo: prefix + " " + i,
+      categoria: category,
+      precio: 8 + i,
+      stock: 2 + i,
+    });
+  }
+  await open.click();
+  await upload(bytes);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await inventory()).toEqual(before);
+});
 
 test("Excel rechaza toda la hoja con un precio inválido y acepta el archivo corregido", async ({
   page,

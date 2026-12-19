@@ -51,8 +51,10 @@ async function main() {
       return job;
     };
     for (const m of Object.values(mongoose.models)) await m.init();
+    assert.equal(await inbox.hasPreparationWork(), false);
     // Different users proceed while one handler waits.
     await inbox.receiveMessage("slow", "15550000001", "HOLD");
+    assert.equal(await inbox.hasPreparationWork(new Date(Date.now() + 6000)), true);
     let ready;
     const holding = new Promise((r) => {
       ready = r;

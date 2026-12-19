@@ -368,12 +368,13 @@ async function worker() {
     const {
       messages = [],
       processed = false,
+      preparationPending,
       protocol: supported,
       concurrency,
     } = await cloud({
       action: "work",
       protocol: 3,
-      capabilities: ["text", "image", "campaigns"],
+      capabilities: ["text", "image", "campaigns", "preparation-hint"],
       connected,
       phone,
     });
@@ -384,7 +385,7 @@ async function worker() {
       nextPoll = Math.min(IDLE_POLL_MAX_MS, Math.max(3000, nextPoll * 2));
       return;
     }
-    kickPreparation();
+    if (preparationPending !== false) kickPreparation();
     void updateProfile();
     for (const message of messages) {
       let transmitted = false;

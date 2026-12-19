@@ -40,6 +40,23 @@ function harness(options = {}) {
   vm.runInContext(worker, state);
   return state;
 }
+test("el puente omite preparación en reposo y la mantiene con trabajo o servidor anterior", async () => {
+  let starts = 0;
+  let response = { preparationPending: false };
+  const s = harness({
+    cloud: async () => response,
+    kickPreparation() {
+      starts++;
+    },
+  });
+  for (let i = 0; i < 10; i++) await s.worker();
+  assert.equal(starts, 0);
+  response = { preparationPending: true };
+  await s.worker();
+  response = {};
+  await s.worker();
+  assert.equal(starts, 2);
+});
 test("idle worker backs off to 30 seconds, within the 60-second heartbeat window", async () => {
   const s = harness();
   for (let i = 0; i < 12; i++) await s.worker();

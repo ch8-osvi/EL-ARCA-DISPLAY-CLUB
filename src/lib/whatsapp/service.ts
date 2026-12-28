@@ -1,3 +1,4 @@
+import { rateAnalysis } from "@/lib/ai/rateAnalysis";
 import { randomUUID } from "node:crypto";
 import {
   businessReply,
@@ -576,6 +577,10 @@ export async function processWhatsAppAiMessage(
   }
   const rateDoc = await getActiveExchangeRate();
   const rate = rateDoc?.rate;
+  if (admin) {
+    const analysis = await rateAnalysis(text, rate);
+    if (analysis) return finish(analysis, "ANALISIS_TASA");
+  }
   if (
     /^(en pesos|en cup|precio en cup|cu[aá]nto es en cup)[.!?]*$/i.test(text)
   ) {

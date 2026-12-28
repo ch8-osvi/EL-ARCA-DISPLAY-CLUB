@@ -210,7 +210,7 @@ export default function AdminPage() {
         const data = await response.json();
         if (!active) return;
         setEltoqueRate(data.success ? data.rate : null);
-        setReferenceStale(!data.success || data.stale);
+        setReferenceStale(!data.success || data.stale || Boolean(data.warning));
         setReferenceStatus(
           data.success
             ? [
@@ -236,13 +236,17 @@ export default function AdminPage() {
         if (active) setLoadingRates(false);
       }
     };
-    void refresh();
-    const timer = window.setInterval(refresh, 60000);
-    window.addEventListener("focus", refresh);
+    const visibleRefresh = () => {
+      if (!document.hidden) void refresh();
+    };
+    visibleRefresh();
+    const timer = window.setInterval(visibleRefresh, 10 * 60000);
+    document.addEventListener("visibilitychange", visibleRefresh);
+
     return () => {
       active = false;
       clearInterval(timer);
-      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", visibleRefresh);
     };
   }, [isAuthenticated]);
 

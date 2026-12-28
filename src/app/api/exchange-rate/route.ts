@@ -36,7 +36,12 @@ async function handlePOST(req: Request) {
     let rate = body.rate;
     if (body.source === "eltoque") {
       const reference = await getElToqueRate();
-      if (!reference.success || reference.stale || reference.rate !== rate) {
+      if (
+        !reference.success ||
+        reference.stale ||
+        reference.warning ||
+        reference.rate !== rate
+      ) {
         return NextResponse.json(
           {
             success: false,

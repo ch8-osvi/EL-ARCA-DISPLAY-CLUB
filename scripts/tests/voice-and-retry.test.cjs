@@ -192,6 +192,7 @@ function serviceFixture({
     logs = [],
     proposals = [];
   const service = load("src/lib/whatsapp/service.ts", {
+    "@/lib/ai/rateAnalysis": { rateAnalysis: async () => null },
     "../models/BotKnowledge": {
       BotKnowledge: { findById: () => ({ lean: async () => ({}) }) },
     },

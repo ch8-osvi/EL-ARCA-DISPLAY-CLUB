@@ -30,19 +30,23 @@ export function useActiveExchangeRate() {
         clearTimeout(timeout);
       }
     };
-    void refresh();
-    const timer = window.setInterval(refresh, 60000);
+    const visibleRefresh = () => {
+      if (!document.hidden) void refresh();
+    };
+    visibleRefresh();
+    const timer = window.setInterval(visibleRefresh, 5 * 60000);
+    document.addEventListener("visibilitychange", visibleRefresh);
     const onStorage = (event: StorageEvent) => {
-      if (event.key === "el_arca_rate_updated") void refresh();
+      if (event.key === "el_arca_rate_updated") visibleRefresh();
     };
     window.addEventListener("storage", onStorage);
-    window.addEventListener("focus", refresh);
+
     window.addEventListener("exchange-rate-changed", refresh);
     return () => {
       active = false;
       clearInterval(timer);
       window.removeEventListener("storage", onStorage);
-      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", visibleRefresh);
       window.removeEventListener("exchange-rate-changed", refresh);
     };
   }, []);

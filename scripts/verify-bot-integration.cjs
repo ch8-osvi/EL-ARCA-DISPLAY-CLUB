@@ -2032,11 +2032,22 @@ async function main() {
     );
     assert.equal(context.productos[0].disponibilidad, "Disponible");
     assert.equal(context.productos[0].stock, undefined);
+    const { ElToqueApiState } = mongoose.models;
+    const { dayKey } = load("src/lib/eltoqueValidation.ts");
+    const today = new Date();
+    const nextAttemptAt = new Date(+today + 3600000);
+    await ElToqueApiState.create([
+      { _id: "usd-cup", version: "v2", rate: 825, fetchedAt: today, periodTo: today, providerDate: dayKey(today), nextAttemptAt },
+      { _id: "usd-history", nextAttemptAt, history: [{date: dayKey(today, 7), rate: 800}, {date: dayKey(today), rate: 825}] },
+    ]);
     const adminFacts = [];
     for (const [actor, options] of [
       ["web-admin", { webAdmin: true, conversationId: "qa-paridad" }],
       ["5350000099", {}],
     ]) {
+      assert.match(await identity.processWhatsAppAiMessage("¿Cuánto ha subido el dólar esta semana?", actor, options), /25\.00 CUP/);
+      assert.match(await identity.processWhatsAppAiMessage("¿Qué diferencia hay entre nuestra tasa y elTOQUE?", actor, options), /elTOQUE 825/);
+      assert.match(await identity.processWhatsAppAiMessage("¿Cómo cambiarían los precios del catálogo si ajustamos la tasa?", actor, options), /Simulación sin aplicar cambios/);
       await identity.processWhatsAppAiMessage("Consulta pantalla iPhone XR", actor, options);
       await identity.processWhatsAppAiMessage("¿Y qué batería hay para ese mismo teléfono?", actor, options);
       const facts = JSON.parse(customerSystem.split("DATOS VERIFICADOS:\n")[1]).productos;

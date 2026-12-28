@@ -43,6 +43,22 @@ function load(file, mocks = {}) {
   return m.exports;
 }
 const validation = load("src/lib/eltoqueValidation.ts");
+function fixture(date, valor = 825) {
+  const wall = (d) =>
+    new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "America/Havana",
+      dateStyle: "short",
+      timeStyle: "medium",
+    }).format(d);
+  const [fecha, hora] = wall(date).split(" ");
+  return {
+    fecha,
+    hora,
+    zona_horaria: "America/Havana",
+    ventana: { desde: wall(new Date(+date - 86400000)), hasta: wall(date) },
+    tasas: [{ moneda: "EUR" }, { moneda: "USD", valor, calculo: "ema" }],
+  };
+}
 const now = new Date("2026-10-22T12:00:00Z");
 const good = {
   date: "2026-10-22",
@@ -82,7 +98,9 @@ test("un fallo de API conserva el valor y la fecha válidos; caché evita consul
       Object.assign(state, update.$set);
     },
     findOneAndUpdate(filter, update) {
-      const available = state.nextAttemptAt <= filter.nextAttemptAt.$lte;
+      const available = filter.failures
+        ? state.failures === undefined && state.version === undefined
+        : state.nextAttemptAt <= filter.nextAttemptAt.$lte;
       if (available) Object.assign(state, update.$set);
       return { lean: async () => (available ? { ...state } : null) };
     },
@@ -103,10 +121,7 @@ test("un fallo de API conserva el valor y la fecha válidos; caché evita consul
     calls++;
     return {
       ok: true,
-      json: async () => ({
-        ...good,
-        date: new Date().toISOString().slice(0, 10),
-      }),
+      json: async () => fixture(new Date()),
     };
   };
   try {
@@ -115,8 +130,20 @@ test("un fallo de API conserva el valor y la fecha válidos; caché evita consul
     assert.equal(first.stale, false);
     await api.getElToqueRate();
     assert.equal(calls, 1);
+    delete state.version;
+    delete state.failures;
+    await Promise.all([api.getElToqueRate(), api.getElToqueRate()]);
+    assert.equal(calls, 2);
+    assert.equal(state.version, "v2");
     state.nextAttemptAt = new Date(0);
     const originalDate = state.fetchedAt;
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => fixture(new Date(), 1200),
+    });
+    assert.ok((await api.getElToqueRate()).warning);
+    assert.equal(state.rate, 825);
+    state.nextAttemptAt = new Date(0);
     global.fetch = async () => {
       throw new Error("timeout");
     };
@@ -124,6 +151,7 @@ test("un fallo de API conserva el valor y la fecha válidos; caché evita consul
     assert.equal(fallback.rate, 825);
     assert.equal(fallback.updatedAt, originalDate);
     assert.ok(fallback.warning);
+    assert.ok(state.nextAttemptAt - Date.now() > 590000);
     state.fetchedAt = new Date(Date.now() - 3 * 3600000);
     assert.equal((await api.getElToqueRate()).stale, true);
   } finally {
@@ -281,4 +309,79 @@ test("middleware permite leer tasa pero rechaza cookie falsificada", async () =>
     ).status,
     401,
   );
+});
+
+test("V2 selecciona USD y rechaza datos vencidos, ambiguos o incompletos", () => {
+  const parse = (d) => validation.parseElToqueResponse(d, now, "v2");
+  const d = fixture(now);
+  assert.equal(parse(d).calculation, "ema");
+  assert.equal(parse(d).rate, 825);
+  for (const bad of [
+    { ...d, ventana: null },
+    { ...d, tasas: d.tasas.concat(d.tasas) },
+    { ...d, zona_horaria: "UTC" },
+    fixture(new Date(+now - 7200000)),
+    fixture(new Date(+now + 600000)),
+  ])
+    assert.throws(() => parse(bad));
+});
+test("histórico usa valor y compara fechas exactas sin inventar huecos", async () => {
+  const dias = [0, 7, 30, 90].map((i) => ({
+    fecha: validation.dayKey(now, i),
+    valor: 825 - i,
+    mediana: 900,
+    calculo: "ema",
+  }));
+  const input = {
+    zona_horaria: "America/Havana",
+    monedas: [{ moneda: "USD", dias }],
+  };
+  const { history } = validation.parseHistory(input, now);
+  assert.equal(history[0].rate, 735);
+  dias.push(dias[0]);
+  assert.throws(() => validation.parseHistory(input, now));
+  const { rateAnalysis } = load("src/lib/ai/rateAnalysis.ts", {
+    "@/lib/eltoque": {
+      getElToqueHistory: async () => history,
+      getElToqueRate: async () => ({ rate: 825, success: true }),
+    },
+    "@/lib/models/Product": {
+      Product: {
+        find: () => ({
+          select: () => ({ lean: async () => [{ precio: 10 }, { precio: 1 }] }),
+        }),
+      },
+    },
+    "@/lib/eltoqueValidation": validation,
+  });
+  for (const days of [7, 30, 90]) {
+    history.forEach(
+      (r, i) => (r.date = validation.dayKey(new Date(), [90, 30, 7, 0][i])),
+    );
+    assert.ok(
+      (await rateAnalysis("dólar en " + days + " días")).includes(
+        "+" + days + ".00 CUP",
+      ),
+    );
+  }
+  history.splice(2, 1);
+  assert.match(await rateAnalysis("dólar esta semana"), /Faltan/);
+  assert.match(
+    await rateAnalysis("impacto en precios con la tasa de elTOQUE", 800),
+    /1 subirían.*150.00 CUP/,
+  );
+  assert.equal(await rateAnalysis("precio pantalla Redmi 9A"), null);
+});
+
+test("histórico permite 90 días completos hasta ayer", () => {
+  const dias = [91, 1].map((i) => ({
+    fecha: validation.dayKey(now, i),
+    valor: 825,
+    calculo: "mediana",
+  }));
+  const { history } = validation.parseHistory(
+    { zona_horaria: "America/Havana", monedas: [{ moneda: "USD", dias }] },
+    now,
+  );
+  assert.equal(history.length, 2);
 });

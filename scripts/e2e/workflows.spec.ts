@@ -499,3 +499,50 @@ test("etiquetas consolidadas: texto rápido con teclado y líneas manuales persi
     before.products.map((p: { id: string; stock: number }) => [p.id, p.stock]),
   );
 });
+
+test("Tasas: intervalos visibles, pausa y bloqueo de referencias con advertencia", async ({
+  page,
+}) => {
+  let active = 0,
+    reference = 0;
+  await page.clock.install();
+  await page.route("**/api/exchange-rate", async (route) => {
+    active++;
+    await route.fulfill({ json: { success: true, rate: 800 } });
+  });
+  await page.route("**/api/eltoque", async (route) => {
+    reference++;
+    await route.fulfill({
+      json: {
+        success: true,
+        rate: 825,
+        warning: "Sin verificar",
+        updatedAt: new Date().toISOString(),
+      },
+    });
+  });
+  await page.goto("/admin");
+  await expect(
+    page.getByRole("button", { name: /Ajustar a 825 CUP/ }),
+  ).toBeDisabled();
+  const initial = [active, reference];
+  await page.clock.fastForward(301000);
+  await expect
+    .poll(() => [active, reference])
+    .toEqual([initial[0] + 1, initial[1]]);
+  await page.clock.fastForward(301000);
+  await expect
+    .poll(() => [active, reference])
+    .toEqual([initial[0] + 2, initial[1] + 1]);
+  const visible = async (hidden: boolean) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "hidden", { configurable: true, value });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  await visible(true);
+  await page.clock.fastForward(601000);
+  await visible(false);
+  await expect
+    .poll(() => [active, reference])
+    .toEqual([initial[0] + 3, initial[1] + 2]);
+});

@@ -2,12 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 
 // Build Output API v3. Only the prerendered game and its public files.
-const output = ".vercel/tycoon/.vercel/output";
+const build = fs.readFileSync(".next/BUILD_ID", "utf8").trim();
+if (!/^[A-Za-z0-9_-]+$/.test(build)) throw Error("BUILD_ID inválido");
+const folder = ".vercel/tycoon-" + build;
+const output = folder + "/.vercel/output";
 const root = output + "/static";
 fs.mkdirSync(root, { recursive: true });
 if (fs.readdirSync(root).length)
   throw Error("Usa un directorio de salida limpio");
-fs.copyFileSync(".vercel/project.json", ".vercel/tycoon/.vercel/project.json");
+fs.copyFileSync(".vercel/project.json", folder + "/.vercel/project.json");
 const html = fs.readFileSync(".next/server/app/elarcagame.html", "utf8");
 fs.writeFileSync(root + "/game.html", html);
 fs.cpSync("public/elarcagame", root + "/elarcagame", { recursive: true });
@@ -32,3 +35,4 @@ fs.writeFileSync(
     ],
   }),
 );
+console.log(folder);

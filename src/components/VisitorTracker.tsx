@@ -10,7 +10,7 @@ export default function VisitorTracker() {
 
   useEffect(() => {
     // Only track public pages, do not track admin actions to avoid polluting metrics
-    if (pathname.startsWith("/admin")) return;
+    if (pathname.startsWith("/admin") || /^\/elarcagame(?:\/|$)/.test(pathname)) return;
 
     try {
       // 1. Persistent Visitor ID (distinguishes unique devices/users)

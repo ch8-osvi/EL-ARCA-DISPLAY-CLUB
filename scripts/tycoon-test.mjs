@@ -78,10 +78,14 @@ s.orders[0].items = [3];
 tick(250);
 assert.ok(s.sales >= 2);
 tick(350);
-assert.equal(s.branch, 0);
+assert.ok(s.report.branch > 0);
 s = initial();
 for (let n = 0; n < 26; n++) {
   for (let t = 0; !s.orders.some((o) => !o.entry) && t < 200; t++) tick();
+  if (!s.orders.length) {
+    act("buy", 0);
+    tick(100);
+  }
   const o = s.orders.find((o) => !o.entry);
   for (const i of o.items) {
     if (!s.stock[i]) act("buy", i);
@@ -93,3 +97,119 @@ for (let n = 0; n < 26; n++) {
 console.log(
   "OK · recorridos, giros, pedidos simultáneos, personal, mejoras, 26 ventas",
 );
+
+s = initial();
+act("take", 0);
+act("take", 1);
+act("give", 2);
+act("give", 1);
+tick(190);
+assert.equal(s.sales, 2);
+assert.equal(s.money, 145);
+s = initial();
+s.owned = [3];
+s.stock[0] = 1;
+s.clock = 38;
+s.orders[0].time = 861;
+act("take", 0);
+tick(45);
+assert.deepEqual(s.bag, [0]);
+assert.equal(s.stock[0], 0);
+act("walk", 0, { x: 100, y: 205 });
+tick(40);
+assert.equal(s.job, null);
+s = initial();
+s.stock.fill(0);
+s.orders = [];
+tick(500);
+assert.equal(s.orders.length, 0);
+act("buy", 1);
+tick(100);
+assert.ok(s.orders.length);
+s = initial();
+s.owned = [1, 2, 3, 4, 5, 6];
+s.auto = true;
+let revenue = 0,
+  spend = 0,
+  missed = 0;
+for (let t = 0; t < 36000; t++) {
+  tick();
+  if (t % 120 === 0) {
+    for (let i = 0; i < 3; i++) {
+      const demand = s.orders
+        .flatMap((o) => o.items)
+        .filter((n) => n === i).length;
+      assert.ok(s.stock[i] >= demand);
+    }
+    assert.equal(new Set(s.orders.map((o) => o.slot)).size, s.orders.length);
+  }
+  if (s.clock % 3600 === 0) {
+    missed += s.previous.missed;
+    revenue += s.previous.revenue + s.previous.bonus;
+    spend += s.previous.cost + s.previous.commission;
+    assert.equal(s.money, 100 + revenue - spend);
+    assert.ok(s.previous.sales > 5);
+  }
+}
+console.log({
+  days: 10,
+  sales: s.sales,
+  missed,
+  revenue,
+  spend,
+  cash: s.money,
+});
+s = initial();
+s.money = 20;
+act("auto");
+s.stock.fill(0);
+s.orders = [];
+tick(200);
+assert.equal(s.money, 20);
+assert.equal(s.orders.length, 0);
+act("buy", 1);
+tick(200);
+assert.ok(s.orders.length > 0);
+
+s = initial();
+act("policy", 2);
+doJob("take", 0);
+doJob("give", 1);
+assert.equal(s.money, 125, "se respeta el precio anterior");
+tick(160);
+const fresh = s.orders.find((o) => o.id === 4);
+assert.equal(fresh.policy, 2);
+act("policy", 0);
+assert.equal(s.orders.find((o) => o.id === 4).policy, 2);
+s = initial();
+act("take", 0);
+act("give", 1);
+tick(14);
+s = restore(JSON.stringify(s));
+tick(100);
+assert.equal(s.sales, 1);
+assert.equal(s.money, 125);
+assert.equal(s.stock[0], 4);
+s = initial();
+s.owned = [3];
+tick(68);
+const worker = s.team[0].order;
+assert.ok(worker);
+s = restore(JSON.stringify(s));
+assert.equal(s.team[0].order, worker);
+tick(150);
+assert.ok(s.report.commission >= 5);
+assert.equal(s.money, 100 + s.report.revenue - s.report.commission);
+s = initial();
+for (let i = 0; i < 6; i++) {
+  s.orders = [{ ...initial().orders[0], id: 100 + i }];
+  doJob("take", 0);
+  if (!s.bag.length) {
+    act("buy", 0);
+    doJob("take", 0);
+  }
+  doJob("give", 100 + i);
+}
+assert.equal(s.report.bonus, 45);
+assert.equal(s.money, 100 + s.report.revenue + s.report.bonus - s.report.cost);
+console.log("OK · Precios, cola guardada, comisión y premio único");

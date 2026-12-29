@@ -1,23 +1,24 @@
-# EL ARCA TYCOON
+# EL ARCA TYCOON · Gestión continua
 
-Abre `/elarcagame` con `npm run dev`. La demo usa React, TypeScript y animación CSS. Todo el estado de la tienda es ficticio. No hay API del juego y se excluye esta ruta de los dos sistemas de analítica comercial.
+Abre `/elarcagame` con `npm run dev`. La simulación usa React y TypeScript con pasos de 50 ms, transiciones CSS y un plano con ocho direcciones. Los productos y cobros son ficticios. El juego no usa las API del negocio. Se excluye su ruta de los dos sistemas de analítica comercial.
 
 ## Controles
 
-- Toca suelo libre para dirigir a Noé. Otro toque cambia el destino. El buscador de rutas usa una cuadrícula con ocho vecinos, sin cortar esquinas. Los pies determinan la profundidad. Si apuntas a un obstáculo se elige el suelo accesible más cercano.
-- Toca la nevera, el estante o el expositor para recoger una unidad. Puedes cargar cuatro y ampliar la bolsa a ocho. Para un pedido doble toca la estación por cada unidad y espera a que la recoja. Fundas, cables y cargadores usan el mismo stock de accesorios.
-- Cada cliente tiene 45 segundos desde su llegada. Una burbuja verde indica que tienes todos sus productos. Toca la que prefieras. Si alguien se va, puedes vender lo que llevas a otra persona o devolverlo en Tienda. Las teclas 1 a 5 seleccionan estaciones y espacio entrega el primer pedido cubierto con el foco en el suelo.
-- Ventas muestra pedidos y bolsa. Tienda repone mercancía. Mejoras permite abrir trabajos de taller y CNC, ampliar puestos o conseguir una segunda sucursal con ingresos pasivos. La sucursal se simula, sin un segundo mapa. Las inversiones dejan 10 monedas de reserva. Personal contrata un dependiente o un técnico que atienden automáticamente si hay pedidos compatibles.
-- Pausa y los menús detienen el reloj. El progreso se guarda en el navegador por origen. Si se encuentra una partida v1 en el mismo origen se conservan el saldo, las ventas, la reputación, la experiencia y las existencias, se devuelven los productos en mano y se renuevan los pedidos. Se puede reiniciar con confirmación.
+- Toca el suelo para caminar y cancelar tareas pendientes. Toca estaciones y pedidos para encadenar acciones. Puedes pulsar la nevera, las confituras y las dos burbujas sin esperar entre toques. Noé recoge y entrega en ese orden. La bolsa empieza con cuatro espacios y puede ampliarse a ocho. Las teclas 1 a 5 eligen estaciones. Espacio entrega con el foco fuera de los botones.
+- Ventas muestra cada pedido, su importe acordado, la bolsa, el objetivo y la caja de hoy o ayer. Los menús y la pestaña oculta pausan la simulación. El día dura tres minutos de juego activo, con mañana, hora punta y tarde. No hay niveles ni reinicios diarios del negocio.
+- Cada cliente tiene su plazo. Las urgencias dan menos tiempo. Una entrega rápida puede generar propina. Completar cinco ventas personales seguidas sin abandonos da 45 monedas una vez por día. Las ventas automáticas no aumentan la racha. Si alguien se marcha, puedes reutilizar los artículos o devolverlos desde Tienda.
+- Tienda muestra el margen unitario antes de comisiones. Oferta baja precios un 15 %, aumenta visitas y paciencia. Premium sube un 20 %, espacia visitas y reduce paciencia. Se redondea por unidad. El precio se fija al llegar. Las fundas, los cables y los cargadores usan el mismo inventario. Se puede activar la compra automática, que se revisa cada tres segundos y reserva 20 monedas. La reposición manual puede utilizar esa reserva.
+- Mejoras permite invertir conservando al menos 10 monedas. Una segunda sucursal añade 5 por venta y no tiene mapa propio. Personal permite contratar y pausar empleados. La dependienta atiende productos simples y combinados por 5 monedas por encargo. El técnico requiere taller o CNC y cobra 12 por trabajo. Al pausar al personal se termina el encargo en curso. Cada uno tiene su recorrido y pedido reservado.
+- La partida se guarda en el navegador por origen. Al cambiar el dominio de la vista previa la anterior sigue en el dominio antiguo. Borrar los datos del sitio elimina la partida. El reinicio pide confirmación. Se leen las partidas anteriores del mismo origen.
 
 ## Recursos y pruebas
 
-`public/elarcagame/local.svg` es el suelo con paredes de 400 × 440 unidades. `marble.svg`, cristales, columnas y estaciones se superponen al mapa. Actualiza también los obstáculos y los puntos de servicio de engine.ts al cambiar muebles. Los WebP proceden de las láminas del proyecto. La marcha usa poses alternadas y una vista posterior articulada por capas. Faltan ciclos de animación dibujados para cada dirección.
+Los SVG local y marble sirven de referencia para salon.webp y mostrador.webp. El plano lógico mide 400 × 440. Actualiza obstáculos y puntos de servicio en engine.ts al mover muebles. Los pies determinan la profundidad. Los WebP local0 a local7 son seis clientes y dos empleados. Los ocho cuadros stride se alternan para caminar de frente o de espaldas y se reflejan para caminar a la izquierda. Los clientes y empleados usan poses individuales con animación CSS.
 
-Ejecuta `node scripts/tycoon-test.mjs` con Node 24, `npm run lint` y `npm run build`. Con Chrome instalado y el servidor en 127.0.0.1:3431 ejecuta `node scripts/tycoon-browser.mjs`. Puedes indicar otra dirección en GAME_ORIGIN. Las capturas quedan en la carpeta temporal. Las pruebas con pantalla táctil simulada no cubren Safari iOS ni los dispositivos Android físicos.
+Con Node 24 ejecuta `node scripts/tycoon-test.mjs`, `npm run lint` y `npm run build`. Con Chrome instalado y el servidor en 127.0.0.1:3431 ejecuta `node scripts/tycoon-browser.mjs`. Usa GAME_ORIGIN para indicar otra dirección. Las capturas quedan en la carpeta temporal. La emulación táctil no sustituye las pruebas en Safari iOS y Android físicos.
 
 ## Vista previa y reversión
 
-La rama feature/arca-tycoon tiene desactivado el despliegue automático. Tras una compilación limpia ejecuta `node scripts/tycoon-preview.mjs` con el proyecto Vercel vinculado. Desde el directorio que imprime usa `vercel deploy --prebuilt` en modo preview con el SHA como metadato. Solo se incluyen HTML estático, archivos del cliente y recursos gráficos. No promover a producción.
+La rama feature/arca-tycoon desactiva la publicación automática. Tras compilar, ejecuta `node scripts/tycoon-preview.mjs` con el proyecto Vercel vinculado. Desde el directorio que imprime usa `vercel deploy --prebuilt` para preview con el SHA como metadato. Solo se incluyen HTML, archivos de cliente y recursos gráficos. No promover a producción.
 
-Para volver a la primera demo utiliza su vista previa anterior o revierte en orden inverso los commits posteriores a 8dfb146 en la rama de trabajo. La versión anterior utiliza otra clave de guardado.
+Para volver a la versión anterior conserva su URL de vista previa o revierte los commits posteriores a 710c3c6 en orden inverso sobre la rama de trabajo.

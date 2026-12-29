@@ -2,6 +2,13 @@
 import { useState, useEffect, useRef } from "react";
 import {
   initial,
+  period,price,prices,quote,
+  owner,
+  freeStock,
+  pending,
+  assigned,
+  balance,
+  type State,
   restore,
   advance,
   capacity,
@@ -35,13 +42,43 @@ const locate = (x: number, y: number) => ({
   top: y / 4.4 + "%",
   zIndex: Math.round(y),
 });
-const face = (id: number) => (id % 2 ? "boy" : "girl");
+const face = (id: number) =>
+  ["local2", "local0", "local1", "local4", "local5", "local3", "girl", "boy"][
+    (id - 1) % 8
+  ];
+const roles = ["Dependienta", "Técnico"];
+function Summary({ r, title }: { r: State["report"]; title: string }) {
+  return (
+    <article className="daily">
+      <strong>
+        {title}
+        <span>
+          {balance(r) >= 0 ? "+" : ""}
+          {balance(r)} {art("coin", "moneyIcon")}
+        </span>
+      </strong>
+      <small>
+        {r.sales} ventas · {r.staff} del equipo · {r.missed} abandonos
+      </small>
+      <small>
+        Cobros {r.revenue} · Compras {r.cost} · Comisiones {r.commission}
+      </small>
+      <small>
+        Inversión {r.invested} · Premio {r.bonus} · Racha máxima {r.best}
+      </small>
+      <small>
+        En cobros · Propinas {r.tips} · Sucursal {r.branch}
+      </small>
+    </article>
+  );
+}
 export default function Game() {
   const [s, set] = useState(initial);
   const [menu, open] = useState("");
   const [ready, start] = useState(false);
   const [error, warn] = useState(false);
   const audio = useRef<AudioContext | null>(null);
+  const [yesterday, showYesterday] = useState(false);
   const last = useRef(0);
 
   function play(freq: number) {
@@ -74,6 +111,10 @@ export default function Game() {
     } catch {
       warn(true);
     }
+    for (let i = 0; i < 8; i++) {
+      const img = new Image();
+      img.src = "/elarcagame/stride" + i + ".webp";
+    }
     start(true);
     return () => {
       void audio.current?.close();
@@ -82,6 +123,7 @@ export default function Game() {
   }, []);
   useEffect(() => {
     if (!ready || menu) return;
+
     const id = setInterval(() => {
       if (!document.hidden) set((old) => advance(old, "tick"));
     }, 50);
@@ -132,12 +174,18 @@ export default function Game() {
   });
 
   const walking = s.path.length > 0;
-  const pose = s.back
-    ? "back"
-    : walking
-      ? s.clock % 6 < 3
-        ? "walk"
-        : "step"
+  const shift = period(s);
+  const tasks = pending(s);
+  const empty =
+    !s.orders.length &&
+    !s.owned.includes(1) &&
+    !s.owned.includes(2) &&
+    !s.stock.some(Boolean) &&
+    !s.bag.length;
+  const pose = walking
+    ? "stride" + ((s.back ? 0 : 4) + (Math.floor(s.clock / 2) % 4))
+    : s.back
+      ? "back"
       : s.wait
         ? "pay"
         : s.bag.includes(0)
@@ -149,11 +197,15 @@ export default function Game() {
     ? "Guardado local no disponible"
     : s.notice && s.clock < s.until
       ? s.notice
-      : s.wait > 8
-        ? "Preparando el trabajo…"
-        : s.bag.length
-          ? "Toca un pedido o sigue recogiendo"
-          : "Toca el suelo para caminar o el producto para recoger";
+      : empty
+        ? "Sin existencias · Repón en Tienda"
+        : tasks.length > 1
+          ? tasks.length + " acciones · Toca el suelo para cancelar"
+          : s.wait > 8
+            ? "Preparando el trabajo…"
+            : s.bag.length
+              ? "Toca un pedido o sigue recogiendo"
+              : "Toca el suelo para caminar o el producto para recoger";
   return (
     <main
       id="tycoon"
@@ -164,12 +216,20 @@ export default function Game() {
           <div className="brand">
             EL ARCA<small>TYCOON</small>
           </div>
-          <button aria-label="Pedidos" onClick={() => open("Pedidos")}>
+          <button
+            aria-label="Pedidos"
+            onClick={() => {
+              showYesterday(false);
+              open("Pedidos");
+            }}
+          >
             Ventas <b>{s.sales}</b>
           </button>
           <strong>
             {art("coin")}
-            {s.money}
+            <span className={s.money > 9999 ? "longCash" : ""}>
+              {s.money.toLocaleString("en-US")}
+            </span>
           </strong>
           <strong>
             {art("star")}
@@ -180,7 +240,10 @@ export default function Game() {
           </button>
         </header>
         <div
-          className="room"
+          className={
+            "room " +
+            (shift.rush ? "midday" : shift.name === "Tarde" ? "evening" : "")
+          }
           onClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             act("walk", 0, {
@@ -189,6 +252,14 @@ export default function Game() {
             });
           }}
         >
+          <div className={"timepiece" + (shift.rush ? " rush" : "")}>
+            <small>DÍA {shift.day}</small>
+            {shift.name}
+            <small>
+              {Math.floor(shift.left / 60)}:
+              {String(shift.left % 60).padStart(2, "0")}
+            </small>
+          </div>
           <div className="glass" />
           <div className="column left" />
           <div className="column right" />
@@ -198,10 +269,7 @@ export default function Game() {
             <i />
             <i />
           </div>
-          <div className="plant palm" />
-          <div className="plant palm2" />
-          <div className="plant palm3" />
-          <img src="/elarcagame/marble.svg" className="counter" alt="" />
+          <img src="/elarcagame/mostrador.webp" className="counter" alt="" />
           {has(5) && <div className="extension" />}
           {products.map((p, i) => {
             const locked = i > 2 && !has(i - 2);
@@ -209,31 +277,51 @@ export default function Game() {
               <button
                 key={p.name}
                 aria-label={p.name}
-                className={"station st" + i}
+                className={
+                  "station st" +
+                  i +
+                  (tasks.some((j) => j.kind === "take" && j.id === i)
+                    ? " selected"
+                    : "") +
+                  (i < 3 && freeStock(s, i) < 2 ? " scarce" : "")
+                }
                 onClick={(e) => {
                   e.stopPropagation();
                   if (locked) open("Mejoras");
-                  else if (i < 3 && !s.stock[i]) open("Tienda");
+                  else if (i < 3 && !freeStock(s, i)) open("Tienda");
                   else act("take", i);
                 }}
               >
                 {art(p.station)}
                 <b>
                   {locked ? art("lock") : i < 3 ? art(p.art) : null}
-                  {i < 3 ? s.stock[i] : i === 3 ? "Taller" : "CNC"}
+                  {i < 3 ? freeStock(s, i) : i === 3 ? "Taller" : "CNC"}
                 </b>
               </button>
             );
           })}
-          {has(3) && (
-            <div className="staff" style={locate(310, 236)}>
-              {art("girl")}
-            </div>
-          )}
-          {has(4) && (
-            <div className="staff" style={locate(255, 93)}>
-              {art("boy")}
-            </div>
+          {s.team.map(
+            (worker, i) =>
+              has(i + 3) && (
+                <div
+                  key={i}
+                  className={"staff " + (worker.path.length ? "arriving" : "")}
+                  style={locate(worker.pos.x, worker.pos.y)}
+                >
+                  <div style={{ transform: "scaleX(" + worker.face + ")" }}>
+                    {art("local" + (i + 6))}
+                  </div>
+                  {worker.order > 0 && (
+                    <b>
+                      {worker.path.length
+                        ? "•••"
+                        : worker.wait
+                          ? Math.ceil(worker.wait / 20) + " s"
+                          : "✓"}
+                    </b>
+                  )}
+                </div>
+              ),
           )}
           {dest && <div className="target" style={locate(dest.x, dest.y)} />}
           <div
@@ -249,13 +337,10 @@ export default function Game() {
           >
             <div style={{ transform: "scaleX(" + s.face + ")" }}>
               {art(pose)}
-              {s.back && walking && (
-                <>
-                  {art("back", "heel leftFoot")}
-                  {art("back", "heel rightFoot")}
-                </>
-              )}
             </div>
+            {s.wait > 6 && (
+              <b className="workingTime">{Math.ceil(s.wait / 20)} s</b>
+            )}
             {!!s.bag.length && (
               <span>
                 {art(products[s.bag[s.bag.length - 1]].art)}
@@ -265,17 +350,26 @@ export default function Game() {
           </div>
           {[...s.orders, ...s.departed].map((o) => {
             const leaving = "life" in o;
+            const agent = owner(s, o.id);
             const step = leaving ? o.life / 36 : 1 - o.entry / 40;
             const x =
               step < 0.35
                 ? 30
                 : 30 + ((slots[o.slot] - 30) * (step - 0.35)) / 0.65;
-            const y = step < 0.35 ? 420 - step * 210 : 346;
+            const y =
+              step < 0.35
+                ? 420 - step * 210
+                : 346 -
+                  (step < 1
+                    ? Math.sin(((step - 0.35) / 0.65) * Math.PI) * 24
+                    : 0);
             return (
               <div
                 key={o.id}
                 className={
-                  "visitor v" + (o.id % 4) + (step < 1 ? " arriving" : "")
+                  "visitor " +
+                  (leaving ? "leaving " : "") +
+                  (step < 1 ? "arriving" : "")
                 }
                 style={locate(x, y)}
               >
@@ -291,13 +385,31 @@ export default function Game() {
                       <button
                         aria-label={"Entregar pedido " + o.id}
                         className={
-                          "bubble " + (readyFor(s.bag, o.items) ? "got" : "")
+                          "bubble " +
+                          (agent >= 0
+                            ? "handled"
+                            : assigned(s, o)
+                              ? "onway"
+                              : readyFor(s.bag, o.items)
+                                ? "got"
+                                : o.time < 200
+                                  ? "urgent"
+                                  : "")
                         }
                         onClick={(e) => {
                           e.stopPropagation();
                           act("give", o.id);
                         }}
                       >
+                        {(agent >= 0 || assigned(s, o)) && (
+                          <em>
+                            {agent === 0
+                              ? "Caja"
+                              : agent === 1
+                                ? "Téc."
+                                : "Noé"}
+                          </em>
+                        )}
                         {o.items.map((n, k) => (
                           <span key={k}>
                             {art(n === 2 ? accessory(o.id) : products[n].art)}
@@ -305,7 +417,7 @@ export default function Game() {
                         ))}
                         <i
                           style={{
-                            width: o.time / 9 + "%",
+                            width: (o.time * 100) / o.limit + "%",
                             background: o.time < 200 ? "#d44027" : "#67ac50",
                           }}
                         />
@@ -319,12 +431,19 @@ export default function Game() {
           <b>
             {s.bag.length}/{capacity(s)}
           </b>
-          {message}
+          {s.bag.length > 0 && (
+            <span className="contents">
+              {s.bag.map((n, k) => (
+                <span key={k}>{art(products[n].art)}</span>
+              ))}
+            </span>
+          )}
+          <span>{message}</span>
         </button>
         <footer>
           {[
             ["Mejoras", "upgrade"],
-            ["Personal", "girl"],
+            ["Personal", "local6"],
             ["Tienda", "cart"],
           ].map(([label, img]) => (
             <button key={label} onClick={() => open(label)}>
@@ -339,21 +458,36 @@ export default function Game() {
               <h2>{menu}</h2>
               {menu === "Tienda" && (
                 <>
+                  <div className="pricing">{prices.map((p,i)=><button key={p.name} aria-pressed={s.policy===i} onClick={()=>act('policy',i)}>{p.name}</button>)}</div>
+                  <small>{prices[s.policy].detail} Solo para pedidos nuevos.</small>
                   {products.slice(0, 3).map((p, i) => (
                     <div className="line" key={i}>
                       {art(p.art)}
                       <span>
                         {p.name} × {s.stock[i]}
-                        <small>Venta · {p.price}</small>
+                        <small>
+                          Coste {p.cost} · Venta {price(i,s.policy)}
+                        </small>
+                        <small>
+                          Margen +{price(i,s.policy) - p.cost} · Libres {freeStock(s, i)}
+                        </small>
                       </span>
                       <button
                         disabled={s.money < p.cost}
                         onClick={() => act("buy", i)}
                       >
-                        +{pack(s.money, i)} · {pack(s.money, i) * p.cost} 🪙
+                        +{pack(s.money, i)} · {pack(s.money, i) * p.cost}{" "}
+                        {art("coin", "moneyIcon")}
                       </button>
                     </div>
                   ))}
+                  <button aria-pressed={s.auto} onClick={() => act("auto")}>
+                    Reposición automática · {s.auto ? "Sí" : "No"}
+                  </button>
+                  <small>
+                    Compra al quedar una unidad libre. Reserva 20 monedas. La
+                    compra manual puede usar esa reserva.
+                  </small>
                   <button
                     disabled={!s.bag.length}
                     onClick={() => act("return")}
@@ -366,7 +500,7 @@ export default function Game() {
                 <>
                   <p>
                     {menu === "Personal"
-                      ? "El dependiente vende artículos individuales cada 10 s. El técnico atiende trabajos cada 12 s al abrir el taller o la CNC."
+                      ? "El equipo atiende primero a quien tiene menos tiempo. Cobra por encargo completado."
                       : "Reserva mínima 10 · Saldo · " + s.money + " monedas"}
                   </p>
                   {upgrades.map(
@@ -375,39 +509,112 @@ export default function Game() {
                         <div className="line" key={i}>
                           <span>
                             {u.name}
-                            {i === 6 && <small>+50 cada 30 s</small>}
+                            {i === 6 && (
+                              <small>+5 por venta de la tienda</small>
+                            )}
+                            {i === 3 && (
+                              <small>
+                                Pedidos simples y dobles · 5 por venta
+                              </small>
+                            )}
+                            {i === 4 && (
+                              <small>
+                                Requiere taller o CNC · 12 por trabajo
+                              </small>
+                            )}
                             {i === 5 && (
                               <small>Un cuarto puesto de atención</small>
                             )}
                           </span>
                           <button
-                            disabled={has(i) || s.money < u.cost + 10}
+                            disabled={
+                              has(i) ||
+                              s.money < u.cost + 10 ||
+                              (i === 4 && !has(1) && !has(2))
+                            }
                             onClick={() => act("upgrade", i)}
                           >
-                            {has(i) ? "✓" : u.cost + " 🪙"}
+                            {has(i) ? (
+                              "✓"
+                            ) : (
+                              <>
+                                {u.cost}
+                                {art("coin", "moneyIcon")}
+                              </>
+                            )}
                           </button>
                         </div>
                       ),
                   )}
                 </>
               )}
+              {menu === "Personal" &&
+                s.team.map(
+                  (a, i) =>
+                    has(i + 3) && (
+                      <div className="line" key={i}>
+                        {art("local" + (6 + i))}
+                        <span>
+                          {roles[i]}
+                          <small>
+                            {a.order
+                              ? "Pedido #" + a.order
+                              : s.hold[i]
+                                ? "En pausa"
+                                : "Disponible"}
+                          </small>
+                        </span>
+                        <button onClick={() => act("hold", i)}>
+                          {s.hold[i] ? "Reanudar" : "Pausar"}
+                        </button>
+                      </div>
+                    ),
+                )}
               {menu === "Pedidos" && (
                 <>
-                  <p>
-                    Elige a quién atender. Recoge todos sus artículos y toca su
-                    burbuja. Cada cliente espera 45 segundos.
-                  </p>
+                  <div className="dailyGoal">
+                    <b>
+                      Día {shift.day} · {shift.name}
+                    </b>
+                    <small>
+                      {s.report.bonus
+                        ? "Completado · +45 monedas"
+                        : "Atiende 5 sin abandonos · " +
+                          s.report.streak +
+                          "/5 · +45 monedas"}
+                    </small>
+                    <progress
+                      value={s.report.bonus ? 5 : s.report.streak}
+                      max="5"
+                    />
+                  </div>
+                  <small>
+                    Toca los productos y luego la burbuja. Puedes encadenar
+                    varios toques. El suelo cancela la ruta.
+                  </small>
                   {s.orders.map((o) => (
                     <div key={o.id} className="line">
-                      #{o.id}{" "}
-                      {o.items
-                        .map((n) =>
-                          n === 2
-                            ? ["Funda", "Cable", "Cargador"][o.id % 3]
-                            : products[n].name,
-                        )
-                        .join(" + ")}{" "}
-                      · {Math.ceil(o.time / 20)} s
+                      {art(face(o.id))}
+                      <span>
+                        #{o.id}{" "}
+                        {o.items
+                          .map((n) =>
+                            n === 2
+                              ? ["Funda", "Cable", "Cargador"][o.id % 3]
+                              : products[n].name,
+                          )
+                          .join(" + ")}{" "}
+                        <small>
+                          {owner(s, o.id) >= 0
+                            ? roles[owner(s, o.id)]
+                            : assigned(s, o)
+                              ? "Noé"
+                              : o.entry
+                                ? "Entrando"
+                                : "Disponible"}
+                        </small>
+                      </span>
+                      <b>{Math.ceil(o.time / 20)} s<small>{quote(o)} monedas</small></b>
                     </div>
                   ))}
                   <p>
@@ -417,12 +624,26 @@ export default function Game() {
                   <button onClick={() => open("Tienda")}>
                     Gestionar stock
                   </button>
+                  <Summary
+                    title={
+                      yesterday && s.previous ? "Caja de ayer" : "Caja de hoy"
+                    }
+                    r={yesterday && s.previous ? s.previous : s.report}
+                  />
+                  {s.previous && (
+                    <button onClick={() => showYesterday(!yesterday)}>
+                      {yesterday ? "Ver hoy" : "Ver ayer"}
+                    </button>
+                  )}
                 </>
               )}
               {menu === "Pausa" && (
                 <>
                   <p>
                     Partida local · Cienfuegos, Cuba
+                    <br />
+                    Atiende pronto para ganar propinas. La reputación atrae más
+                    visitas. En hora punta hay menos tiempo.
                     <br />
                     Teclas 1–5 para recoger y espacio para entregar. Esc para
                     pausar.

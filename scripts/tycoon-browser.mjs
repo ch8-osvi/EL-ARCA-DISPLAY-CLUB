@@ -4,9 +4,12 @@ import os from "node:os";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   await Promise.all(
-    [390, 1280].map(async (width) => {
+    [320, 390, 1280].map(async (width) => {
       const page = await browser.newPage({
-        viewport: { width, height: width === 390 ? 844 : 850 },
+        viewport: {
+          width,
+          height: width === 320 ? 568 : width === 390 ? 844 : 850,
+        },
         hasTouch: true,
       });
       const errors = [];
@@ -42,6 +45,40 @@ try {
       await page.getByText("145", { exact: true }).waitFor({ timeout: 4500 });
       await page.reload();
       await page.getByText("145", { exact: true }).waitFor({ timeout: 5000 });
+      await button("Pedidos").tap();
+      const dialog = page.getByRole("dialog");
+      assert.ok((await dialog.innerText()).includes("2 ventas"));
+      assert.ok((await dialog.innerText()).includes("+45"));
+      await button("Gestionar stock").tap();
+      await button("Premium").tap();
+      assert.equal(
+        await button("Premium").getAttribute("aria-pressed"),
+        "true",
+      );
+      await page.getByRole("button", { name: /Reposición automática/ }).tap();
+      await button("Volver al juego").tap();
+      await button("Pausa").tap();
+      await page.waitForTimeout(200);
+      const before = await page
+        .locator(".visitor .bubble i")
+        .first()
+        .getAttribute("style");
+      await page.waitForTimeout(400);
+      assert.equal(
+        await page.locator(".visitor .bubble i").first().getAttribute("style"),
+        before,
+      );
+      await button("Volver al juego").tap();
+      await page.reload();
+      await page.getByText("145", { exact: true }).waitFor({ timeout: 5000 });
+      await button("Tienda").tap();
+      assert.equal(
+        await button("Premium").getAttribute("aria-pressed"),
+        "true",
+      );
+      assert.ok(
+        await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      );
       assert.deepEqual(errors, []);
       console.log(width, "OK");
       await page.close();

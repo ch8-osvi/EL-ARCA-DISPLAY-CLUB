@@ -125,7 +125,7 @@
   isolation: isolate;
   width: 100%;
   aspect-ratio: 400/440;
-  background: url(/elarcagame/local.svg) center/100% 100%;
+  background: url(/elarcagame/salon.webp) center/100% 100%;
   cursor: crosshair;
   touch-action: none;
 }
@@ -263,7 +263,7 @@
   white-space: nowrap;
 }
 #tycoon .st4 b {
-  left: -19cqw;
+  left: -14cqw;
   top: 0;
 }
 #tycoon .st3 b {
@@ -519,48 +519,6 @@
   filter: none !important;
   animation-duration: 0.01s !important;
 }
-#tycoon .plant {
-  width: 10cqw;
-  height: 8cqw;
-  right: 4%;
-  bottom: 2%;
-  background: linear-gradient(90deg, #9e562d, #ffd29c, #97451f);
-  border-radius: 18% 18% 42% 42%;
-  box-shadow: 0 1cqw 1cqw #65311080;
-}
-#tycoon .plant:before {
-  content: "";
-  display: block;
-  width: 6cqw;
-  height: 6cqw;
-  margin: -6cqw auto 0;
-  background: #58904a;
-  border-radius: 70% 10%;
-  box-shadow:
-    3cqw 1cqw #42682c,
-    -3cqw 2cqw #7caa4a,
-    0 3cqw #314f22;
-  transform: rotate(-35deg);
-}
-
-#tycoon .palm {
-  left: 14%;
-  top: 12%;
-  z-index: 90;
-  scale: 0.8;
-}
-#tycoon .palm2 {
-  right: 3%;
-  bottom: 32%;
-  z-index: 306;
-  scale: 0.8;
-}
-#tycoon .palm3 {
-  left: 28%;
-  bottom: 4%;
-  z-index: 426;
-  scale: 0.75;
-}
 #tycoon .veil section {
   max-height: 94%;
   overflow-y: auto;
@@ -576,58 +534,294 @@
 #tycoon .cabinet {
   border-radius: 16px;
 }
-#tycoon .moving.back > div {
-  position: relative;
+
+#tycoon .moving > div img {
+  animation: none;
 }
-#tycoon .moving.back > div img:first-child {
-  clip-path: inset(0 0 29%);
-  animation: stride 0.4s ease-in-out infinite;
+#tycoon .timepiece {
+  top: 3.5%;
+  left: 14%;
+  font-size: 2.5cqw;
+  line-height: 1.12;
+  text-align: center;
+  color: #4f2b19;
+  font-weight: 800;
+  text-shadow: 0 0.25cqw #fff7;
+  z-index: 105;
 }
-#tycoon .moving.back > div .heel {
+#tycoon .timepiece small {
+  font-size: 2.2cqw;
+  letter-spacing: 0.1cqw;
+}
+#tycoon .timepiece.rush {
+  color: #992a00;
+}
+#tycoon .staff > div {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.1s;
+}
+#tycoon .staff.arriving img {
+  animation: step 0.35s infinite;
+}
+#tycoon .staff b,
+#tycoon .workingTime {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -3cqw;
+  white-space: nowrap;
+  border-radius: 2cqw;
+  padding: 0.45cqw 1.4cqw;
+  color: white;
+  background: #196559;
+  font-size: 2.7cqw;
+}
+#tycoon .workingTime {
+  background: #623510;
+}
+#tycoon .visitor {
+  width: 11.7%;
+  height: 15%;
+}
+#tycoon .visitor > img {
+  transform: none;
+}
+#tycoon .visitor.leaving > img {
+  scale: -1 1;
+}
+#tycoon .bubble {
+  bottom: 86%;
+  min-width: 11cqw;
+  height: 10.6cqw;
+}
+#tycoon .bubble em {
+  position: absolute;
+  top: -2.4cqw;
+  right: -1cqw;
+  font-size: 2.45cqw;
+  padding: 0.2cqw 1cqw;
+  background: #245a54;
+  color: white;
+  border-radius: 2cqw;
+  font-style: normal;
+}
+#tycoon .bubble.handled {
+  background: #ceeee2;
+  border-color: #217367;
+}
+#tycoon .bubble.onway {
+  background: #fff1b7;
+  border-color: #ecae37;
+}
+#tycoon .bubble.urgent {
+  animation: urgent 0.65s infinite alternate;
+}
+@keyframes urgent {
+  to {
+    border-color: #b83c24;
+    box-shadow: 0 0 2cqw #de5224;
+  }
+}
+#tycoon .selected > img {
+  filter: drop-shadow(0 0 1.5cqw #fff674);
+}
+#tycoon .station.scarce b {
+  background: #98220f;
+  color: white;
+}
+#tycoon .contents {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.35cqw;
+}
+#tycoon .contents span img {
+  width: 3.5cqw;
+  height: 5cqw;
+}
+#tycoon .hint {
+  line-height: 1.12;
+  gap: 1.4cqw;
+  padding: 0 2cqw;
+}
+#tycoon .hint span:last-child {
+  font-size: 3.05cqw;
+}
+#tycoon .veil section {
+  background: linear-gradient(#fffbef, #fbe7cc);
+  box-shadow:
+    0 3cqw 9cqw #1d0e0588,
+    inset 0 0 0 0.4cqw #fff;
+  padding: 4cqw;
+  font-size: 3.7cqw;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+#tycoon .veil h2 {
+  margin-bottom: 2cqw;
+  color: #54311e;
+}
+#tycoon .veil .line {
+  border-bottom: 0.3cqw solid #b8804d42;
+  padding-bottom: 1.8cqw;
+  margin: 1.8cqw 0;
+  gap: 2cqw;
+}
+#tycoon .veil .line > span {
+  flex: 1;
+}
+#tycoon .veil small {
+  font-size: 3.1cqw;
+  font-weight: 550;
+  color: #785036;
+}
+#tycoon .veil .line img {
+  height: 10cqw;
+  width: 9cqw;
+}
+#tycoon .veil button {
+  padding: 2.4cqw 3cqw;
+  margin: 2.5cqw auto;
+  min-height: 10.5cqw;
+}
+#tycoon .veil button[aria-pressed="true"] {
+  background: #176c59;
+  color: #fff;
+  box-shadow: 0 0.8cqw #124535;
+}
+#tycoon .dailyGoal,
+#tycoon .daily {
+  padding: 2.5cqw;
+  border-radius: 3cqw;
+  background: #f3dfc1;
+  margin: 2cqw 0;
+}
+#tycoon .dailyGoal progress {
+  height: 1.5cqw;
+  width: 90%;
+  accent-color: #449263;
+}
+#tycoon .daily {
+  text-align: left;
+}
+#tycoon .daily strong {
+  justify-content: space-between;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  color: #462819;
+  margin-bottom: 1cqw;
+}
+#tycoon .daily strong span {
+  color: #126c50;
+}
+#tycoon .veil button.resume {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-bottom: 1cqw;
+}
+#tycoon .visitor .profit {
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  #tycoon * {
+    animation: none !important;
+  }
+}
+
+#tycoon .timepiece {
+  top: 3%;
+  left: 12%;
+  width: 16%;
+  padding: 0.85cqw 0.1cqw;
+  background: linear-gradient(120deg, #fff2d1, #ffe3b7);
+  box-shadow: 0 0.4cqw 1cqw #4d1b0077;
+  border: 0.35cqw solid #aa6e2e;
+  border-radius: 1.6cqw;
+  line-height: 1.2;
+  font-size: 2.6cqw;
+}
+#tycoon .timepiece.rush {
+  background: #8a310f;
+  color: #fff2d1;
+  text-shadow: none;
+}
+#tycoon .timepiece small {
+  font-size: 2.5cqw;
+}
+#tycoon .room:after {
+  content: "";
   position: absolute;
   inset: 0;
-  transform-origin: 50% 68%;
-  animation: footfall 0.4s ease-in-out infinite;
+  pointer-events: none;
+  transition: opacity 3s;
+  opacity: 0;
+  background: linear-gradient(145deg, #ffa83759, #59143c40);
+  mask: url(/elarcagame/salon.webp) center/100% 100%;
 }
-#tycoon .moving.back > div .leftFoot {
-  clip-path: polygon(0 68%, 50% 68%, 49% 100%, 0 100%);
+#tycoon .room.evening:after {
+  opacity: 0.85;
 }
-#tycoon .moving.back > div .rightFoot {
-  clip-path: polygon(50% 68%, 100% 68%, 100% 100%, 49% 100%);
-  animation-delay: -0.2s;
+#tycoon .room.midday:after {
+  opacity: 0.55;
+  background: linear-gradient(115deg, #ffffda6b 20%, #fff0 65%);
 }
-@keyframes footfall {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  25% {
-    transform: translateY(-5%) rotate(6deg);
-  }
-  50% {
-    transform: translateY(-2%) rotate(-4deg);
-  }
-  75% {
-    transform: rotate(-2deg);
-  }
+#tycoon .veil img.moneyIcon {
+  width: 4.5cqw;
+  height: 4.5cqw;
+  display: inline-block;
+  vertical-align: middle;
 }
-@keyframes stride {
-  0%,
-  50%,
-  100% {
-    transform: translateY(0);
-  }
-  25%,
-  75% {
-    transform: translateY(-2%) rotate(1deg);
-  }
+#tycoon .veil .resume {
+  position: static;
+}
+#tycoon .daily {
+  padding: 1.8cqw 2cqw;
+}
+#tycoon .veil .line {
+  padding-bottom: 1.1cqw;
+  margin: 1.1cqw 0;
+}
+#tycoon header .longCash {
+  font-size: 3.2cqw;
+}
+#tycoon .counter {
+  height: 33.5%;
+  object-fit: fill;
+}
+#tycoon .staff:after,
+#tycoon .noe:after,
+#tycoon .visitor:after {
+  content: "";
+  position: absolute;
+  width: 62%;
+  height: 9%;
+  bottom: 0;
+  left: 19%;
+  z-index: -1;
+  border-radius: 50%;
+  background: #6837125c;
+  filter: blur(0.4cqw);
+}
+#tycoon .noe > span {
+  top: 38%;
+}
+#tycoon .noe {
+  height: 17%;
+  width: 13.5%;
+}
+#tycoon .visitor {
+  height: 15%;
+  width: 11.8%;
 }
 #tycoon .bubble {
   bottom: 89%;
 }
-#tycoon .noe > div {
-  transition: transform 0.1s ease-out;
+#tycoon footer button {
+  white-space: nowrap;
 }
-#tycoon .station:active > img {
-  filter: brightness(1.24);
+#tycoon .veil .line > button {
+  white-space: nowrap;
 }
+#tycoon .pricing{display:flex;gap:1cqw}#tycoon .pricing button{flex:1;font-size:3.3cqw;padding:1cqw}

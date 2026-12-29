@@ -7,6 +7,7 @@ import {
   walkable,
   products,
   readyFor,
+  serviceTicks,
 } from "../src/app/elarcagame/engine.ts";
 let s = initial();
 function act(action, i, point) {
@@ -213,3 +214,38 @@ for (let i = 0; i < 6; i++) {
 assert.equal(s.report.bonus, 45);
 assert.equal(s.money, 100 + s.report.revenue + s.report.bonus - s.report.cost);
 console.log("OK · Precios, cola guardada, comisión y premio único");
+
+s = initial();
+s.clock = 9;
+s.orders.length = 2;
+s.owned = [3];
+s.orders[0].time = 45;
+s.orders[1].time = 120;
+tick();
+assert.equal(s.team[0].order, 2);
+tick(119);
+assert.equal(s.sales, 1);
+assert.equal(s.report.missed, 1);
+assert.deepEqual(s.stock, [5, 4, 5, 0, 0]);
+for (const items of [[0], [2, 0], [1, 1], [3], [4]]) {
+  const role = Number(items[0] >= 3);
+  for (const margin of [0, 1]) {
+    s = initial();
+    s.clock = 9;
+    s.orders.length = 1;
+    s.delay = 1000;
+    s.owned = role ? [1, 2, 4] : [3];
+    const o = s.orders[0];
+    o.items = items;
+    const duration = serviceTicks(s.team[role].pos, o, role);
+    o.time = duration + margin;
+    tick();
+    assert.equal(s.team[role].order, margin ? 1 : 0);
+    tick(duration - 1);
+    assert.equal(s.sales, margin);
+    assert.equal(s.report.missed, 1 - margin);
+  }
+}
+console.log(
+  "OK · Urgencia viable y límite exacto de entrega en caja, taller y CNC",
+);

@@ -309,9 +309,7 @@ export function restore(raw: string | null) {
         const stage = valid ? old.stage : 0,
           pos = valid ? old.pos : a.pos;
         const target =
-          stage === o.items.length
-            ? { x: Math.max(85, slots[o.slot]), y: 205 }
-            : products[o.items[stage]];
+          stage === o.items.length ? counter(o.slot) : products[o.items[stage]];
         const path = route(pos, target);
         return {
           ...a,
@@ -441,7 +439,7 @@ export function assigned(s: State, o: Order) {
 function targetFor(s: State, j: Job) {
   if (j.kind === "take") return products[j.id];
   const o = s.orders.find((o) => o.id === j.id);
-  return o ? { x: Math.max(85, slots[o.slot]), y: 205 } : null;
+  return o ? counter(o.slot) : null;
 }
 function begin(s: State) {
   while (!s.job && s.queue.length) {
@@ -473,6 +471,38 @@ function restock(s: State) {
     }
   }
 }
+// The same fixed paths and service times drive both scheduling and movement.
+const staffPaths = new Map<string, Point[]>();
+function staffPath(from: Point, to: Point) {
+  const key = from.x + "," + from.y + ">" + to.x + "," + to.y;
+  const saved = staffPaths.get(key);
+  if (saved) return saved;
+  const path = route(from, to);
+  if (staffPaths.size >= 96) staffPaths.clear();
+  staffPaths.set(key, path);
+  return path;
+}
+function serviceTime(index: number, checkout: boolean) {
+  return checkout ? 12 : index ? 110 : 46;
+}
+function counter(slot: number) {
+  return { x: Math.max(85, slots[slot]), y: 205 };
+}
+export function serviceTicks(from: Point, o: Order, index: number) {
+  // Each stop spends one tick starting the timer, then counts down to zero.
+  let ticks = 0;
+  for (const id of o.items) {
+    const station = products[id];
+    ticks += staffPath(from, station).length + 1 + serviceTime(index, false);
+    from = station;
+  }
+  return (
+    ticks +
+    staffPath(from, counter(o.slot)).length +
+    1 +
+    serviceTime(index, true)
+  );
+}
 function work(s: State, index: number) {
   const a = s.team[index];
   if (!s.owned.includes(index + 3)) return;
@@ -496,11 +526,12 @@ function work(s: State, index: number) {
               (n >= 3 || freeStock(s, n) >= copies(o.items, n)),
           ),
       )
-      .sort((l, r) => l.time - r.time)[0];
+      .sort((l, r) => l.time - r.time)
+      .find((o) => serviceTicks(a.pos, o, index) <= o.time);
     if (!choice) return;
     a.order = choice.id;
     a.stage = 0;
-    a.path = route(a.pos, products[choice.items[0]]);
+    a.path = staffPath(a.pos, products[choice.items[0]]);
   }
   const o = s.orders.find((o) => o.id === a.order);
   if (!o) {
@@ -517,17 +548,15 @@ function work(s: State, index: number) {
     return;
   }
   if (!a.wait) {
-    a.wait = a.stage === o.items.length ? 12 : index ? 110 : 46;
+    a.wait = serviceTime(index, a.stage === o.items.length);
     return;
   }
   if (--a.wait) return;
   if (a.stage < o.items.length) {
     a.stage++;
-    a.path = route(
+    a.path = staffPath(
       a.pos,
-      a.stage === o.items.length
-        ? { x: Math.max(85, slots[o.slot]), y: 205 }
-        : products[o.items[a.stage]],
+      a.stage === o.items.length ? counter(o.slot) : products[o.items[a.stage]],
     );
   } else {
     for (const i of o.items) if (i < 3) s.stock[i]--;

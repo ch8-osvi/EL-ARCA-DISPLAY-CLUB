@@ -2,7 +2,10 @@
 import { useState, useEffect, useRef } from "react";
 import {
   initial,
-  period,price,prices,quote,
+  period,
+  price,
+  prices,
+  quote,
   owner,
   freeStock,
   pending,
@@ -401,6 +404,16 @@ export default function Game() {
                           act("give", o.id);
                         }}
                       >
+                        {o.time <= 200 && (
+                          <time
+                            className="deadline"
+                            aria-label={
+                              "Quedan " + Math.ceil(o.time / 20) + " segundos"
+                            }
+                          >
+                            {Math.ceil(o.time / 20)} s
+                          </time>
+                        )}
                         {(agent >= 0 || assigned(s, o)) && (
                           <em>
                             {agent === 0
@@ -458,18 +471,31 @@ export default function Game() {
               <h2>{menu}</h2>
               {menu === "Tienda" && (
                 <>
-                  <div className="pricing">{prices.map((p,i)=><button key={p.name} aria-pressed={s.policy===i} onClick={()=>act('policy',i)}>{p.name}</button>)}</div>
-                  <small>{prices[s.policy].detail} Solo para pedidos nuevos.</small>
+                  <div className="pricing">
+                    {prices.map((p, i) => (
+                      <button
+                        key={p.name}
+                        aria-pressed={s.policy === i}
+                        onClick={() => act("policy", i)}
+                      >
+                        {p.name}
+                      </button>
+                    ))}
+                  </div>
+                  <small>
+                    {prices[s.policy].detail} Solo para pedidos nuevos.
+                  </small>
                   {products.slice(0, 3).map((p, i) => (
                     <div className="line" key={i}>
                       {art(p.art)}
                       <span>
                         {p.name} × {s.stock[i]}
                         <small>
-                          Coste {p.cost} · Venta {price(i,s.policy)}
+                          Coste {p.cost} · Venta {price(i, s.policy)}
                         </small>
                         <small>
-                          Margen +{price(i,s.policy) - p.cost} · Libres {freeStock(s, i)}
+                          Margen +{price(i, s.policy) - p.cost} · Libres{" "}
+                          {freeStock(s, i)}
                         </small>
                       </span>
                       <button
@@ -500,7 +526,7 @@ export default function Game() {
                 <>
                   <p>
                     {menu === "Personal"
-                      ? "El equipo atiende primero a quien tiene menos tiempo. Cobra por encargo completado."
+                      ? "El equipo prioriza al cliente más urgente al que puede llegar a tiempo. Solo cobra por pedidos completados."
                       : "Reserva mínima 10 · Saldo · " + s.money + " monedas"}
                   </p>
                   {upgrades.map(
@@ -614,7 +640,10 @@ export default function Game() {
                                 : "Disponible"}
                         </small>
                       </span>
-                      <b>{Math.ceil(o.time / 20)} s<small>{quote(o)} monedas</small></b>
+                      <b>
+                        {Math.ceil(o.time / 20)} s
+                        <small>{quote(o)} monedas</small>
+                      </b>
                     </div>
                   ))}
                   <p>

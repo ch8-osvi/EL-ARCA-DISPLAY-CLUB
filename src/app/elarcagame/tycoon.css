@@ -824,4 +824,29 @@
 #tycoon .veil .line > button {
   white-space: nowrap;
 }
-#tycoon .pricing{display:flex;gap:1cqw}#tycoon .pricing button{flex:1;font-size:3.3cqw;padding:1cqw}
+#tycoon .pricing {
+  display: flex;
+  gap: 1cqw;
+}
+#tycoon .pricing button {
+  flex: 1;
+  font-size: 3.3cqw;
+  padding: 1cqw;
+}
+#tycoon .bubble .deadline {
+  position: absolute;
+  bottom: -2.6cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #971f12;
+  border: 0.28cqw solid #fff6de;
+  border-radius: 3cqw;
+  padding: 0.1cqw 1cqw;
+  font-size: 2.8cqw;
+  font-weight: 800;
+  line-height: 1.1;
+  color: white;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  z-index: 2;
+}

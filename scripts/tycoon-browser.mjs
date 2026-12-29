@@ -79,6 +79,37 @@ try {
       assert.ok(
         await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
       );
+      // A fresh test page uses a local fixture, independent of any player's save.
+      await page.addInitScript(() => {
+        const k = "arca.tycoon.v2";
+        const s = JSON.parse(localStorage.getItem(k));
+        s.orders = [
+          {
+            id: 1,
+            slot: 0,
+            items: [0],
+            time: 190,
+            entry: 0,
+            limit: 900,
+            policy: 1,
+          },
+        ];
+        s.bag = [0];
+        s.team = [];
+        s.job = null;
+        s.queue = [];
+        s.delay = 500;
+        localStorage.setItem(k, JSON.stringify(s));
+      });
+      await page.reload();
+      const urgent = page.locator(".bubble.got .deadline");
+      await urgent.waitFor({ timeout: 5000 });
+      await page.screenshot({
+        path: os.tmpdir() + "/tycoon-urgent-" + width + ".png",
+      });
+      assert.match(await urgent.innerText(), /^(10|[1-9]) s$/);
+      await button("Entregar pedido 1").tap();
+      await page.getByText("170", { exact: true }).waitFor({ timeout: 4000 });
       assert.deepEqual(errors, []);
       console.log(width, "OK");
       await page.close();

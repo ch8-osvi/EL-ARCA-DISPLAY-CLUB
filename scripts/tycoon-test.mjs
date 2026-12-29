@@ -22,7 +22,10 @@ function tick(n = 1) {
 }
 function settle() {
   let t = 200;
-  while ((s.job || s.path.length) && t-- > 0) tick();
+  while ((s.job || s.path.length || s.challenge) && t-- > 0) {
+    if (s.challenge) act("resolve", 0);
+    else tick();
+  }
   assert.ok(t > 0);
 }
 function doJob(action, i) {
@@ -81,7 +84,7 @@ s.orders[0].items = [3];
 tick(250);
 assert.ok(s.sales >= 2);
 tick(350);
-assert.ok(s.report.branch > 0);
+assert.equal(s.report.branch, 0, "Jagua exige despachos reales");
 s = initial(false);
 for (let n = 0; n < 26; n++) {
   for (let t = 0; !s.orders.some((o) => !o.entry) && t < 200; t++) tick();
@@ -156,6 +159,7 @@ for (let t = 0; t < 360000; t++) {
   }
 }
 console.log({
+  seed: s.seed,
   days: s.clock / 3600,
   sales: s.sales,
   missed,

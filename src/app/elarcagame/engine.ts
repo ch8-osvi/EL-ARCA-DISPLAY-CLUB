@@ -82,7 +82,13 @@ export const upgrades = [
   { name: "Contratar dependiente", cost: 240 },
   { name: "Contratar técnico", cost: 320 },
   { name: "Ampliar el mostrador", cost: 400 },
-  { name: "Segunda sucursal", cost: 800 },
+  { name: "Sucursal de Jagua", cost: 560 },
+  { name: "Vitrina iluminada · +10 % de paciencia", cost: 100 },
+  { name: "Nevera doble · 3 refrescos de regalo", cost: 90 },
+  { name: "Jardín interior · +1 de propina rápida", cost: 120 },
+  { name: "Almacén · 5 de cada artículo", cost: 145 },
+  { name: "Generador · activa el reto del apagón", cost: 135 },
+  { name: "Kit de precisión · +5 en trabajos manuales", cost: 210 },
 ];
 export const key = "arca.tycoon.v2";
 export const slots = [230, 165, 100, 50];
@@ -202,7 +208,7 @@ export function replacementCost(o: Order) {
   return o.items.reduce((sum, n) => sum + products[n].cost, 0);
 }
 export function itemName(n: number, id: number) {
-  return n === 2 ? ["Funda", "Cable", "Cargador"][id % 3] : products[n].name;
+  return n === 2 ? ["Funda", "Cable", "Mica"][id % 3] : products[n].name;
 }
 export function orderName(o: Order) {
   return o.items.map((n) => itemName(n, o.id)).join(" + ");
@@ -222,6 +228,29 @@ type Receipt = {
 export function initial(guided = true) {
   return {
     version: 2,
+    seed: 20261229,
+    volume: 60,
+    challenge: 0,
+    crafts: 0,
+    chapter: 0,
+    outfit: 0,
+    eventStatus: 0,
+    activeEvent: 0,
+    eventCount: 0,
+    eventsWon: 0,
+    tier: 0,
+    claimed: false,
+    daysWon: 0,
+    streakPaid: false,
+    shipped: 0,
+    port: 0,
+    totalShips: 0,
+    manifest: [0, 0, 0],
+    branchCash: 0,
+    priority: [0, 0],
+    decision: 0,
+    banner: "",
+    launches: [] as number[],
     lesson: guided ? 1 : 0,
     receipts: [] as Receipt[],
     rewardUntil: 0,
@@ -373,6 +402,8 @@ export function restore(raw: string | null) {
       const loaded: State = {
         ...s,
         ...v,
+        streakPaid: v.streakPaid ?? v.report?.bonus >= 45,
+        challenge: 0,
         lesson: [1, 2, 3, 4].includes(v.lesson) ? v.lesson : 0,
         receipts: Array.isArray(v.receipts) ? v.receipts.slice(0, 5) : [],
         pos: safePosition(v.pos, v.owned.includes(5)),
@@ -390,6 +421,19 @@ export function restore(raw: string | null) {
       const steps = [v.job, ...(Array.isArray(v.queue) ? v.queue : [])]
         .filter(Boolean)
         .slice(0, 12);
+      const active = orders.find((o: Order) => o.id === v.challenge);
+      if (
+        active &&
+        challengeKind(active) >= 2 &&
+        owner(loaded, active.id) < 0 &&
+        readyFor(loaded.bag, active.items)
+      ) {
+        loaded.challenge = active.id;
+        loaded.queue = steps.filter(
+          (j: Job) => j.kind === "take" || j.kind === "give",
+        );
+        return loaded;
+      }
       return steps.reduce(
         (state: State, j: Job) =>
           ["take", "give"].includes(j.kind) && Number.isInteger(j.id)
@@ -440,6 +484,7 @@ function report() {
     invested: 0,
     tips: 0,
     branch: 0,
+    quality: 0,
     staff: 0,
     commission: 0,
     streak: 0,
@@ -507,6 +552,7 @@ function supply(s: State, i: number, count: number) {
   s.money -= cost;
   s.report.cost += cost;
   s.stock[i] += count;
+  if (special(s, 4)) progress(s, count);
 }
 function restock(s: State) {
   if (!s.auto) return;
@@ -579,7 +625,18 @@ function work(s: State, index: number) {
           !assigned(s, o) &&
           o.items[0] >= 3 === (index === 1),
       )
-      .sort((l, r) => l.time - r.time);
+      .sort((l, r) => {
+        const priority = s.priority[index];
+        const rank = (o: Order) =>
+          priority === 1
+            ? -quote(o)
+            : priority === 2
+              ? index === 1
+                ? Number(o.items[0] !== 3)
+                : o.items.length
+              : 0;
+        return rank(l) - rank(r) || l.time - r.time;
+      });
     const personal = new Set<number>();
     const protect = (o: Order) => {
       for (const n of o.items) {
@@ -665,6 +722,7 @@ function invite(s: State) {
     ...(s.owned.includes(1) ? [[3]] : []),
     ...(s.owned.includes(2) ? [[4]] : []),
   ];
+  if (special(s, 0)) pool.push([0, 1, 0], [0, 1, 2]);
   const available = pool.filter((list) =>
     list.every((n) => n >= 3 || unclaimed(s, n) >= copies(list, n)),
   );
@@ -673,7 +731,31 @@ function invite(s: State) {
     return;
   }
   const id = s.next++;
-  const items = available[(id * 13 + s.clock) % available.length];
+  const preferred = available.filter((list) =>
+    special(s, 0)
+      ? list.length === 3
+      : special(s, 2)
+        ? list.length > 1
+        : special(s, 3)
+          ? list.includes(0)
+          : special(s, 7)
+            ? list.includes(1)
+            : false,
+  );
+  const choices = preferred.length && id % 3 !== 0 ? preferred : available;
+  // A new workstation gets a first commission. Regulars then prefer their specialty.
+  const taste = [0, -1, 2, 1, 3, 0, -1, 4][(id - 1) % 8];
+  const favorites = choices.filter((list) =>
+    taste === -1 ? list.length === 2 : list.includes(taste),
+  );
+  const selection =
+    favorites.length && Math.floor(id / 8) % 2 === 0 ? favorites : choices;
+  const debut = s.launches[0];
+  const items =
+    debut && s.owned.includes(debut - 2)
+      ? [debut]
+      : selection[(id * 13 + s.clock) % selection.length];
+  if (debut) s.launches = s.launches.slice(1);
   const o = customer(id, slot, items, 40);
   o.limit = o.time =
     items[0] >= 3
@@ -688,16 +770,22 @@ function invite(s: State) {
             ? 580
             : 860;
   o.policy = s.policy;
-  o.time = o.limit = Math.round(o.time * prices[s.policy].patience);
+  o.time = o.limit = Math.round(
+    o.time *
+      prices[s.policy].patience *
+      (s.owned.includes(7) ? 1.1 : 1) *
+      (s.decision === 1 ? 1.15 : 1),
+  );
   if (s.sales < 5 && s.clock < 1200) o.limit = o.time = Math.max(o.time, 1200);
   s.orders.push(o);
   s.delay = Math.round(
     prices[s.policy].delay *
+      (special(s, 5) || s.decision === 2 ? 0.7 : 1) *
       ((rush ? 52 : 103) + ((id * 17) % 36) + (3 - s.rep) * 12),
   );
 }
 
-function finish(s: State, o: Order, paid: boolean, staff = false) {
+function finish(s: State, o: Order, paid: boolean, staff = false, quality = 0) {
   if (!s.orders.some((a) => a.id === o.id)) return;
   const a = s.team.find((a) => a.order === o.id);
   if (a) {
@@ -707,9 +795,11 @@ function finish(s: State, o: Order, paid: boolean, staff = false) {
   }
   s.queue = s.queue.filter((j) => j.kind !== "give" || j.id !== o.id);
   const tip =
-    paid && o.id > 3 && o.time >= o.limit * 0.65 ? Math.round(s.rep) : 0;
+    paid && o.id > 3 && o.time >= o.limit * 0.65
+      ? Math.round(s.rep) + Number(s.owned.includes(9))
+      : 0;
   const fee = paid && staff ? (o.items[0] >= 3 ? 12 : 5) : 0;
-  const extra = paid && s.owned.includes(6) ? 5 : 0;
+  const extra = paid ? quality + (quality && s.owned.includes(12) ? 5 : 0) : 0;
 
   const amount = paid ? quote(o) : 0;
   if (paid) {
@@ -719,8 +809,10 @@ function finish(s: State, o: Order, paid: boolean, staff = false) {
     if (!staff) {
       s.report.streak++;
       s.report.best = Math.max(s.report.best, s.report.streak);
-      if (!s.report.bonus && s.report.streak >= 5) {
-        s.report.bonus = 45;
+      if (!s.streakPaid && s.report.streak >= 5) {
+        s.streakPaid = true;
+        s.banner = "¡5 ventas seguidas! +45";
+        s.report.bonus += 45;
         s.money += 45;
         say(s, "¡5 ventas seguidas! +45 monedas");
       }
@@ -745,13 +837,28 @@ function finish(s: State, o: Order, paid: boolean, staff = false) {
     s.report.sales++;
     s.report.revenue += amount + tip + extra;
     s.report.tips += tip;
-    s.report.branch += extra;
+    s.report.quality += extra;
     if (staff) s.report.staff++;
     for (const n of o.items) s.report.units[n]++;
     if (tip && !staff && s.report.streak !== 5)
       say(s, "¡Atención rápida! +" + tip + " de propina");
     s.xp += 10 * o.items.length;
     s.sales++;
+    if (s.eventStatus === 1)
+      progress(
+        s,
+        [
+          1,
+          Number(!staff && o.time >= o.limit / 2),
+          Number(o.items.length > 1),
+          copies(o.items, 0),
+          0,
+          1,
+          1,
+          copies(o.items, 1),
+        ][s.activeEvent],
+      );
+    if (s.decision === 2 && s.report.sales === 10) prize(s, 45, "Reto de Beto");
     s.rep = Math.min(5, s.rep + 0.25);
   } else {
     s.report.missed++;
@@ -807,8 +914,8 @@ function arrive(s: State) {
   } else {
     const o = s.orders.find((a) => a.id === job.id);
     if (o && readyFor(s.bag, o.items)) {
-      for (const i of o.items) s.bag.splice(s.bag.indexOf(i), 1);
-      finish(s, o, true);
+      if (challengeKind(o) >= 2) s.challenge = o.id;
+      else completeSale(s, o);
     }
   }
 }
@@ -831,6 +938,26 @@ export function advance(
   };
   const has = (n: number) => s.owned.includes(n);
   const p = products[i];
+  if (s.challenge) {
+    const o = s.orders.find((a) => a.id === s.challenge);
+    if (action === "cancel") {
+      s.challenge = 0;
+      s.queue = [];
+      say(s, "Encargo pendiente · Conservas la bolsa");
+      return s;
+    }
+    if (
+      action !== "resolve" ||
+      !o ||
+      !readyFor(s.bag, o.items) ||
+      ![0, 5, 12].includes(i)
+    )
+      return prev;
+    s.challenge = 0;
+    completeSale(s, o, challengeKind(o) === 2 ? 0 : i);
+    begin(s);
+    return s;
+  }
   if (action === "skip") {
     if (s.lesson === 1) {
       s.orders.push(customer(2, 1, [1], 0), customer(3, 2, [2], 0));
@@ -850,7 +977,79 @@ export function advance(
     if (action === "give" && !s.bag.includes(0)) return prev;
     if (action !== "give" && action !== "take") return prev;
   }
-  if (action === "policy" && prices[i]) {
+  if (
+    action === "event" &&
+    !s.eventStatus &&
+    (eventIndex(s) !== 6 || has(11))
+  ) {
+    s.eventStatus = 1;
+    s.activeEvent = eventIndex(s);
+  } else if (action === "tier" && !s.claimed && [0, 1, 2].includes(i))
+    s.tier = i;
+  else if (
+    action === "claim" &&
+    !s.claimed &&
+    daily(s).value >= daily(s).target
+  ) {
+    s.claimed = true;
+    prize(s, daily(s).reward, "Objetivo");
+  } else if (
+    action === "choice" &&
+    period(s).day % 2 === 0 &&
+    !s.decision &&
+    [1, 2].includes(i)
+  ) {
+    s.decision = i;
+    if (i === 2 && s.report.sales >= 10) prize(s, 45, "Reto de Beto");
+  } else if (action === "story") {
+    const m = mission(s);
+    if (m && m[2] >= m[3]) {
+      s.chapter++;
+      prize(s, 25, m[4]);
+    }
+  } else if (
+    action === "outfit" &&
+    [0, 1, 2].includes(i) &&
+    s.chapter >= i * 2 - 1
+  )
+    s.outfit = i;
+  else if (action === "priority" && [0, 1].includes(i) && has(3 + i)) {
+    s.priority = [...s.priority];
+    s.priority[i] = (s.priority[i] + 1) % 3;
+  } else if (
+    action === "port" &&
+    has(6) &&
+    !s.manifest.some(Boolean) &&
+    s.shipped < 3
+  ) {
+    s.port = (s.port + 1) % 3;
+  } else if (
+    action === "load" &&
+    has(6) &&
+    s.shipped < 3 &&
+    [0, 1, 2].includes(i) &&
+    spare(s, i) > 0 &&
+    s.manifest[i] < cargo(s).needs[i]
+  ) {
+    s.manifest = [...s.manifest];
+    s.manifest[i]++;
+    s.stock[i]--;
+  } else if (action === "unload" && has(6)) {
+    s.manifest.forEach((count, n) => (s.stock[n] += count));
+    s.manifest = [0, 0, 0];
+  } else if (action === "dispatch" && has(6) && s.shipped < 3) {
+    const c = cargo(s);
+    if (!s.manifest.every((v, n) => v === c.needs[n])) return prev;
+    s.manifest = [0, 0, 0];
+    s.shipped++;
+    s.port = 0;
+    s.totalShips++;
+    s.money += c.pay;
+    s.report.revenue += c.pay;
+    s.report.branch += c.pay;
+    s.branchCash += c.pay;
+    if (s.shipped === 3) prize(s, 40, "Ruta de Jagua");
+  } else if (action === "policy" && prices[i]) {
     s.policy = i;
   } else if (action === "buy" && p && i < 3 && s.money >= p.cost) {
     const count = pack(s.money, i);
@@ -867,6 +1066,12 @@ export function advance(
     s.report.invested += u.cost;
     s.money -= u.cost;
     s.owned = [...s.owned, i];
+    if (i === 1 || i === 2) {
+      s.launches = [...s.launches, i + 2];
+      s.delay = Math.min(s.delay, 40);
+    }
+    if (i === 8) s.stock[0] += 3;
+    if (i === 10) for (let n = 0; n < 3; n++) s.stock[n] += 5;
     if (i === 5) {
       const destination = s.path[s.path.length - 1];
       s.pos = safePosition(s.pos, true);
@@ -934,6 +1139,7 @@ export function advance(
   } else if (action === "tick") {
     const learning = s.lesson === 1;
     s.clock++;
+
     s.departed = s.departed.filter((o) => --o.life > 0);
     for (const o of s.orders) {
       if (o.entry > 0) o.entry--;
@@ -954,27 +1160,227 @@ export function advance(
       if (!s.wait) {
         s.back = s.job.kind === "take";
         if (s.back) s.face = s.job.id < 2 ? -1 : 1;
-        s.wait = s.back && s.job.id >= 3 ? 60 : 6;
+        s.wait = s.back && s.job.id >= 3 ? 14 : 6;
       } else if (--s.wait === 0) arrive(s);
     }
 
     if (learning) return s;
-    begin(s);
-    work(s, 0);
-    work(s, 1);
-    if (s.clock % 60 === 0) restock(s);
-    if (--s.delay <= 0) invite(s);
-    if (s.clock % shiftTicks === 0) {
-      s.previous = s.report;
-      s.report = report();
-      say(
-        s,
-        "Día " + period(s).day + " · " + s.previous.sales + " ventas ayer",
-      );
+    if (!s.challenge) {
+      begin(s);
+      work(s, 0);
+      work(s, 1);
+      if (s.clock % 60 === 0) restock(s);
+      if (--s.delay <= 0) invite(s);
     }
+    if (s.clock % shiftTicks === 0) closeDay(s);
   }
   return s;
 }
+function closeDay(s: State) {
+  s.manifest.forEach((count, n) => (s.stock[n] += count));
+  s.manifest = [0, 0, 0];
+  s.daysWon = s.claimed ? s.daysWon + 1 : 0;
+  s.claimed = false;
+  s.streakPaid = false;
+  s.eventStatus = 0;
+  s.eventCount = 0;
+  s.shipped = 0;
+  s.port = 0;
+  s.branchCash = 0;
+  s.decision = 0;
+  s.previous = s.report;
+  s.report = report();
+  say(s, "Día " + period(s).day + " · " + s.previous.sales + " ventas ayer");
+}
 export function balance(r: State["report"]) {
   return r.revenue + r.bonus - r.cost - r.commission - r.invested;
+}
+
+export const festivals = [
+  [
+    "Envío masivo",
+    "Completa tres ventas para el ferry. Llegarán paquetes triples si hay existencias.",
+    3,
+    35,
+  ],
+  [
+    "Visita VIP",
+    "Atiende personalmente dos pedidos rápidos antes de media paciencia.",
+    2,
+    42,
+  ],
+  [
+    "Mayorista",
+    "Prepara dos pedidos dobles. Llegarán más combinaciones.",
+    2,
+    44,
+  ],
+  [
+    "Calor en el Prado",
+    "Sirve cuatro refrescos. Aumenta la demanda de bebidas.",
+    4,
+    38,
+  ],
+  [
+    "Proveedor del puerto",
+    "Compra cinco unidades. El proveedor devuelve 15 al completar el lote.",
+    5,
+    15,
+  ],
+  [
+    "Hora punta",
+    "Despacha cinco pedidos con un 30 % menos de espera entre visitas.",
+    5,
+    50,
+  ],
+  [
+    "Apagón",
+    "Con generador, completa tres ventas. Sin él, el local sigue con su horario normal.",
+    3,
+    55,
+  ],
+  [
+    "Fiesta del barrio",
+    "Vende tres confituras para la verbena. Aumentan los pedidos de dulces.",
+    3,
+    37,
+  ],
+] as const;
+export function eventIndex(s: State, day = period(s).day) {
+  const block = Math.floor((day - 1) / 8);
+  return (
+    ((day - 1) * (1 + 2 * ((s.seed + block) % 4)) + s.seed + 3 + block * 3) % 8
+  );
+}
+export const neighbors = [
+  ["Lía", "Habitual", "¡Un respiro antes del paseo por el Prado!", "Refresco"],
+  ["Tato", "Mayorista", "La lancha de Jagua sale en un rato.", "Combos"],
+  ["Mar", "Técnica", "Que encaje bien, lo llevo al muelle.", "Accesorios"],
+  [
+    "Beto",
+    "Rival",
+    "¡En mi tienda la cola es más larga! ¿Eso cuenta?",
+    "Confitura",
+  ],
+  ["Ada", "Técnica", "En Punta Gorda apreciamos un buen acabado.", "Taller"],
+  ["Félix", "Habitual", "Traje a mis vecinos de la bahía.", "Refresco"],
+  ["Nina", "Mayorista", "Hoy hay función en el Terry. ¡Lleno total!", "Combos"],
+  ["Leo", "Técnico", "Quiero grabar el perfil de la bahía.", "CNC"],
+];
+export function neighbor(id: number) {
+  return neighbors[(id - 1) % neighbors.length];
+}
+export function daily(s: State) {
+  const kind = (period(s).day - 1) % 4;
+  const values = [
+    s.report.sales - s.report.staff,
+    s.report.units.reduce((a, b) => a + b, 0),
+    s.report.best,
+    s.report.revenue,
+  ];
+  const targets = [
+    [3, 6, 10],
+    [6, 12, 20],
+    [2, 4, 7],
+    [150, 300, 500],
+  ];
+  return {
+    label: ["Ventas de Noé", "Unidades vendidas", "Racha personal", "Ingresos"][
+      kind
+    ],
+    value: values[kind],
+    target: targets[kind][s.tier],
+    reward: [20, 45, 80][s.tier] + Math.min(5, s.daysWon) * 4,
+  };
+}
+export function special(s: State, n: number) {
+  return s.eventStatus === 1 && s.activeEvent === n;
+}
+export function cargo(s: State) {
+  const route = (period(s).day + s.shipped + s.port) % 3;
+  const orders = [
+    [2, 1, 0],
+    [0, 1, 1],
+    [1, 0, 2],
+  ];
+  return {
+    name: ["Ferry de Jagua", "Punta Gorda", "Teatro Terry"][route],
+    needs: orders[route],
+    pay: [62, 58, 92][route],
+  };
+}
+export function spare(s: State, i: number) {
+  return Math.max(
+    0,
+    Math.min(
+      unclaimed(s, i),
+      freeStock(s, i) -
+        pending(s).filter((j) => j.kind === "take" && j.id === i).length,
+    ),
+  );
+}
+function prize(s: State, value: number, title: string) {
+  s.money += value;
+  s.report.bonus += value;
+  s.banner = title + " +" + value;
+  s.rewardUntil = s.clock + 62;
+}
+function progress(s: State, units: number) {
+  if (s.eventStatus !== 1) return;
+  const ev = festivals[s.activeEvent];
+  s.eventCount += units;
+  if (s.eventCount >= ev[2]) {
+    s.eventStatus = 2;
+    s.eventsWon++;
+    prize(s, ev[3], ev[0]);
+  }
+}
+export function mission(s: State) {
+  return [
+    [
+      "El primer muelle",
+      "Vende tres pedidos en el Prado",
+      s.sales,
+      3,
+      "Camisa azul",
+    ],
+    [
+      "El taller de Ada",
+      "Completa una reparación o un corte con Noé",
+      s.crafts,
+      1,
+      "Ada en caja",
+    ],
+    [
+      "Reto de Beto",
+      "Completa dos eventos de la bahía",
+      s.eventsWon,
+      2,
+      "Camisa coral",
+    ],
+    [
+      "Al otro lado",
+      "Envía tres encargos desde Jagua",
+      s.totalShips,
+      3,
+      "Leo en el taller",
+    ],
+  ][s.chapter] as [string, string, number, number, string] | undefined;
+}
+export function challengeKind(o: Order) {
+  return Math.max(...o.items);
+}
+export const models = ["Sol", "Coral", "Bahía"];
+export function model(id: number) {
+  return models[Math.floor(id / 3) % 3];
+}
+export function taskTitle(o: Order) {
+  return challengeKind(o) === 2
+    ? itemName(2, o.id) + " · " + model(o.id)
+    : orderName(o);
+}
+function completeSale(s: State, o: Order, quality = 0) {
+  for (const n of o.items) s.bag.splice(s.bag.indexOf(n), 1);
+  if (challengeKind(o) >= 3) s.crafts++;
+  finish(s, o, true, false, quality);
 }

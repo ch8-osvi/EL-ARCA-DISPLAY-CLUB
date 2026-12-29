@@ -25,7 +25,18 @@ import {
   upgrades,
   type Point,
 } from "./engine";
+import { Bench } from "./Bench";
+import { Agenda, Harbor } from "./Harbor";
+import { Effects } from "./effects";
+import {
+  challengeKind,
+  neighbor,
+  eventIndex,
+  festivals,
+  taskTitle,
+} from "./engine";
 import "./tycoon.css";
+import "./harbor.css";
 function art(name: string, cls = "") {
   return (
     <img
@@ -35,12 +46,12 @@ function art(name: string, cls = "") {
       src={
         "/elarcagame/" +
         name +
-        (["charger", "cable"].includes(name) ? ".svg" : ".webp")
+        (["charger", "cable", "mica"].includes(name) ? ".svg" : ".webp")
       }
     />
   );
 }
-const accessory = (id: number) => ["phone", "cable", "charger"][id % 3];
+const accessory = (id: number) => ["phone", "cable", "mica"][id % 3];
 
 const locate = (x: number, y: number) => ({
   left: x / 4 + "%",
@@ -72,7 +83,8 @@ function Summary({ r, title }: { r: State["report"]; title: string }) {
         Inversión {r.invested} · Premio {r.bonus} · Racha máxima {r.best}
       </small>
       <small>
-        En cobros · Propinas {r.tips} · Sucursal {r.branch}
+        En cobros · Propinas {r.tips} · Sucursal {r.branch} · Calidad{" "}
+        {r.quality || 0}
       </small>
     </article>
   );
@@ -93,9 +105,27 @@ export default function Game() {
     setOriginal(null);
     open("");
   }
-  const [menu, setMenu] = useState("");
+  const [screen, setMenu] = useState("");
+  const [practice, setPractice] = useState(0);
+  const order = s.orders.find((o) => o.id === s.challenge);
+  const menu = order ? products[challengeKind(order)].name : screen;
+  const rehearsal = {
+    id: 3 + practice,
+    slot: 0,
+    entry: 0,
+    time: 900,
+    limit: 900,
+    items: [practice],
+    policy: 1,
+  };
   const panel = useRef<HTMLElement | null>(null);
   function open(label: string) {
+    if (order) {
+      act("cancel");
+      return;
+    }
+    if (label === "Pausa") audio.current.stop();
+    else if (label && menu !== "Pausa") play(4);
     if (label === "Tienda" || label === "Mejoras")
       set((old) => advance(old, "visit", label === "Tienda" ? 3 : 4));
     setMenu(label);
@@ -113,28 +143,23 @@ export default function Game() {
   }, [menu]);
   const [ready, start] = useState(false);
   const [error, warn] = useState(false);
-  const audio = useRef<AudioContext | null>(null);
+  const audio = useRef(new Effects());
+  const prior = useRef(s);
   const [yesterday, showYesterday] = useState(false);
   const last = useRef(0);
 
-  function play(freq: number) {
-    if (!s.sound) return;
-    try {
-      const a = (audio.current ??= new AudioContext());
-      void a.resume();
-      const o = a.createOscillator(),
-        g = a.createGain();
-      o.frequency.value = freq;
-      g.gain.value = 0.06;
-      g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.16);
-      o.connect(g).connect(a.destination);
-      o.start();
-      o.stop(a.currentTime + 0.17);
-    } catch {}
+  function play(cue: number) {
+    if (s.sound && menu !== "Pausa" && menu !== "¿Borrar partida?")
+      audio.current.play(cue, s.volume);
   }
 
   function act(action: string, i = 0, point?: Point) {
-    play(action === "upgrade" ? 990 : 520);
+    if (
+      action === "give" &&
+      s.orders.some((o) => o.id === i && owner(s, i) < 0 && !assigned(s, o))
+    )
+      play(1);
+    if (action === "dispatch") play(2);
     set((old) => advance(old, action, i, point));
   }
   useEffect(() => {
@@ -142,6 +167,7 @@ export default function Game() {
       const saved = restore(
         localStorage.getItem(key) ?? localStorage.getItem("arca.tycoon.v1"),
       );
+      prior.current = saved;
       last.current = saved.sales;
       set(saved);
     } catch {
@@ -152,9 +178,14 @@ export default function Game() {
       img.src = "/elarcagame/stride" + i + ".webp";
     }
     start(true);
+    const fx = audio.current;
+    const visibility = () => {
+      if (document.hidden) fx.stop();
+    };
+    document.addEventListener("visibilitychange", visibility);
     return () => {
-      void audio.current?.close();
-      audio.current = null;
+      document.removeEventListener("visibilitychange", visibility);
+      fx.close();
     };
   }, []);
   useEffect(() => {
@@ -175,7 +206,24 @@ export default function Game() {
         warn(true);
       }
     }
-    if (s.sales > last.current) play(880);
+    const old = prior.current;
+    if (!s.sound || menu === "Pausa") audio.current.stop();
+    else if (s.sales > last.current)
+      play(s.receipts[0]?.tip || s.report.bonus > old.report.bonus ? 3 : 2);
+    else if (s.owned.length > old.owned.length)
+      play([3, 4].includes(s.owned.at(-1)!) ? 6 : 5);
+    else if (s.report.bonus > old.report.bonus) play(3);
+    else if (s.report.cost > old.report.cost) play(7);
+    else if (s.bag.length > old.bag.length) play(0);
+    else if (
+      s.orders.some(
+        (o) =>
+          o.time === 199 &&
+          old.orders.some((p) => p.id === o.id && p.time === 200),
+      )
+    )
+      play(8);
+    prior.current = s;
     last.current = s.sales;
     if (
       s.clock % 40 === 0 ||
@@ -192,7 +240,7 @@ export default function Game() {
       if (e.key === "Escape") open(menu ? "" : "Pausa");
       if (menu && e.key === "Tab") {
         const all = panel.current?.querySelectorAll<HTMLButtonElement>(
-          "button:not(:disabled)",
+          "button:not(:disabled),input",
         );
         if (all?.length) {
           const first = all[0],
@@ -295,14 +343,56 @@ export default function Game() {
               ? "Sin existencias · Repón en Tienda"
               : s.bag.length
                 ? "Toca un pedido o sigue recogiendo"
-                : "Toca el suelo para caminar o el producto para recoger";
+                : s.eventStatus === 0
+                  ? "Toca el reloj · " + festivals[eventIndex(s)][0]
+                  : s.eventStatus === 1
+                    ? festivals[eventIndex(s)][0] +
+                      " · " +
+                      s.eventCount +
+                      "/" +
+                      festivals[eventIndex(s)][2]
+                    : "Toca el suelo para caminar o el producto para recoger";
   return (
     <main
       id="tycoon"
+      onPointerDownCapture={() => {
+        if (s.sound) audio.current.unlock();
+      }}
+      onKeyDownCapture={() => {
+        if (s.sound) audio.current.unlock();
+      }}
       className={(s.low ? "simple " : "") + (menu ? "paused" : "")}
     >
+      <svg
+        width="0"
+        height="0"
+        style={{ position: "absolute" }}
+        aria-hidden="true"
+      >
+        <defs>
+          {["#1579c5", "#c04531"].map((color, i) => (
+            <filter
+              key={color}
+              id={"uniform" + (i + 1)}
+              colorInterpolationFilters="sRGB"
+            >
+              <feComponentTransfer>
+                <feFuncR
+                  type="table"
+                  tableValues={i ? "0.55 .78 .8 1 1" : "0 .1 .5 .75 1"}
+                />
+                <feFuncG type="table" tableValues=".12 .3 .5 .75 1" />
+                <feFuncB
+                  type="table"
+                  tableValues={i ? "0 .18 .5 .75 1" : ".55 .65 .68 .75 1"}
+                />
+              </feComponentTransfer>
+            </filter>
+          ))}
+        </defs>
+      </svg>
       <section className="cabinet">
-        <header>
+        <header inert={!!menu}>
           <div className={original ? "brand demoBrand" : "brand"}>
             EL ARCA<small>{original ? "PRÁCTICA" : "TYCOON"}</small>
           </div>
@@ -335,6 +425,7 @@ export default function Game() {
           </button>
         </header>
         <div
+          inert={!!menu}
           className={
             "room " +
             (shift.rush ? "midday" : shift.name === "Tarde" ? "evening" : "")
@@ -347,14 +438,25 @@ export default function Game() {
             });
           }}
         >
-          <div className={"timepiece" + (shift.rush ? " rush" : "")}>
+          <button
+            disabled={learning}
+            aria-label="Agenda"
+            onClick={(e) => {
+              e.stopPropagation();
+              open("Agenda");
+            }}
+            className={"timepiece" + (shift.rush ? " rush" : "")}
+          >
             {learning ? (
               <>
                 <small>GUÍA</small>Sin prisa
               </>
             ) : (
               <>
-                <small>DÍA {shift.day}</small>
+                <small>
+                  DÍA {shift.day}
+                  {!s.eventStatus ? " ✦" : ""}
+                </small>
                 {shift.name}
                 <small>
                   {Math.floor(shift.left / 60)}:
@@ -362,13 +464,16 @@ export default function Game() {
                 </small>
               </>
             )}
-          </div>
+          </button>
           {s.rewardUntil > s.clock && (
             <div className="award" role="status">
-              {art("star")}¡5 ventas seguidas! +45 {art("coin")}
+              {art("star")}
+              {s.banner || "¡5 ventas seguidas! +45"} {art("coin")}
             </div>
           )}
-          <div className="glass" />
+          <div className={has(7) ? "glass showcase" : "glass"} />
+          {has(9) && <div className="garden">🪴</div>}
+          {has(10) && <div className="crates">▤ ▤</div>}
           <div className="column left" />
           <div className="column right" />
           <div className="rail">
@@ -407,7 +512,8 @@ export default function Game() {
                   (tasks.some((j) => j.kind === "take" && j.id === i)
                     ? " selected"
                     : "") +
-                  (i < 3 && freeStock(s, i) < 2 ? " scarce" : "")
+                  (i < 3 && freeStock(s, i) < 2 ? " scarce" : "") +
+                  ((i === 0 && has(8)) || (i >= 3 && !locked) ? " fitted" : "")
                 }
                 onClick={(e) => {
                   e.stopPropagation();
@@ -417,6 +523,14 @@ export default function Game() {
                 }}
               >
                 {art(p.station)}
+                {i === 0 && has(8) && (
+                  <img
+                    alt=""
+                    className="cooler"
+                    src="/elarcagame/fridge.webp"
+                  />
+                )}
+                {i >= 3 && !locked && <span className="powerLight" />}
                 {tasks.some((j) => j.kind === "take" && j.id === i) && (
                   <em className="sequence">
                     {tasks.findIndex((j) => j.kind === "take" && j.id === i) +
@@ -439,7 +553,11 @@ export default function Game() {
                   style={locate(worker.pos.x, worker.pos.y)}
                 >
                   <div style={{ transform: "scaleX(" + worker.face + ")" }}>
-                    {art("local" + (i + 6))}
+                    {art(
+                      s.chapter >= (i ? 4 : 2)
+                        ? face(i ? 8 : 5)
+                        : "local" + (i + 6),
+                    )}
                   </div>
                   {worker.order > 0 && (
                     <b>
@@ -467,12 +585,13 @@ export default function Game() {
           >
             <div style={{ transform: "scaleX(" + s.face + ")" }}>
               {art(pose)}
+              {!!s.outfit && art(pose, "uniform shirt" + s.outfit)}
             </div>
             {s.wait > 6 && (
               <b className="workingTime">{Math.ceil(s.wait / 20)} s</b>
             )}
             {!!s.bag.length && (
-              <span>
+              <span key={s.bag.length} className="parcel">
                 {art(products[s.bag[s.bag.length - 1]].art)}
                 {s.bag.length}
               </span>
@@ -517,11 +636,12 @@ export default function Game() {
                 style={locate(x, y)}
               >
                 {art(face(o.id))}
+                {leaving && <b className="mood">{o.amount ? "♥" : "…"}</b>}
                 {!leaving && !o.entry && (
                   <button
                     aria-label={"Entregar pedido " + o.id}
                     aria-description={
-                      orderName(o) +
+                      taskTitle(o) +
                       ", " +
                       quote(o) +
                       " monedas. " +
@@ -598,6 +718,7 @@ export default function Game() {
           })}
         </div>
         <button
+          inert={!!menu}
           className="hint"
           onClick={() => open("Pedidos")}
           aria-label="Ruta y bolsa"
@@ -620,7 +741,7 @@ export default function Game() {
             {message}
           </span>
         </button>
-        <footer>
+        <footer inert={!!menu}>
           {[
             ["Mejoras", "upgrade"],
             ["Personal", "local6"],
@@ -645,6 +766,14 @@ export default function Game() {
         {menu && (
           <div className="veil">
             <section
+              className={
+                order ||
+                menu === "Ensayo" ||
+                menu === "Jagua" ||
+                menu === "Agenda"
+                  ? "activity"
+                  : ""
+              }
               ref={panel}
               tabIndex={-1}
               role="dialog"
@@ -652,6 +781,29 @@ export default function Game() {
               aria-label={menu}
             >
               <h2>{menu}</h2>
+              {(order || menu === "Ensayo") && (
+                <Bench
+                  key={order?.id ?? practice}
+                  order={order || rehearsal}
+                  practice={!order}
+                  kit={has(12)}
+                  tone={play}
+                  done={(q) => {
+                    if (order) act("resolve", q);
+                    else open("Pausa");
+                  }}
+                />
+              )}
+              {menu === "Agenda" && <Agenda s={s} act={act} open={open} />}
+              {menu === "Jagua" && has(6) && (
+                <Harbor s={s} act={act} open={open} />
+              )}
+              {menu === "Mejoras" && has(6) && (
+                <button onClick={() => open("Jagua")}>Gestionar Jagua</button>
+              )}
+              {menu === "Tienda" && has(6) && (
+                <button onClick={() => open("Jagua")}>Gestionar Jagua</button>
+              )}
               {original && (
                 <button onClick={resumeOriginal}>Volver a mi partida</button>
               )}
@@ -731,7 +883,7 @@ export default function Game() {
                 <>
                   <p>
                     {menu === "Personal"
-                      ? "El equipo prioriza al cliente más urgente al que puede llegar a tiempo. Solo cobra por pedidos completados."
+                      ? "Elige una prioridad para cada empleado. Solo acepta trabajos que puede terminar a tiempo y cobra al entregar."
                       : "Abre nuevas zonas con las ganancias. Reserva 10 · Saldo " +
                         s.money +
                         " monedas"}
@@ -751,7 +903,9 @@ export default function Game() {
                               <small>Pedidos CNC · 90 a precio normal</small>
                             )}
                             {i === 6 && (
-                              <small>+5 por venta de la tienda</small>
+                              <small>
+                                Gestiona tres envíos diarios desde Mejoras
+                              </small>
                             )}
                             {i === 3 && (
                               <small>
@@ -797,6 +951,19 @@ export default function Game() {
                         {art("local" + (6 + i))}
                         <span>
                           {roles[i]}
+                          {s.chapter >= (i ? 4 : 2)
+                            ? i
+                              ? " Leo"
+                              : " Ada"
+                            : ""}
+                          <button onClick={() => act("priority", i)}>
+                            Prioridad ·{" "}
+                            {
+                              ["Urgencia", "Importe", i ? "Taller" : "Simples"][
+                                s.priority[i]
+                              ]
+                            }
+                          </button>
                           <small>
                             {a.order
                               ? "Pedido #" + a.order
@@ -813,19 +980,22 @@ export default function Game() {
                 )}
               {menu === "Pedidos" && (
                 <>
+                  <button disabled={learning} onClick={() => open("Agenda")}>
+                    Agenda · {festivals[eventIndex(s)][0]}
+                  </button>
                   <div className="dailyGoal">
                     <b>
                       Día {shift.day} · {shift.name}
                     </b>
                     <small>
-                      {s.report.bonus
+                      {s.streakPaid
                         ? "Completado · +45 monedas"
                         : "Atiende 5 sin abandonos · " +
                           s.report.streak +
                           "/5 · +45 monedas"}
                     </small>
                     <progress
-                      value={s.report.bonus ? 5 : s.report.streak}
+                      value={s.streakPaid ? 5 : s.report.streak}
                       max="5"
                     />
                   </div>
@@ -838,14 +1008,15 @@ export default function Game() {
                     <div key={o.id} className="line">
                       {art(face(o.id))}
                       <span>
-                        #{o.id}{" "}
-                        {o.items
-                          .map((n) =>
-                            n === 2
-                              ? ["Funda", "Cable", "Cargador"][o.id % 3]
-                              : products[n].name,
-                          )
-                          .join(" + ")}{" "}
+                        #{o.id} {taskTitle(o)}
+                        {challengeKind(o) === 2 && o.items.length > 1
+                          ? " · " + orderName(o)
+                          : ""}{" "}
+                        <small>
+                          {neighbor(o.id)[0]} · {neighbor(o.id)[1]} · Prefiere{" "}
+                          {neighbor(o.id)[3]}
+                        </small>
+                        <small>«{neighbor(o.id)[2]}»</small>
                         <small>
                           {owner(s, o.id) >= 0
                             ? roles[owner(s, o.id)]
@@ -891,7 +1062,7 @@ export default function Game() {
                             {r.cost} · Margen {r.amount - r.cost}
                           </small>
                           <small>
-                            Propina +{r.tip} · Sucursal +{r.extra} · Comisión −
+                            Propina +{r.tip} · Calidad +{r.extra} · Comisión −
                             {r.fee}
                             {r.reward ? " · Premio aparte +" + r.reward : ""}
                           </small>
@@ -933,9 +1104,34 @@ export default function Game() {
                   <button onClick={() => set({ ...s, sound: !s.sound })}>
                     Sonido · {s.sound ? "Sí" : "No"}
                   </button>
+                  <label>
+                    Volumen · {s.volume}%
+                    <input
+                      aria-label="Volumen"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={s.volume}
+                      onChange={(e) =>
+                        set({ ...s, volume: Number(e.target.value) })
+                      }
+                    />
+                  </label>
                   <button onClick={() => set({ ...s, low: !s.low })}>
                     Calidad · {s.low ? "Baja" : "Alta"}
                   </button>
+                  <p>Ensaya con Noé · Sin gastar mercancía</p>
+                  {[2, 3, 4].map((n) => (
+                    <button
+                      key={n}
+                      onClick={() => {
+                        setPractice(n);
+                        open("Ensayo");
+                      }}
+                    >
+                      Practicar {products[n].name}
+                    </button>
+                  ))}
                   {!original && s.lesson !== 1 && (
                     <>
                       <button onClick={rehearse}>Practicar con Noé</button>
@@ -963,7 +1159,11 @@ export default function Game() {
                 </button>
               )}
               <button className="resume" onClick={() => open("")}>
-                {original ? "Continuar práctica" : "Volver al juego"}
+                {order
+                  ? "Cancelar y conservar bolsa"
+                  : original
+                    ? "Continuar práctica"
+                    : "Volver al juego"}
               </button>
             </section>
           </div>

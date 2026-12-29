@@ -70,6 +70,10 @@ try {
         await page.locator(".hint").innerText(),
         /Cobrar 40.*Refresco/,
       );
+      await button("Funda").waitFor({ timeout: 6000 });
+      await press("Funda");
+      await press("Coral");
+      await press("Entregar y cobrar");
       await cash(165);
       await press("Confitura");
       await press("Entregar pedido 2");

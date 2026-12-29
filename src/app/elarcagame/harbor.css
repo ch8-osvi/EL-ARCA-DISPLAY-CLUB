@@ -1,0 +1,278 @@
+#tycoon .bubble:has(span:nth-of-type(3)) {
+  gap: 0;
+  padding: 0 0.2cqw;
+}
+#tycoon .bubble:has(span:nth-of-type(3)) span img {
+  max-width: 3.8cqw;
+}
+#tycoon .veil .activity .resume {
+  position: static;
+}
+#tycoon .room button.timepiece {
+  display: block;
+  min-height: 12cqw;
+}
+#tycoon .bench .clientCard + small {
+  display: block;
+}
+#tycoon .bench p:empty {
+  display: none;
+}
+#tycoon .bench .benchOptions button {
+  overflow-wrap: anywhere;
+}
+#tycoon .benchOptions,
+#tycoon .clientCard {
+  display: flex;
+  align-items: center;
+  gap: 1.5cqw;
+}
+#tycoon .benchOptions button {
+  flex: 1;
+  min-height: 44px;
+  padding: 2cqw 1cqw;
+  line-height: 1.3;
+  font-size: 3.55cqw;
+}
+#tycoon .clientCard {
+  background: linear-gradient(125deg, #341d13, #704123);
+  color: #ffe4a2;
+  text-align: left;
+  padding: 2cqw 4cqw;
+  gap: 4cqw;
+  border-radius: 3cqw;
+  margin: 2cqw 0 3cqw;
+  box-shadow: 0 0.7cqw #dd9f49;
+}
+#tycoon .clientCard img {
+  width: 14cqw;
+  height: 15cqw;
+  object-fit: contain;
+}
+#tycoon .clientCard strong {
+  display: block;
+  font-size: 5cqw;
+  color: #fff7de;
+}
+#tycoon .veil h3 {
+  font-size: 4.45cqw;
+  line-height: 1.22;
+  margin: 2.5cqw 0;
+}
+#tycoon .veil input {
+  display: block;
+  width: 95%;
+  height: 40px;
+  accent-color: #116752;
+  margin: auto;
+}
+#tycoon .veil .bench button,
+#tycoon .harbor button,
+#tycoon .agenda button {
+  min-height: 42px;
+}
+#tycoon .gauge {
+  position: relative;
+  height: 6cqw;
+  margin: 4cqw 3cqw 2cqw;
+  border-radius: 4cqw;
+  background: repeating-linear-gradient(90deg, #56331e 0 4.6%, #9e754c 4.6% 5%);
+  box-shadow: 0 0 0 0.7cqw #d69336;
+}
+#tycoon .gauge i,
+#tycoon .gauge b {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: #4dd8a1;
+}
+#tycoon .gauge b {
+  width: 1.6cqw;
+  top: -20%;
+  height: 140%;
+  background: white;
+  transform: translateX(-50%);
+  box-shadow: 0 0 1cqw black;
+  border-radius: 1cqw;
+}
+#tycoon .bench output {
+  display: block;
+  font-size: 5cqw;
+  font-weight: 800;
+}
+#tycoon .agenda article {
+  display: block;
+  text-align: left;
+  padding: 3cqw 4cqw;
+  border: 1px solid #d3a56a;
+}
+#tycoon .agenda progress {
+  display: block;
+  width: 100%;
+  accent-color: #277766;
+}
+#tycoon .agenda small,
+#tycoon .harbor small {
+  display: block;
+}
+#tycoon .agenda p,
+#tycoon .bench p {
+  margin: 2cqw 0;
+  line-height: 1.35;
+}
+#tycoon .bay {
+  position: relative;
+  isolation: isolate;
+  height: 30cqw;
+  border-radius: 3cqw;
+  overflow: hidden;
+  color: white;
+  letter-spacing: 0.4cqw;
+  padding: 2cqw;
+  text-shadow: 0 0.4cqw 0.6cqw #213b41;
+  background:
+    radial-gradient(circle at 77% 37%, #fff2a2 0 6%, transparent 6.5%),
+    linear-gradient(#d67758, #ffce86 48%, #307f80 49%, #0b4256);
+}
+#tycoon .bay:before {
+  content: "";
+  position: absolute;
+  inset: 20% 0 46%;
+  background: #275055;
+  clip-path: polygon(
+    0 40%,
+    6% 40%,
+    6% 10%,
+    12% 10%,
+    12% 48%,
+    19% 48%,
+    19% 32%,
+    24% 32%,
+    24% 65%,
+    37% 65%,
+    50% 99%,
+    80% 99%,
+    96% 40%,
+    100% 40%,
+    100% 100%,
+    0 100%
+  );
+  z-index: -1;
+}
+#tycoon .pier {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  position: absolute;
+  bottom: 0;
+  left: 16%;
+  width: 68%;
+  border-bottom: 3cqw solid #562c15;
+  box-shadow: 0 -1cqw inset #e99e50;
+}
+#tycoon .pier img {
+  height: 12cqw;
+  width: 10cqw;
+  object-fit: contain;
+}
+#tycoon .garden,
+#tycoon .crates {
+  z-index: 156;
+  font-size: 7cqw;
+  right: 6%;
+  top: 56%;
+  filter: drop-shadow(0 1cqw 0.6cqw #65361299);
+}
+#tycoon .crates {
+  top: 15%;
+  left: 13%;
+  right: auto;
+  color: #93541e;
+  font-size: 5cqw;
+  background: #edb465;
+  border: 0.5cqw solid #995023;
+}
+#tycoon .showcase {
+  box-shadow:
+    inset 0 0 4cqw #ffdf73,
+    0 0 3cqw #ffdc68;
+}
+#tycoon .fitted > img:first-child {
+  filter: drop-shadow(0 0 1cqw #ffbd29) saturate(1.4);
+  animation: install 0.48s ease-out;
+}
+#tycoon .noe > div {
+  position: relative;
+}
+#tycoon .uniform {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    35% 44%,
+    65% 44%,
+    80% 58%,
+    70% 60%,
+    70% 69%,
+    30% 69%,
+    30% 60%,
+    20% 58%
+  );
+}
+#tycoon .shirt1 {
+  filter: url(#uniform1);
+}
+#tycoon .station .cooler {
+  position: absolute;
+  left: -43%;
+  top: 0;
+  width: 55%;
+  z-index: -1;
+  animation: install 0.4s ease-out;
+}
+#tycoon .powerLight {
+  position: absolute;
+  top: 28%;
+  right: 19%;
+  background: #6afcc1;
+  border-radius: 50%;
+  height: 1.5cqw;
+  width: 1.5cqw;
+  box-shadow: 0 0 2cqw #0f8;
+}
+#tycoon .shirt2 {
+  filter: url(#uniform2);
+}
+#tycoon .visitor .mood {
+  position: absolute;
+  top: -3cqw;
+  left: 40%;
+  color: #a32d21;
+  text-shadow: 0 0 1cqw white;
+  font-size: 6cqw;
+}
+#tycoon .parcel,
+#tycoon .pier img {
+  animation: install 0.32s ease-out;
+}
+@keyframes install {
+  from {
+    opacity: 0.3;
+    translate: 0 -3cqw;
+    scale: 0.75;
+  }
+  70% {
+    scale: 1.1;
+  }
+}
+#tycoon .room .timepiece {
+  padding: 0.85cqw 0.1cqw;
+  min-height: 11cqw;
+}
+#tycoon .timepiece:disabled {
+  opacity: 1;
+}
+#tycoon .veil .line span button {
+  font-size: 3cqw;
+  padding: 1cqw;
+  min-height: 38px;
+}

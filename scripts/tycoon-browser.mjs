@@ -94,6 +94,7 @@ try {
             policy: 1,
           },
         ];
+        s.owned = [5];
         s.bag = [0];
         s.team = [];
         s.job = null;
@@ -110,6 +111,14 @@ try {
       assert.match(await urgent.innerText(), /^(10|[1-9]) s$/);
       await button("Entregar pedido 1").tap();
       await page.getByText("170", { exact: true }).waitFor({ timeout: 4000 });
+      await tap(60, 235);
+      await page
+        .locator('.noe[data-x="40"][data-y="235"]')
+        .waitFor({ timeout: 5000 });
+      await tap(30, 405);
+      await page
+        .locator('.noe[data-x="30"][data-y="405"]')
+        .waitFor({ timeout: 5000 });
       assert.deepEqual(errors, []);
       console.log(width, "OK");
       await page.close();

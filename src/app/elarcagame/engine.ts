@@ -111,8 +111,9 @@ const obstacles = [
   [80, 355, 260, 370],
   [365, 260, 395, 305],
 ];
-export function walkable(x: number, y: number) {
+export function walkable(x: number, y: number, expanded = false) {
   return (
+    !(expanded && x >= 45 && x < 75 && y >= 215 && y <= 265) &&
     x >= 15 &&
     x <= 385 &&
     y >= 65 &&
@@ -122,54 +123,72 @@ export function walkable(x: number, y: number) {
     !obstacles.some(([l, t, r, b]) => x >= l && x <= r && y >= t && y <= b)
   );
 }
-// Eight neighbours, with diagonal corner cutting forbidden. Coordinates are the feet.
-export function route(from: Point, to: Point) {
-  const id = (x: number, y: number) => y * 500 + x;
-  const start = id(from.x, from.y);
-  const queue = [from],
-    parent = new Map<number, Point>();
-  const target = { x: Math.round(to.x / 5) * 5, y: Math.round(to.y / 5) * 5 };
-  let best = from,
-    distance = Infinity;
-  for (let n = 0; n < queue.length; n++) {
-    const current = queue[n];
-    const d = (current.x - target.x) ** 2 + (current.y - target.y) ** 2;
+// Fixed five-unit grid with a blocked border. Build each floor plan only once.
+const columns = 82;
+const cells = columns * 90;
+function makeFloor(expanded: boolean) {
+  const floor = new Uint8Array(cells);
+  for (let y = 65; y <= 425; y += 5)
+    for (let x = 15; x <= 385; x += 5) {
+      floor[(y / 5) * columns + x / 5] = Number(walkable(x, y, expanded));
+    }
+  return floor;
+}
+const floors = [makeFloor(false), makeFloor(true)];
+function cellPoint(k: number) {
+  return { x: (k % columns) * 5, y: Math.floor(k / columns) * 5 };
+}
+export function route(from: Point, to: Point, expanded = false) {
+  const floor = floors[Number(expanded)];
+  const start = (from.y / 5) * columns + from.x / 5;
+  if (!floor[start]) return [];
+  const targetX = Math.round(to.x / 5),
+    targetY = Math.round(to.y / 5);
+  const parent = new Int16Array(cells);
+  const queue = new Int16Array(cells);
+  queue[0] = start;
+  parent[start] = start;
+  let best = start,
+    distance = Infinity,
+    end = 1;
+  function visit(cell: number, dx: number, dy: number) {
+    const next = cell + dx + dy;
+    if (!floor[next] || parent[next]) return;
+    if (dx && dy && (!floor[cell + dx] || !floor[cell + dy])) return;
+    parent[next] = cell;
+    queue[end++] = next;
+  }
+  for (let n = 0; n < end; n++) {
+    const cell = queue[n],
+      x = cell % columns,
+      y = Math.floor(cell / columns);
+    const d = (x - targetX) ** 2 + (y - targetY) ** 2;
     if (d < distance) {
       distance = d;
-      best = current;
+      best = cell;
     }
-    if (d === 0) break;
-    const dx = Math.sign(target.x - current.x) * 5,
-      dy = Math.sign(target.y - current.y) * 5;
-    for (const [a, b] of [
-      [dx, dy],
-      [dx, 0],
-      [0, dy],
-      [5, 0],
-      [0, 5],
-      [-5, 0],
-      [0, -5],
-      [5, 5],
-      [-5, 5],
-      [5, -5],
-      [-5, -5],
-    ]) {
-      const x = current.x + a,
-        y = current.y + b,
-        k = id(x, y);
-      if (k === start || parent.has(k) || !walkable(x, y)) continue;
-      if (a && b && (!walkable(current.x, y) || !walkable(x, current.y)))
-        continue;
-      parent.set(k, current);
-      queue.push({ x, y });
-    }
+    if (!d) break;
+    const dx = Math.sign(targetX - x),
+      dy = Math.sign(targetY - y) * columns;
+    visit(cell, dx, dy);
+    visit(cell, dx, 0);
+    visit(cell, 0, dy);
+    visit(cell, 1, 0);
+    visit(cell, 0, columns);
+    visit(cell, -1, 0);
+    visit(cell, 0, -columns);
+    visit(cell, 1, columns);
+    visit(cell, -1, columns);
+    visit(cell, 1, -columns);
+    visit(cell, -1, -columns);
   }
   const path: Point[] = [];
-  while (best !== from) {
-    path.push(best);
-    best = parent.get(id(best.x, best.y))!;
-  }
+  for (let k = best; k !== start; k = parent[k]) path.push(cellPoint(k));
   return path.reverse();
+}
+// A previous save or an upgrade may put Noé inside the new counter.
+function safePosition(pos: Point, expanded: boolean) {
+  return walkable(pos.x, pos.y, expanded) ? pos : { x: 40, y: pos.y };
 }
 function customer(
   id: number,
@@ -300,7 +319,7 @@ export function restore(raw: string | null) {
           return a;
         const valid =
           old.pos &&
-          walkable(old.pos.x, old.pos.y) &&
+          walkable(old.pos.x, old.pos.y, true) &&
           old.pos.x % 5 === 0 &&
           old.pos.y % 5 === 0 &&
           Number.isInteger(old.stage) &&
@@ -310,7 +329,7 @@ export function restore(raw: string | null) {
           pos = valid ? old.pos : a.pos;
         const target =
           stage === o.items.length ? counter(o.slot) : products[o.items[stage]];
-        const path = route(pos, target);
+        const path = route(pos, target, true);
         return {
           ...a,
           order: o.id,
@@ -326,6 +345,7 @@ export function restore(raw: string | null) {
       const loaded: State = {
         ...s,
         ...v,
+        pos: safePosition(v.pos, v.owned.includes(5)),
         orders,
         policy: prices[v.policy] ? v.policy : 1,
         team,
@@ -446,7 +466,7 @@ function begin(s: State) {
     const j = s.queue.shift()!;
     const target = targetFor(s, j);
     if (!target) continue;
-    s.path = route(s.pos, target);
+    s.path = route(s.pos, target, s.owned.includes(5));
     s.job = j;
     s.wait = 0;
   }
@@ -477,7 +497,8 @@ function staffPath(from: Point, to: Point) {
   const key = from.x + "," + from.y + ">" + to.x + "," + to.y;
   const saved = staffPaths.get(key);
   if (saved) return saved;
-  const path = route(from, to);
+  // Staff always use the service side of the counter.
+  const path = route(from, to, true);
   if (staffPaths.size >= 96) staffPaths.clear();
   staffPaths.set(key, path);
   return path;
@@ -742,6 +763,11 @@ export function advance(
     s.report.invested += u.cost;
     s.money -= u.cost;
     s.owned = [...s.owned, i];
+    if (i === 5) {
+      const destination = s.path[s.path.length - 1];
+      s.pos = safePosition(s.pos, true);
+      if (destination) s.path = route(s.pos, destination, true);
+    }
     say(s, u.name + " · ¡Listo!");
   } else if (action === "return") {
     for (const n of s.bag) if (n < 3) s.stock[n]++;
@@ -755,7 +781,7 @@ export function advance(
       s.queue = [];
       s.job = null;
       s.wait = 0;
-      s.path = route(s.pos, point);
+      s.path = route(s.pos, point, has(5));
     } else if (action === "take" || action === "give") {
       const commands = pending(s);
       const planned = commands

@@ -249,3 +249,44 @@ for (const items of [[0], [2, 0], [1, 1], [3], [4]]) {
 console.log(
   "OK · Urgencia viable y límite exacto de entrega en caja, taller y CNC",
 );
+
+const insideCounter = { x: 60, y: 235 };
+const start = { x: 60, y: 285 };
+assert.deepEqual(route(start, insideCounter).at(-1), insideCounter);
+assert.deepEqual(route(start, insideCounter, true).at(-1), { x: 40, y: 235 });
+s = initial();
+s.money = 1000;
+s.pos = start;
+act("take", 0);
+assert.ok(s.path.some((p) => !walkable(p.x, p.y, true)));
+act("upgrade", 5);
+assert.equal(s.job.id, 0);
+assert.equal(s.job.kind, "take");
+let lastTile = s.pos;
+for (const p of s.path) {
+  assert.ok(walkable(p.x, p.y, true));
+  assert.ok(walkable(lastTile.x, p.y, true) && walkable(p.x, lastTile.y, true));
+  lastTile = p;
+}
+settle();
+assert.deepEqual(s.bag, [0]);
+assert.equal(s.money, 600);
+assert.deepEqual(restore(JSON.stringify({ ...s, pos: insideCounter })).pos, {
+  x: 40,
+  y: 235,
+});
+s = initial();
+s.money = 410;
+s.pos = insideCounter;
+act("upgrade", 5);
+assert.deepEqual(s.pos, { x: 40, y: 235 });
+for (const expanded of [false, true]) {
+  for (const target of [...products, { x: 30, y: 410 }, { x: 320, y: 375 }]) {
+    const path = route(start, target, expanded);
+    assert.deepEqual(path.at(-1), { x: target.x, y: target.y });
+    assert.ok(path.every((p) => walkable(p.x, p.y, expanded)));
+  }
+}
+console.log(
+  "OK · Mostrador ampliado, cambio en marcha y recuperación de partida",
+);

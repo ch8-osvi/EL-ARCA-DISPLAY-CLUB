@@ -527,7 +527,12 @@ export default function Game() {
                       " monedas. " +
                       (learning
                         ? "Sin límite de tiempo"
-                        : Math.ceil(o.time / 20) + " segundos")
+                        : Math.ceil(o.time / 20) + " segundos") +
+                      (agent >= 0
+                        ? ". Atiende " + roles[agent]
+                        : assigned(s, o)
+                          ? ". En la ruta de Noé"
+                          : "")
                     }
                     disabled={learning && !s.bag.length}
                     className={

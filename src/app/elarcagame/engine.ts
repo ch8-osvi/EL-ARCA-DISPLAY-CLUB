@@ -559,26 +559,51 @@ function work(s: State, index: number) {
   if (!s.owned.includes(index + 3)) return;
   if (!a.order) {
     if (s.clock % 10 !== 0 || s.hold[index]) return;
-    const reserved = pending(s)
-      .filter((j) => j.kind === "take")
-      .map((j) => j.id);
-    const choice = s.orders
+    // Allocate each unit to one customer, starting with explicit deliveries.
+    const commands = pending(s);
+    const reserved = [...s.bag];
+    for (const j of commands) {
+      if (j.kind === "take") reserved.push(j.id);
+      else {
+        for (const n of s.orders.find((o) => o.id === j.id)?.items ?? []) {
+          const k = reserved.indexOf(n);
+          if (k >= 0) reserved.splice(k, 1);
+        }
+      }
+    }
+    const candidates = s.orders
       .filter(
         (o) =>
           !o.entry &&
-          o.limit - o.time >= 40 &&
           owner(s, o.id) < 0 &&
           !assigned(s, o) &&
-          o.items[0] >= 3 === (index === 1) &&
-          o.items.every(
-            (n) =>
-              !s.bag.includes(n) &&
-              !reserved.includes(n) &&
-              (n >= 3 || freeStock(s, n) >= copies(o.items, n)),
-          ),
+          o.items[0] >= 3 === (index === 1),
       )
-      .sort((l, r) => l.time - r.time)
-      .find((o) => serviceTicks(a.pos, o, index) <= o.time);
+      .sort((l, r) => l.time - r.time);
+    const personal = new Set<number>();
+    const protect = (o: Order) => {
+      for (const n of o.items) {
+        const k = reserved.indexOf(n);
+        if (k < 0) continue;
+        reserved.splice(k, 1);
+        personal.add(o.id);
+      }
+    };
+    for (const o of candidates) if (readyFor(reserved, o.items)) protect(o);
+    for (const o of candidates) if (!personal.has(o.id)) protect(o);
+    const choice = candidates.find(
+      (o) =>
+        !personal.has(o.id) &&
+        o.limit - o.time >= 40 &&
+        o.items.every(
+          (n) =>
+            n >= 3 ||
+            freeStock(s, n) >=
+              copies(o.items, n) +
+                commands.filter((j) => j.kind === "take" && j.id === n).length,
+        ) &&
+        serviceTicks(a.pos, o, index) <= o.time,
+    );
     if (!choice) return;
     a.order = choice.id;
     a.stage = 0;

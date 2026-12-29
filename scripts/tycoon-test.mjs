@@ -135,8 +135,9 @@ s.auto = true;
 let revenue = 0,
   spend = 0,
   missed = 0;
-for (let t = 0; t < 36000; t++) {
+for (let t = 0; t < 360000; t++) {
   tick();
+  if (t % 997 === 996) s = restore(JSON.stringify(s));
   if (t % 120 === 0) {
     for (let i = 0; i < 3; i++) {
       const demand = s.orders
@@ -155,7 +156,7 @@ for (let t = 0; t < 36000; t++) {
   }
 }
 console.log({
-  days: 10,
+  days: s.clock / 3600,
   sales: s.sales,
   missed,
   revenue,
@@ -216,6 +217,39 @@ for (let i = 0; i < 6; i++) {
 assert.equal(s.report.bonus, 45);
 assert.equal(s.money, 100 + s.report.revenue + s.report.bonus - s.report.cost);
 console.log("OK · Precios, cola guardada, comisión y premio único");
+
+for (const queued of [false, true]) {
+  s = initial(false);
+  s.delay = 1000;
+  s.orders.length = 2;
+  s.orders[1].items = [0];
+  s.orders[0].time = 400;
+  s.orders[1].time = 500;
+  act("take", 0);
+  if (queued) act("give", 2);
+  s.owned = [3];
+  tick(10);
+  assert.equal(s.team[0].order, queued ? 1 : 2, "repartir pedidos iguales");
+  s = restore(JSON.stringify(s));
+  if (!queued) act("give", 1);
+  tick(250);
+  assert.equal(s.sales, 2);
+  assert.equal(s.stock[0], 3);
+  assert.equal(s.report.commission, 5);
+  assert.equal(s.bag.length, 0);
+}
+s = initial(false);
+s.orders.length = 2;
+s.orders[1].items = [0];
+s.stock[0] = 1;
+s.owned = [3];
+act("take", 0);
+act("give", 1);
+tick(10);
+assert.equal(s.team[0].order, 0, "respetar la última unidad de Noé");
+tick(100);
+assert.equal(s.sales, 1);
+assert.equal(s.stock[0], 0);
 
 s = initial(false);
 s.clock = 9;

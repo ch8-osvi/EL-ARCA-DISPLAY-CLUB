@@ -173,6 +173,7 @@ try {
       );
       // A fresh test page uses a local fixture, independent of any player's save.
       await page.addInitScript(() => {
+        if (sessionStorage.getItem("staff-test")) return;
         const k = "arca.tycoon.v2";
         const s = JSON.parse(localStorage.getItem(k));
         s.orders = [
@@ -211,6 +212,47 @@ try {
       await page
         .locator('.noe[data-x="30"][data-y="405"]')
         .waitFor({ timeout: 5000 });
+      await page.evaluate(() => sessionStorage.setItem("staff-test", "1"));
+      await page.addInitScript(() => {
+        const k = "arca.tycoon.v2";
+        const s = JSON.parse(localStorage.getItem(k));
+        s.orders = [1, 2].map((id) => ({
+          id,
+          slot: id - 1,
+          items: [0],
+          time: 500 + id * 20,
+          entry: 0,
+          limit: 900,
+          policy: 1,
+        }));
+        s.money = 100;
+        s.auto = false;
+        s.report.streak = 0;
+        s.report.commission = 0;
+        s.next = 4;
+        s.owned = [3];
+        s.bag = [0];
+        s.stock[0] = 1;
+        s.delay = 500;
+        s.departed = [];
+        localStorage.setItem(k, JSON.stringify(s));
+      });
+      await page.reload();
+      const handled = page.locator(".bubble.handled");
+      await handled.waitFor({ timeout: 4000 });
+      assert.equal(
+        await handled.getAttribute("aria-label"),
+        "Entregar pedido 2",
+      );
+      assert.match(await handled.getAttribute("aria-description"), /Atiende/);
+      await page.locator(".bubble.got").click();
+      await page
+        .getByText("145", { exact: true })
+        .waitFor({ timeout: 12000 })
+        .catch(async (error) => {
+          console.log(width, await page.locator("body").innerText());
+          throw error;
+        });
       assert.deepEqual(errors, []);
       console.log(width, "OK");
       await page.close();

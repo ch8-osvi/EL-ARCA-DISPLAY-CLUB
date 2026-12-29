@@ -1,7 +1,9 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import os from "node:os";
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch({
+  channel: process.env.TYCOON_BROWSER || "chrome",
+});
 try {
   await Promise.all(
     [320, 390, 1280].map(async (width) => {
@@ -25,6 +27,96 @@ try {
       await page.screenshot({
         path: os.tmpdir() + "/tycoon-map-" + width + ".png",
       });
+      const press = async (name) =>
+        width === 1280 ? button(name).click() : button(name).tap();
+      const shot = async (name) =>
+        page.screenshot({
+          path: os.tmpdir() + "/arca-" + name + "-" + width + ".png",
+        });
+      const cash = async (amount) =>
+        page
+          .locator("header strong span")
+          .filter({ hasText: new RegExp("^" + amount + "$") })
+          .waitFor({ timeout: 7500 });
+      assert.equal(await page.locator(".bubble").count(), 1);
+      assert.equal(await page.locator(".ticket").innerText(), "25");
+      assert.ok(await button("Confitura").isDisabled());
+      await press("Refresco");
+      await page.locator(".bubble.got").waitFor({ timeout: 6000 });
+      await shot("entrega");
+      await page.reload();
+      await page.locator(".bubble.got").waitFor({ timeout: 5000 });
+      await press("Entregar pedido 1");
+      await cash(125);
+      await button("Entregar pedido 3").waitFor({ timeout: 8500 });
+      await shot("doble");
+      const bubbles = await page.locator(".ticket").evaluateAll((els) =>
+        els
+          .map((e) => e.getBoundingClientRect())
+          .map((r) => [r.x, r.right])
+          .sort((a, b) => a[0] - b[0]),
+      );
+      assert.ok(bubbles[0][1] < bubbles[1][0]);
+      assert.equal(
+        await button("Entregar pedido 3").locator(".ticket").innerText(),
+        "40",
+      );
+      await press("Accesorios");
+      await page.locator(".bubble.got").waitFor({ timeout: 5000 });
+      await press("Entregar pedido 3");
+      await press("Refresco");
+      await shot("ruta");
+      assert.match(
+        await page.locator(".hint").innerText(),
+        /Cobrar 40.*Refresco/,
+      );
+      await cash(165);
+      await press("Confitura");
+      await press("Entregar pedido 2");
+      await cash(210);
+      await press("Pedidos");
+      assert.ok(
+        await page
+          .locator("[role=dialog]")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      );
+      assert.equal(
+        await page
+          .locator("[role=dialog]")
+          .evaluate((el) => el.contains(document.activeElement)),
+        true,
+      );
+      assert.match(
+        await page.locator(".salesLog").innerText(),
+        /Funda · \+40 a caja/,
+      );
+      await shot("cuentas");
+      await press("Volver al juego");
+      await press("Tienda");
+      await press("Volver al juego");
+      await press("Mejoras");
+      await press("Volver al juego");
+      await page.reload();
+      await cash(210);
+      await press("Pausa");
+      await press("Practicar con Noé");
+      await cash(100);
+      await press("Refresco");
+      await page.locator(".got").waitFor({ timeout: 5000 });
+      await press("Entregar pedido 1");
+      await cash(125);
+      await press("Pausa");
+      await press("Volver a mi partida");
+      await cash(210);
+      await press("Pausa");
+      await press("Practicar con Noé");
+      await cash(100);
+      await page.reload();
+      await cash(210);
+      await press("Pausa");
+      await press("Reiniciar partida");
+      await press("Sí, borrar todo el progreso");
+      await press("Omitir guía");
       assert.equal(await page.locator(".bubble").count(), 3);
       const r = await page.locator(".room").boundingBox();
       const tap = (x, y) =>

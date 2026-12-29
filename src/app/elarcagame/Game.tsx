@@ -6,6 +6,8 @@ import {
   price,
   prices,
   quote,
+  replacementCost,
+  orderName,
   owner,
   freeStock,
   pending,
@@ -76,8 +78,39 @@ function Summary({ r, title }: { r: State["report"]; title: string }) {
   );
 }
 export default function Game() {
-  const [s, set] = useState(initial);
-  const [menu, open] = useState("");
+  const [s, set] = useState(() => initial());
+  const [original, setOriginal] = useState<State | null>(null);
+  function rehearse() {
+    setOriginal(s);
+    set({ ...initial(), sound: s.sound, low: s.low });
+    showYesterday(false);
+    open("");
+  }
+  function resumeOriginal() {
+    if (!original) return;
+    last.current = original.sales;
+    set(original);
+    setOriginal(null);
+    open("");
+  }
+  const [menu, setMenu] = useState("");
+  const panel = useRef<HTMLElement | null>(null);
+  function open(label: string) {
+    if (label === "Tienda" || label === "Mejoras")
+      set((old) => advance(old, "visit", label === "Tienda" ? 3 : 4));
+    setMenu(label);
+  }
+  useEffect(() => {
+    if (!menu) return;
+    const previous = document.activeElement;
+    const node = panel.current;
+    node?.focus({ preventScroll: true });
+    if (node) node.scrollTop = 0;
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus({ preventScroll: true });
+    };
+  }, [menu]);
   const [ready, start] = useState(false);
   const [error, warn] = useState(false);
   const audio = useRef<AudioContext | null>(null);
@@ -135,6 +168,7 @@ export default function Game() {
   useEffect(() => {
     if (!ready) return;
     function save() {
+      if (original) return;
       try {
         localStorage.setItem(key, JSON.stringify(s));
       } catch {
@@ -152,10 +186,30 @@ export default function Game() {
       save();
     window.addEventListener("pagehide", save);
     return () => window.removeEventListener("pagehide", save);
-  }, [s, ready, menu]);
+  }, [s, ready, menu, original]);
   useEffect(() => {
     function press(e: KeyboardEvent) {
-      if (e.key === "Escape") open((m) => (m ? "" : "Pausa"));
+      if (e.key === "Escape") open(menu ? "" : "Pausa");
+      if (menu && e.key === "Tab") {
+        const all = panel.current?.querySelectorAll<HTMLButtonElement>(
+          "button:not(:disabled)",
+        );
+        if (all?.length) {
+          const first = all[0],
+            last = all[all.length - 1];
+          if (
+            e.shiftKey &&
+            (document.activeElement === first ||
+              document.activeElement === panel.current)
+          ) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
       if (!menu && !e.repeat) {
         if (["1", "2", "3", "4", "5"].includes(e.key))
           act("take", Number(e.key) - 1);
@@ -196,19 +250,52 @@ export default function Game() {
           : "noe";
   const dest = s.path[s.path.length - 1];
   const has = (n: number) => s.owned.includes(n);
+  const learning = s.lesson === 1;
+  const pair = s.orders.find((o) => o.id === 2);
+  const help = learning
+    ? s.job?.kind === "give"
+      ? "Ya voy al mostrador a cobrar."
+      : s.bag.length
+        ? "2/2 · Toca la burbuja verde para entregar."
+        : s.job
+          ? "Voy a recoger el refresco…"
+          : "1/2 · Soy Noé. Toca la nevera para recoger un refresco."
+    : s.lesson === 2 && pair
+      ? readyFor(s.bag, pair.items)
+        ? "Toca el pedido doble para cobrar 45."
+        : s.bag.includes(0)
+          ? "Ahora toca las confituras."
+          : s.bag.includes(1)
+            ? "Ahora toca la nevera."
+            : "Pedido doble · Toca la nevera y las confituras."
+      : s.lesson === 3
+        ? "Abre Tienda para ver existencias, costes y precios."
+        : s.lesson === 4
+          ? "En Mejoras puedes abrir el taller y la CNC."
+          : "";
+  const actionName = (job: (typeof tasks)[number]) => {
+    if (job.kind === "take") return products[job.id].name;
+    const order = s.orders.find((o) => o.id === job.id);
+    return order ? "Cobrar " + quote(order) : "Entregar";
+  };
+  const routeLabel =
+    tasks.slice(0, 2).map(actionName).join(" → ") +
+    (tasks.length > 2 ? " · +" + (tasks.length - 2) : "");
   const message = error
     ? "Guardado local no disponible"
-    : s.notice && s.clock < s.until
-      ? s.notice
-      : empty
-        ? "Sin existencias · Repón en Tienda"
-        : tasks.length > 1
-          ? tasks.length + " acciones · Toca el suelo para cancelar"
-          : s.wait > 8
-            ? "Preparando el trabajo…"
-            : s.bag.length
-              ? "Toca un pedido o sigue recogiendo"
-              : "Toca el suelo para caminar o el producto para recoger";
+    : learning
+      ? help
+      : tasks.length
+        ? (s.wait > 8 ? "Preparando · " : "") + routeLabel
+        : s.notice && s.clock < s.until
+          ? s.notice
+          : help
+            ? help
+            : empty
+              ? "Sin existencias · Repón en Tienda"
+              : s.bag.length
+                ? "Toca un pedido o sigue recogiendo"
+                : "Toca el suelo para caminar o el producto para recoger";
   return (
     <main
       id="tycoon"
@@ -216,11 +303,12 @@ export default function Game() {
     >
       <section className="cabinet">
         <header>
-          <div className="brand">
-            EL ARCA<small>TYCOON</small>
+          <div className={original ? "brand demoBrand" : "brand"}>
+            EL ARCA<small>{original ? "PRÁCTICA" : "TYCOON"}</small>
           </div>
           <button
             aria-label="Pedidos"
+            aria-description="Ventas, pedidos y recibos"
             onClick={() => {
               showYesterday(false);
               open("Pedidos");
@@ -228,7 +316,11 @@ export default function Game() {
           >
             Ventas <b>{s.sales}</b>
           </button>
-          <strong>
+          <strong
+            key={s.sales}
+            className={s.sales ? "balanceFlash" : ""}
+            aria-label={"Saldo " + s.money + " monedas"}
+          >
             {art("coin")}
             <span className={s.money > 9999 ? "longCash" : ""}>
               {s.money.toLocaleString("en-US")}
@@ -256,13 +348,26 @@ export default function Game() {
           }}
         >
           <div className={"timepiece" + (shift.rush ? " rush" : "")}>
-            <small>DÍA {shift.day}</small>
-            {shift.name}
-            <small>
-              {Math.floor(shift.left / 60)}:
-              {String(shift.left % 60).padStart(2, "0")}
-            </small>
+            {learning ? (
+              <>
+                <small>GUÍA</small>Sin prisa
+              </>
+            ) : (
+              <>
+                <small>DÍA {shift.day}</small>
+                {shift.name}
+                <small>
+                  {Math.floor(shift.left / 60)}:
+                  {String(shift.left % 60).padStart(2, "0")}
+                </small>
+              </>
+            )}
           </div>
+          {s.rewardUntil > s.clock && (
+            <div className="award" role="status">
+              {art("star")}¡5 ventas seguidas! +45 {art("coin")}
+            </div>
+          )}
           <div className="glass" />
           <div className="column left" />
           <div className="column right" />
@@ -280,8 +385,24 @@ export default function Game() {
               <button
                 key={p.name}
                 aria-label={p.name}
+                disabled={learning && (i !== 0 || !!s.job || !!s.bag.length)}
+                aria-description={
+                  locked
+                    ? "Se abre con Mejoras"
+                    : i < 3
+                      ? freeStock(s, i) + " unidades libres"
+                      : "Estación de trabajo"
+                }
                 className={
-                  "station st" +
+                  ((learning && i === 0 && !s.bag.length && !s.job) ||
+                  (s.lesson === 2 &&
+                    pair &&
+                    !pair.entry &&
+                    i < 2 &&
+                    !s.bag.includes(i) &&
+                    !tasks.length)
+                    ? "coach station st"
+                    : "station st") +
                   i +
                   (tasks.some((j) => j.kind === "take" && j.id === i)
                     ? " selected"
@@ -296,6 +417,12 @@ export default function Game() {
                 }}
               >
                 {art(p.station)}
+                {tasks.some((j) => j.kind === "take" && j.id === i) && (
+                  <em className="sequence">
+                    {tasks.findIndex((j) => j.kind === "take" && j.id === i) +
+                      1}
+                  </em>
+                )}
                 <b>
                   {locked ? art("lock") : i < 3 ? art(p.art) : null}
                   {i < 3 ? freeStock(s, i) : i === 3 ? "Taller" : "CNC"}
@@ -351,8 +478,21 @@ export default function Game() {
               </span>
             )}
           </div>
+          {s.departed
+            .filter((o) => o.amount > 0)
+            .map((o) => (
+              <div
+                key={"cash" + o.id}
+                className="profit"
+                style={{ left: Math.max(9, slots[o.slot] / 4 - 6) + "%" }}
+              >
+                +{o.amount}
+                {art("coin")}
+              </div>
+            ))}
           {[...s.orders, ...s.departed].map((o) => {
             const leaving = "life" in o;
+            if (!leaving && o.entry > 40) return null;
             const agent = owner(s, o.id);
             const step = leaving ? o.life / 36 : 1 - o.entry / 40;
             const x =
@@ -377,70 +517,87 @@ export default function Game() {
                 style={locate(x, y)}
               >
                 {art(face(o.id))}
-                {leaving
-                  ? o.amount > 0 && (
-                      <div className="profit">
-                        +{o.amount}
-                        {art("coin")}
-                      </div>
-                    )
-                  : !o.entry && (
-                      <button
-                        aria-label={"Entregar pedido " + o.id}
-                        className={
-                          "bubble " +
-                          (agent >= 0
-                            ? "handled"
-                            : assigned(s, o)
-                              ? "onway"
-                              : readyFor(s.bag, o.items)
-                                ? "got"
-                                : o.time < 200
-                                  ? "urgent"
-                                  : "")
+                {!leaving && !o.entry && (
+                  <button
+                    aria-label={"Entregar pedido " + o.id}
+                    aria-description={
+                      orderName(o) +
+                      ", " +
+                      quote(o) +
+                      " monedas. " +
+                      (learning
+                        ? "Sin límite de tiempo"
+                        : Math.ceil(o.time / 20) + " segundos")
+                    }
+                    disabled={learning && !s.bag.length}
+                    className={
+                      ((learning && s.bag.length && !s.job) ||
+                      (s.lesson === 2 &&
+                        o.id === 2 &&
+                        readyFor(s.bag, o.items) &&
+                        !tasks.length)
+                        ? "bubble coach "
+                        : "bubble ") +
+                      (agent >= 0
+                        ? "handled"
+                        : assigned(s, o)
+                          ? "onway"
+                          : readyFor(s.bag, o.items)
+                            ? "got"
+                            : o.time < 200
+                              ? "urgent"
+                              : "")
+                    }
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      act("give", o.id);
+                    }}
+                  >
+                    <strong className="ticket">
+                      {art("coin")}
+                      {quote(o)}
+                    </strong>
+                    {o.time <= 200 && (
+                      <time
+                        className="deadline"
+                        aria-label={
+                          "Quedan " + Math.ceil(o.time / 20) + " segundos"
                         }
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          act("give", o.id);
-                        }}
                       >
-                        {o.time <= 200 && (
-                          <time
-                            className="deadline"
-                            aria-label={
-                              "Quedan " + Math.ceil(o.time / 20) + " segundos"
-                            }
-                          >
-                            {Math.ceil(o.time / 20)} s
-                          </time>
-                        )}
-                        {(agent >= 0 || assigned(s, o)) && (
-                          <em>
-                            {agent === 0
-                              ? "Caja"
-                              : agent === 1
-                                ? "Téc."
-                                : "Noé"}
-                          </em>
-                        )}
-                        {o.items.map((n, k) => (
-                          <span key={k}>
-                            {art(n === 2 ? accessory(o.id) : products[n].art)}
-                          </span>
-                        ))}
-                        <i
-                          style={{
-                            width: (o.time * 100) / o.limit + "%",
-                            background: o.time < 200 ? "#d44027" : "#67ac50",
-                          }}
-                        />
-                      </button>
+                        {learning
+                          ? "Sin límite"
+                          : Math.ceil(o.time / 20) + " s"}
+                      </time>
                     )}
+                    {(agent >= 0 || assigned(s, o)) && (
+                      <em>
+                        {agent === 0 ? "Caja" : agent === 1 ? "Téc." : "Noé"}
+                      </em>
+                    )}
+                    {o.items.map((n, k) => (
+                      <span key={k}>
+                        {art(n === 2 ? accessory(o.id) : products[n].art)}
+                      </span>
+                    ))}
+                    <i
+                      hidden={learning}
+                      style={{
+                        width: (o.time * 100) / o.limit + "%",
+                        background: o.time < 200 ? "#d44027" : "#67ac50",
+                      }}
+                    />
+                  </button>
+                )}
               </div>
             );
           })}
         </div>
-        <button className="hint" onClick={() => open("Pedidos")}>
+        <button
+          className="hint"
+          onClick={() => open("Pedidos")}
+          aria-label="Ruta y bolsa"
+          aria-description={message}
+        >
           <b>
             {s.bag.length}/{capacity(s)}
           </b>
@@ -451,7 +608,12 @@ export default function Game() {
               ))}
             </span>
           )}
-          <span>{message}</span>
+          {help && !s.bag.length && (
+            <span className="guideFace">{art("noe")}</span>
+          )}
+          <span role="status" aria-live="polite">
+            {message}
+          </span>
         </button>
         <footer>
           {[
@@ -459,7 +621,17 @@ export default function Game() {
             ["Personal", "local6"],
             ["Tienda", "cart"],
           ].map(([label, img]) => (
-            <button key={label} onClick={() => open(label)}>
+            <button
+              key={label}
+              disabled={learning}
+              className={
+                (s.lesson === 3 && label === "Tienda") ||
+                (s.lesson === 4 && label === "Mejoras")
+                  ? "coach"
+                  : ""
+              }
+              onClick={() => open(label)}
+            >
               {art(img)}
               {label}
             </button>
@@ -467,8 +639,36 @@ export default function Game() {
         </footer>
         {menu && (
           <div className="veil">
-            <section role="dialog" aria-label={menu}>
+            <section
+              ref={panel}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              aria-label={menu}
+            >
               <h2>{menu}</h2>
+              {original && (
+                <button onClick={resumeOriginal}>Volver a mi partida</button>
+              )}
+              {s.lesson > 0 &&
+                !original &&
+                (menu === "Pausa" || menu === "Pedidos") && (
+                  <button
+                    onClick={() => {
+                      act("skip");
+                      open("");
+                    }}
+                  >
+                    Omitir guía
+                  </button>
+                )}
+              {menu === "Tienda" && s.lesson === 4 && (
+                <p className="lessonText">
+                  Noé · El margen es el precio menos el coste de una unidad.
+                  Repón con el botón de cada artículo o activa la compra
+                  automática.
+                </p>
+              )}
               {menu === "Tienda" && (
                 <>
                   <div className="pricing">
@@ -527,7 +727,9 @@ export default function Game() {
                   <p>
                     {menu === "Personal"
                       ? "El equipo prioriza al cliente más urgente al que puede llegar a tiempo. Solo cobra por pedidos completados."
-                      : "Reserva mínima 10 · Saldo · " + s.money + " monedas"}
+                      : "Abre nuevas zonas con las ganancias. Reserva 10 · Saldo " +
+                        s.money +
+                        " monedas"}
                   </p>
                   {upgrades.map(
                     (u, i) =>
@@ -535,6 +737,14 @@ export default function Game() {
                         <div className="line" key={i}>
                           <span>
                             {u.name}
+                            {i === 1 && (
+                              <small>
+                                Reparaciones · Desde 65 a precio normal
+                              </small>
+                            )}
+                            {i === 2 && (
+                              <small>Pedidos CNC · 90 a precio normal</small>
+                            )}
                             {i === 6 && (
                               <small>+5 por venta de la tienda</small>
                             )}
@@ -615,8 +825,9 @@ export default function Game() {
                     />
                   </div>
                   <small>
-                    Toca los productos y luego la burbuja. Puedes encadenar
-                    varios toques. El suelo cancela la ruta.
+                    Toca los productos y luego la burbuja. El número de cada
+                    estación indica el orden de recogida. El suelo cancela la
+                    ruta.
                   </small>
                   {s.orders.map((o) => (
                     <div key={o.id} className="line">
@@ -641,8 +852,16 @@ export default function Game() {
                         </small>
                       </span>
                       <b>
-                        {Math.ceil(o.time / 20)} s
-                        <small>{quote(o)} monedas</small>
+                        {learning
+                          ? "Sin límite"
+                          : Math.ceil(o.time / 20) + " s"}
+                        <small>
+                          Cobro {quote(o)} · Coste {replacementCost(o)}
+                        </small>
+                        <small>
+                          Margen {quote(o) - replacementCost(o)} ·{" "}
+                          {prices[o.policy].name}
+                        </small>
                       </b>
                     </div>
                   ))}
@@ -650,7 +869,36 @@ export default function Game() {
                     Bolsa ·{" "}
                     {s.bag.map((i) => products[i].name).join(", ") || "vacía"}
                   </p>
-                  <button onClick={() => open("Tienda")}>
+                  {tasks.length > 0 && (
+                    <p>Ruta · {tasks.map(actionName).join(" → ")}</p>
+                  )}
+                  {s.receipts.length > 0 && (
+                    <details className="salesLog" open>
+                      <summary>Últimos cobros</summary>
+                      {s.receipts.map((r) => (
+                        <div key={r.id}>
+                          <b>
+                            #{r.id} · {r.label} · +
+                            {r.amount + r.tip + r.extra - r.fee} a caja
+                          </b>
+                          <small>
+                            {prices[r.policy].name} · Venta {r.amount} · Coste{" "}
+                            {r.cost} · Margen {r.amount - r.cost}
+                          </small>
+                          <small>
+                            Propina +{r.tip} · Sucursal +{r.extra} · Comisión −
+                            {r.fee}
+                            {r.reward ? " · Premio aparte +" + r.reward : ""}
+                          </small>
+                        </div>
+                      ))}
+                      <small>
+                        El coste se paga al reponer. El margen descuenta ese
+                        coste, sin propinas ni comisiones.
+                      </small>
+                    </details>
+                  )}
+                  <button disabled={learning} onClick={() => open("Tienda")}>
                     Gestionar stock
                   </button>
                   <Summary
@@ -683,9 +931,20 @@ export default function Game() {
                   <button onClick={() => set({ ...s, low: !s.low })}>
                     Calidad · {s.low ? "Baja" : "Alta"}
                   </button>
-                  <button onClick={() => open("¿Borrar partida?")}>
-                    Reiniciar partida
-                  </button>
+                  {!original && s.lesson !== 1 && (
+                    <>
+                      <button onClick={rehearse}>Practicar con Noé</button>
+                      <small>
+                        Tu partida queda en pausa. Vuelve desde este menú sin
+                        perder el progreso.
+                      </small>
+                    </>
+                  )}
+                  {!original && (
+                    <button onClick={() => open("¿Borrar partida?")}>
+                      Reiniciar partida
+                    </button>
+                  )}
                 </>
               )}
               {menu === "¿Borrar partida?" && (
@@ -699,7 +958,7 @@ export default function Game() {
                 </button>
               )}
               <button className="resume" onClick={() => open("")}>
-                Volver al juego
+                {original ? "Continuar práctica" : "Volver al juego"}
               </button>
             </section>
           </div>

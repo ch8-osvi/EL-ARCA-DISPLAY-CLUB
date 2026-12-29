@@ -198,9 +198,33 @@ function customer(
 ): Order {
   return { id, slot, items, policy: 1, limit: 900, time: 900, entry };
 }
-export function initial() {
+export function replacementCost(o: Order) {
+  return o.items.reduce((sum, n) => sum + products[n].cost, 0);
+}
+export function itemName(n: number, id: number) {
+  return n === 2 ? ["Funda", "Cable", "Cargador"][id % 3] : products[n].name;
+}
+export function orderName(o: Order) {
+  return o.items.map((n) => itemName(n, o.id)).join(" + ");
+}
+type Receipt = {
+  id: number;
+  label: string;
+  amount: number;
+  cost: number;
+  tip: number;
+  fee: number;
+  extra: number;
+  reward: number;
+  policy: number;
+  staff: boolean;
+};
+export function initial(guided = true) {
   return {
     version: 2,
+    lesson: guided ? 1 : 0,
+    receipts: [] as Receipt[],
+    rewardUntil: 0,
     policy: 1,
     money: 100,
     xp: 0,
@@ -208,11 +232,13 @@ export function initial() {
     rep: 3,
     stock: [5, 5, 5, 0, 0],
     bag: [] as number[],
-    orders: [
-      customer(1, 0, [0], 0),
-      customer(2, 1, [1], 0),
-      customer(3, 2, [2], 0),
-    ],
+    orders: guided
+      ? [customer(1, 0, [0], 0)]
+      : [
+          customer(1, 0, [0], 0),
+          customer(2, 1, [1], 0),
+          customer(3, 2, [2], 0),
+        ],
     next: 4,
     delay: 100,
     sound: true,
@@ -259,6 +285,8 @@ export function restore(raw: string | null) {
       for (const i of v.bag || []) if (i >= 0 && i < 3) v.stock[i]++;
       return {
         ...s,
+        lesson: 0,
+        orders: initial(false).orders,
         money: v.money,
         xp: v.xp,
         sales: v.sales,
@@ -345,6 +373,8 @@ export function restore(raw: string | null) {
       const loaded: State = {
         ...s,
         ...v,
+        lesson: [1, 2, 3, 4].includes(v.lesson) ? v.lesson : 0,
+        receipts: Array.isArray(v.receipts) ? v.receipts.slice(0, 5) : [],
         pos: safePosition(v.pos, v.owned.includes(5)),
         orders,
         policy: prices[v.policy] ? v.policy : 1,
@@ -393,9 +423,9 @@ function say(s: State, msg: string) {
 
 export const shiftTicks = 3600;
 export function period(s: State) {
-  const n = s.clock % shiftTicks;
+  const n = s.lesson === 1 ? 0 : s.clock % shiftTicks;
   return {
-    day: 1 + Math.floor(s.clock / shiftTicks),
+    day: s.lesson === 1 ? 1 : 1 + Math.floor(s.clock / shiftTicks),
     name: n < 1200 ? "Mañana" : n < 2400 ? "Hora punta" : "Tarde",
     rush: n >= 1200 && n < 2400,
     left: Math.ceil((1200 - (n % 1200)) / 20),
@@ -634,6 +664,7 @@ function invite(s: State) {
             : 860;
   o.policy = s.policy;
   o.time = o.limit = Math.round(o.time * prices[s.policy].patience);
+  if (s.sales < 5 && s.clock < 1200) o.limit = o.time = Math.max(o.time, 1200);
   s.orders.push(o);
   s.delay = Math.round(
     prices[s.policy].delay *
@@ -657,6 +688,7 @@ function finish(s: State, o: Order, paid: boolean, staff = false) {
 
   const amount = paid ? quote(o) : 0;
   if (paid) {
+    const previousBonus = s.report.bonus;
     s.money += amount + tip + extra - fee;
     s.report.commission += fee;
     if (!staff) {
@@ -668,6 +700,23 @@ function finish(s: State, o: Order, paid: boolean, staff = false) {
         say(s, "¡5 ventas seguidas! +45 monedas");
       }
     }
+    const reward = s.report.bonus - previousBonus;
+    if (reward) s.rewardUntil = s.clock + 60;
+    s.receipts = [
+      {
+        id: o.id,
+        label: orderName(o),
+        amount,
+        cost: replacementCost(o),
+        fee,
+        extra,
+        tip,
+        reward,
+        policy: o.policy,
+        staff,
+      },
+      ...s.receipts,
+    ].slice(0, 5);
     s.report.sales++;
     s.report.revenue += amount + tip + extra;
     s.report.tips += tip;
@@ -699,6 +748,17 @@ function finish(s: State, o: Order, paid: boolean, staff = false) {
     amount: amount + tip + extra - fee,
   });
   s.orders = s.orders.filter((a) => a.id !== o.id);
+  if (s.lesson === 1 && paid) {
+    s.lesson = 2;
+    s.clock = 0;
+    s.until = 0;
+    const pair = customer(2, 1, [0, 1], 40),
+      accessory = customer(3, 2, [2], 90);
+    pair.time = pair.limit = 1800;
+    accessory.time = accessory.limit = 1500;
+    s.orders = [pair, accessory];
+    s.delay = 300;
+  } else if (s.lesson === 2 && o.id === 2) s.lesson = 3;
   if (s.job?.kind === "give" && s.job.id === o.id) {
     s.job = null;
     s.path = [];
@@ -746,6 +806,25 @@ export function advance(
   };
   const has = (n: number) => s.owned.includes(n);
   const p = products[i];
+  if (action === "skip") {
+    if (s.lesson === 1) {
+      s.orders.push(customer(2, 1, [1], 0), customer(3, 2, [2], 0));
+      s.clock = 0;
+      s.until = 0;
+    }
+    s.lesson = 0;
+    return s;
+  }
+  if (action === "visit") {
+    if (i === 3 && s.lesson === 3) s.lesson = 4;
+    if (i === 4 && s.lesson === 4) s.lesson = 0;
+    return s;
+  }
+  if (s.lesson === 1 && action !== "tick" && action !== "walk") {
+    if (action === "take" && (i !== 0 || s.bag.length || s.job)) return prev;
+    if (action === "give" && !s.bag.includes(0)) return prev;
+    if (action !== "give" && action !== "take") return prev;
+  }
   if (action === "policy" && prices[i]) {
     s.policy = i;
   } else if (action === "buy" && p && i < 3 && s.money >= p.cost) {
@@ -778,6 +857,8 @@ export function advance(
     s.path = [];
   } else if (["walk", "take", "give"].includes(action)) {
     if (action === "walk" && point) {
+      if (s.job || s.queue.length)
+        say(s, "Ruta cancelada · Conservas la bolsa");
       s.queue = [];
       s.job = null;
       s.wait = 0;
@@ -826,11 +907,12 @@ export function advance(
       }
     }
   } else if (action === "tick") {
+    const learning = s.lesson === 1;
     s.clock++;
     s.departed = s.departed.filter((o) => --o.life > 0);
     for (const o of s.orders) {
       if (o.entry > 0) o.entry--;
-      else if (--o.time <= 0) finish(s, o, false);
+      else if (!learning && --o.time <= 0) finish(s, o, false);
     }
     if (s.path.length) {
       const next = s.path[0];
@@ -851,6 +933,7 @@ export function advance(
       } else if (--s.wait === 0) arrive(s);
     }
 
+    if (learning) return s;
     begin(s);
     work(s, 0);
     work(s, 1);

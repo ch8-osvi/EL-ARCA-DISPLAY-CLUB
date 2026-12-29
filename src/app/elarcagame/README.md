@@ -2,6 +2,12 @@
 
 Abre `/elarcagame` con `npm run dev`. La simulación usa React y TypeScript con pasos de 50 ms, transiciones CSS y un plano con ocho direcciones. Los productos y cobros son ficticios. El juego no usa las API del negocio. Se excluye su ruta de los dos sistemas de analítica comercial.
 
+## Primera partida
+
+Noé comienza con un único refresco y sin límite de tiempo. Al tocar la nevera espera a que la burbuja se ilumine y tócala para cobrar. La siguiente visita enseña el pedido doble y los accesorios. Las pistas continúan en Tienda y Mejoras. Las partidas antiguas conservan su progreso. En Pausa puedes omitir la guía o elegir «Practicar con Noé» para repetirla sin guardar encima de tu partida. Al recargar durante la práctica se recupera la partida original.
+
+Cada burbuja indica el precio acordado. En Ventas se conservan los últimos cinco recibos, con coste de reposición, margen, propina, comisiones y premios. A precio normal, el refresco se vende por 25 y cuesta 10. La funda, el cable y el cargador se venden por 40 y cuestan 16. La compra de stock descuenta el coste una sola vez.
+
 ## Controles
 
 - Toca el suelo para caminar y cancelar tareas pendientes. Toca estaciones y pedidos para encadenar acciones. Puedes pulsar la nevera, las confituras y las dos burbujas sin esperar entre toques. Noé recoge y entrega en ese orden. La bolsa empieza con cuatro espacios y puede ampliarse a ocho. Las teclas 1 a 5 eligen estaciones. Espacio entrega con el foco fuera de los botones.
@@ -21,4 +27,4 @@ Con Node 24 ejecuta `node scripts/tycoon-test.mjs`, `npm run lint` y `npm run bu
 
 La rama feature/arca-tycoon desactiva la publicación automática. Tras compilar, ejecuta `node scripts/tycoon-preview.mjs` con el proyecto Vercel vinculado. Desde el directorio que imprime usa `vercel deploy --prebuilt` para preview con el SHA como metadato. Solo se incluyen HTML, archivos de cliente y recursos gráficos. No promover a producción.
 
-Para volver a la versión anterior conserva su URL de vista previa o revierte los commits posteriores a 710c3c6 en orden inverso sobre la rama de trabajo.
+Para volver a la versión anterior conserva su URL de vista previa o revierte los commits posteriores a 4ab9796 en orden inverso sobre la rama de trabajo.

@@ -2,12 +2,14 @@
 import { useState, useEffect, useRef } from "react";
 import {
   initial,
+  artSrc,
   period,
   price,
   prices,
   quote,
   replacementCost,
-  orderName,
+  catalog,
+  skuFor,
   owner,
   freeStock,
   pending,
@@ -18,13 +20,14 @@ import {
   advance,
   capacity,
   readyFor,
-  pack,
   key,
   products,
   slots,
   upgrades,
   type Point,
 } from "./engine";
+import { Warehouse, Pricing } from "./Warehouse";
+import { Sample } from "./Accessories";
 import { Badge } from "./Workshop";
 import { Bench } from "./Bench";
 import { Agenda, Harbor } from "./Harbor";
@@ -43,25 +46,28 @@ import {
 import "./tycoon.css";
 import "./harbor.css";
 import "./workshop.css";
-import { Desk, Supply } from "./Desk";
+import { Desk } from "./Desk";
 import { market, services } from "./engine";
 function art(name: string, cls = "") {
+  return <img className={cls} draggable={false} alt="" src={artSrc(name)} />;
+}
+function GameTitle({ demo, artwork }: { demo: boolean; artwork?: string }) {
   return (
-    <img
-      className={cls}
-      draggable={false}
-      alt=""
-      src={
-        "/elarcagame/" +
-        name +
-        (["charger", "cable", "mica", "agua", "faro"].includes(name)
-          ? ".svg"
-          : ".webp")
-      }
-    />
+    <div className={demo ? "brand demoBrand" : "brand"}>
+      {artwork && !demo ? (
+        <img
+          src={artwork}
+          alt="EL ARCA TYCOON"
+          style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+        />
+      ) : (
+        <>
+          EL ARCA<small>{demo ? "PRÁCTICA" : "TYCOON"}</small>
+        </>
+      )}
+    </div>
   );
 }
-const accessory = (id: number) => ["phone", "cable", "mica"][id % 3];
 
 const locate = (x: number, y: number) => ({
   left: x / 4 + "%",
@@ -130,7 +136,9 @@ export default function Game() {
   const order = s.orders.find((o) => o.id === s.challenge);
   const menu = order ? products[challengeKind(order)].name : screen;
   const [service, setService] = useState(0);
+  const [trial, rotate] = useState(11);
   const rehearsal = {
+    sku: practice === 2 ? trial : undefined,
     part:
       practice === 3
         ? service * 3 + ((service + (s.skill ? s.drills : 0)) % 3)
@@ -151,8 +159,8 @@ export default function Game() {
     }
     if (label === "Pausa") audio.current.stop();
     else if (label && menu !== "Pausa") play(4);
-    if (label === "Tienda" || label === "Mejoras")
-      set((old) => advance(old, "visit", label === "Tienda" ? 3 : 4));
+    if (label === "Almacén" || label === "Mejoras")
+      set((old) => advance(old, "visit", label === "Almacén" ? 3 : 4));
     setMenu(label);
   }
   useEffect(() => {
@@ -349,18 +357,18 @@ export default function Game() {
       : s.bag.length
         ? "2/2 · Toca la burbuja verde para entregar."
         : s.job
-          ? "Voy a recoger el refresco…"
-          : "1/2 · Soy Noé. Toca la nevera para recoger un refresco."
+          ? "Voy a recoger la Tukola…"
+          : "1/2 · Soy Noé. Toca la nevera para recoger una Tukola."
     : s.lesson === 2 && pair
       ? readyFor(s.bag, pair.items)
         ? "Toca el pedido doble para cobrar 45."
         : s.bag.includes(0)
-          ? "Ahora toca las confituras."
+          ? "Ahora toca el Pelly."
           : s.bag.includes(1)
             ? "Ahora toca la nevera."
-            : "Pedido doble · Toca la nevera y las confituras."
+            : "Pedido doble · Toca la nevera y el Pelly."
       : s.lesson === 3
-        ? "Abre Tienda para ver existencias, costes y precios."
+        ? "Abre Almacén para ver existencias, costes y precios."
         : s.lesson === 4
           ? "En Mejoras puedes abrir el taller y la CNC."
           : "";
@@ -395,7 +403,7 @@ export default function Game() {
             : help
               ? help
               : empty
-                ? "Sin existencias · Repón en Tienda"
+                ? "Sin existencias · Repón en Almacén"
                 : s.bag.length
                   ? "Toca un pedido o sigue recogiendo"
                   : s.eventStatus === 0
@@ -449,9 +457,7 @@ export default function Game() {
       <Desk s={s} act={act} open={open} side={false} hidden={!!menu} />
       <section className="cabinet">
         <header inert={!!menu}>
-          <div className={original ? "brand demoBrand" : "brand"}>
-            EL ARCA<small>{original ? "PRÁCTICA" : "TYCOON"}</small>
-          </div>
+          <GameTitle demo={!!original} />
           <button
             aria-label="Pedidos"
             aria-description="Ventas, pedidos y recibos"
@@ -578,13 +584,20 @@ export default function Game() {
                   e.stopPropagation();
                   if (locked) open("Mejoras");
                   else if (i === 0 && market(s).length > 3) open("Nevera");
-                  else if (i < 3 && !freeStock(s, i)) open("Tienda");
+                  else if (i < 3 && !freeStock(s, i)) open("Almacén");
                   else act("take", i);
                 }}
               >
                 {art(p.station)}
-                {i === 0 && (has(8) || s.sales >= 3) && (
+                {i === 1 && (
+                  <span className="snackRow" aria-hidden="true">
+                    {art("pelly")}
+                    {art("pelly")}
+                  </span>
+                )}
+                {i === 0 && (
                   <span className="coldRow" aria-hidden="true">
+                    {art("tukola", freeStock(s, 0) ? "" : "soldOut")}
                     {s.sales >= 3 &&
                       art("agua", freeStock(s, 5) ? "" : "soldOut")}
                     {has(8) && art("faro", freeStock(s, 6) ? "" : "soldOut")}
@@ -777,8 +790,10 @@ export default function Game() {
                       <span key={k}>
                         {n === 3 && o.part !== undefined ? (
                           <Badge part={o.part} />
+                        ) : n === 2 ? (
+                          <Sample {...catalog[skuFor(o)]} />
                         ) : (
-                          art(n === 2 ? accessory(o.id) : products[n].art)
+                          art(products[n].art)
                         )}
                       </span>
                     ))}
@@ -823,13 +838,13 @@ export default function Game() {
           {[
             ["Mejoras", "upgrade"],
             ["Personal", "local6"],
-            ["Tienda", "cart"],
+            ["Almacén", "cart"],
           ].map(([label, img]) => (
             <button
               key={label}
               disabled={learning}
               className={
-                (s.lesson === 3 && label === "Tienda") ||
+                (s.lesson === 3 && label === "Almacén") ||
                 (s.lesson === 4 && label === "Mejoras")
                   ? "coach"
                   : ""
@@ -914,8 +929,8 @@ export default function Game() {
                         </button>
                       );
                     })}
-                  <button onClick={() => open("Tienda")}>
-                    Reponer en Tienda
+                  <button onClick={() => open("Almacén")}>
+                    Reponer en Almacén
                   </button>
                 </>
               )}
@@ -953,6 +968,8 @@ export default function Game() {
                     if (order) act("resolve", q);
                     else {
                       if (practice >= 3) act("drill");
+                      if (practice === 2)
+                        rotate((n) => (n + 8) % catalog.length);
                       open("Pausa");
                     }
                   }}
@@ -965,9 +982,7 @@ export default function Game() {
               {menu === "Mejoras" && has(6) && (
                 <button onClick={() => open("Jagua")}>Gestionar Jagua</button>
               )}
-              {menu === "Tienda" && has(6) && (
-                <button onClick={() => open("Jagua")}>Gestionar Jagua</button>
-              )}
+
               {original && (
                 <button onClick={resumeOriginal}>Volver a mi partida</button>
               )}
@@ -983,70 +998,17 @@ export default function Game() {
                     Omitir guía
                   </button>
                 )}
-              {menu === "Tienda" && s.lesson === 4 && (
+              {menu === "Almacén" && s.lesson === 4 && (
                 <p className="lessonText">
-                  Noé · El margen es el precio menos el coste de una unidad.
-                  Repón con el botón de cada artículo o activa la compra
-                  automática.
+                  Noé · Compra aquí para reponer. La ganancia por unidad es lo
+                  que te queda después de pagar el producto.
                 </p>
               )}
-              {menu === "Tienda" && (
-                <>
-                  <div className="pricing">
-                    {prices.map((p, i) => (
-                      <button
-                        key={p.name}
-                        aria-pressed={s.policy === i}
-                        onClick={() => act("policy", i)}
-                      >
-                        {p.name}
-                      </button>
-                    ))}
-                  </div>
-                  <small>
-                    {prices[s.policy].detail} Solo para pedidos nuevos.
-                  </small>
-                  {market(s).map((i) => {
-                    const p = products[i];
-                    return (
-                      <div className="line" key={i}>
-                        {art(p.art)}
-                        <span>
-                          {p.name} × {s.stock[i]}
-                          <small>
-                            Coste {p.cost} · Venta {price(i, s.policy)}
-                          </small>
-                          <small>
-                            Margen +{price(i, s.policy) - p.cost} · Libres{" "}
-                            {freeStock(s, i)}
-                          </small>
-                        </span>
-                        <button
-                          disabled={s.money < p.cost}
-                          onClick={() => act("buy", i)}
-                        >
-                          +{pack(s.money, i)} · {pack(s.money, i) * p.cost}{" "}
-                          {art("coin", "moneyIcon")}
-                        </button>
-                      </div>
-                    );
-                  })}
-                  {has(1) && <Supply s={s} act={act} />}
-                  <button aria-pressed={s.auto} onClick={() => act("auto")}>
-                    Reposición automática · {s.auto ? "Sí" : "No"}
-                  </button>
-                  <small>
-                    Repone mercancía con una unidad libre o menos y piezas
-                    agotadas. Reserva 20 monedas. La compra manual puede usar
-                    esa reserva.
-                  </small>
-                  <button
-                    disabled={!s.bag.length}
-                    onClick={() => act("return")}
-                  >
-                    Devolver productos a la tienda
-                  </button>
-                </>
+              {menu === "Almacén" && (
+                <Warehouse s={s} act={act} open={open} art={art} />
+              )}
+              {menu === "Precios de venta" && (
+                <Pricing s={s} act={act} open={open} />
               )}
               {(menu === "Mejoras" || menu === "Personal") && (
                 <>
@@ -1177,10 +1139,7 @@ export default function Game() {
                     <div key={o.id} className="line">
                       {art(face(o.id))}
                       <span>
-                        #{o.id} {taskTitle(o)}
-                        {challengeKind(o) === 2 && o.items.length > 1
-                          ? " · " + orderName(o)
-                          : ""}{" "}
+                        #{o.id} {taskTitle(o)}{" "}
                         <small>
                           {neighbor(o.id)[0]} · {neighbor(o.id)[1]} · Prefiere{" "}
                           {neighbor(o.id)[3]}
@@ -1248,7 +1207,7 @@ export default function Game() {
                       </small>
                     </details>
                   )}
-                  <button disabled={learning} onClick={() => open("Tienda")}>
+                  <button disabled={learning} onClick={() => open("Almacén")}>
                     Gestionar stock
                   </button>
                   <Summary
@@ -1272,8 +1231,8 @@ export default function Game() {
                     Atiende pronto para ganar propinas. La reputación atrae más
                     visitas. En hora punta hay menos tiempo.
                     <br />
-                    Teclas 1–5 para recoger, 6 para agua y 7 para Faro. Espacio
-                    entrega. Esc para pausar.
+                    Teclas 1–5 para recoger, 6 para Ciego Montero y 7 para Faro.
+                    Espacio entrega. Esc para pausar.
                   </p>
                   <button onClick={() => set({ ...s, sound: !s.sound })}>
                     Sonido · {s.sound ? "Sí" : "No"}
@@ -1297,7 +1256,7 @@ export default function Game() {
                   <button onClick={() => act("summary")}>
                     Resumen diario · {s.showClose ? "Sí" : "No"}
                   </button>
-                  <strong>Taller y CNC</strong>
+                  <strong>Accesorios, taller y CNC</strong>
                   <div className="benchOptions">
                     {skillNames.map((label, i) => (
                       <button

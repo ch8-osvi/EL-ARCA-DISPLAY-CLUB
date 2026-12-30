@@ -106,7 +106,11 @@ try {
         await p.goto(process.env.GAME_ORIGIN + "/elarcagame");
         await b("Entregar pedido 1").waitFor();
         await snap("desk");
-        assert.equal(await p.locator(".coldRow img").count(), 2);
+        assert.deepEqual(
+          await p.locator(".coldRow img").evaluateAll(imgs =>
+            imgs.map(img => img.naturalWidth && img.src.split("/").pop())),
+          ["tukola.svg","agua.svg","faro.svg"],
+        );
         console.log(
           "carga",
           width,
@@ -218,20 +222,20 @@ try {
           assert.equal(state.sales, 4 + k);
           await hit("Volver al juego");
         }
-        await hit("Tienda");
+        await hit("Almacén");
         await p.locator(".parts summary").click();
-        await hit("Comprar Pantalla · Sol S2");
+        await hit("Comprar Pantalla · Redmi 9A");
         paid -= 26;
         await hit("Volver al juego");
         await p.evaluate(() => sessionStorage.setItem("drinks", "yes"));
         await p.reload();
         await b("Entregar pedido 9").waitFor();
-        for (const name of ["Agua Perla", "Cerveza Faro 0,0"]) {
+        for (const name of ["Agua Ciego Montero", "Cerveza Faro 0,0"]) {
           await hit("Nevera");
           await snap("cooler");
           await hit(name);
         }
-        await hit("Confitura");
+        await hit("Pelly");
         await hit("Entregar pedido 9");
         await p.locator("header").getByText("8", { exact: true }).waitFor();
         await hit("Pausa");
@@ -243,7 +247,7 @@ try {
         await hit("Fácil");
         await hit("Practicar Reparación");
         await hit("Batería");
-        await hit("Bahía B7");
+        await hit("iPhone 11");
         await hit("Colocar batería");
         for (let n = 1; n <= 3; n++) await hit("Probar celda " + n);
         await p.getByText(/Premio simulado/).waitFor();

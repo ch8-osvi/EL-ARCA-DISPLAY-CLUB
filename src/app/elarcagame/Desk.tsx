@@ -111,7 +111,7 @@ export function Desk({
           </div>
           {guide ? (
             <p>
-              Recoge el refresco y entrégalo al primer cliente. El reloj te
+              Recoge la Tukola y entrégalo al primer cliente. El reloj te
               espera.
             </p>
           ) : (
@@ -151,8 +151,12 @@ export function Supply({ s, act }: Pick<Props, "s" | "act">) {
           <span>
             {p.name}
             <small>
-              {remaining(s, i)} libres · Venta {partPrice(i, s.policy)} · Margen{" "}
+              Stock {s.parts[i]} · {remaining(s, i)} libres · Coste {p.cost} ·
+              Venta {partPrice(i, s.policy)} · Margen{" "}
               {partPrice(i, s.policy) - p.cost}
+              {s.money < p.cost && (
+                <small>Te faltan {p.cost - s.money} monedas</small>
+              )}
             </small>
           </span>
           <button
@@ -160,7 +164,7 @@ export function Supply({ s, act }: Pick<Props, "s" | "act">) {
             disabled={s.money < p.cost}
             onClick={() => act("part", i)}
           >
-            +1 · {p.cost}
+            Comprar 1 · {p.cost} monedas
           </button>
         </div>
       ))}

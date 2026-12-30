@@ -3,14 +3,11 @@ import {
   challengePlan,
   skillNames,
   challengeKind,
-  itemName,
-  models,
-  model,
-  taskTitle,
   quote,
   replacementCost,
   type Order,
 } from "./engine";
+import { Selection } from "./Accessories";
 import { Phone, Mill } from "./Workshop";
 export function Bench({
   order: o,
@@ -34,7 +31,6 @@ export function Bench({
   const kind = challengeKind(o);
   const [errors, miss] = useState(o.retried ? 1 : 0),
     [note, hint] = useState(""),
-    [picked, pick] = useState(false),
     [finished, finish] = useState(false),
     [checked, check] = useState(false);
   const grade = kind === 2 ? 0 : errors ? 5 : 12;
@@ -81,38 +77,17 @@ export function Bench({
       ) : kind === 3 ? (
         <Phone {...game} part={o.part ?? Math.floor(o.id / 3) % 3} />
       ) : (
-        <>
-          <div className="clientCard">
-            <img alt="" src="/elarcagame/rack.webp" />
-            <strong>{taskTitle(o)}</strong>
-          </div>
-          {!finished && (
-            <>
-              <p>
-                {picked
-                  ? "Busca el modelo compatible"
-                  : "Elige el accesorio solicitado"}
-              </p>
-              <div className="benchOptions">
-                {(picked ? models : ["Funda", "Mica", "Cable"]).map((name) => (
-                  <button
-                    key={name}
-                    onClick={() => {
-                      if (name !== (picked ? model(o.id) : itemName(2, o.id)))
-                        return wrong("Revisa el pedido");
-                      tone(0);
-                      hint("");
-                      if (picked) win();
-                      else pick(true);
-                    }}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </>
+        !finished && (
+          <Selection
+            order={o}
+            level={level}
+            seed={seed}
+            wrong={wrong}
+            win={win}
+            clear={game.clear}
+            tone={tone}
+          />
+        )
       )}
       {note && (
         <p className="oops" role="alert">
@@ -123,7 +98,7 @@ export function Bench({
         <>
           <h3 className="victory" role="status">
             {kind === 2
-              ? "Modelo correcto"
+              ? "Accesorio correcto"
               : errors
                 ? "Buen trabajo"
                 : "Excelente"}

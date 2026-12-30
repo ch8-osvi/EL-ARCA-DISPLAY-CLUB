@@ -11,6 +11,7 @@ import {
   balance,
   festivals,
   spare,
+  rackFree,
 } from "../src/app/elarcagame/engine.ts";
 let s;
 function step(a = "tick", n = 0) {
@@ -43,7 +44,7 @@ for (const kind of [2, 3, 4]) {
   step("resolve", 12);
   assert.equal(s.report.branch, 0);
   assert.equal(s.report.quality, kind === 2 ? 0 : 12);
-  assert.equal(s.money, 100 + [40, 77, 102][kind - 2]);
+  assert.equal(s.money, 100 + [44, 77, 102][kind - 2]);
   assert.equal(s.sales, 1);
 }
 s = initial(false);
@@ -153,7 +154,13 @@ for (let d = 0; d < 100; d++) {
   step("choice", 1 + (d % 2));
   step("priority", d % 2);
   for (let t = 0; t < shiftTicks; t++) {
-    if (t % 800 === 1) s = restore(JSON.stringify(s));
+    if (t % 800 === 1) {
+      const bins=s.bins;
+      s = restore(JSON.stringify(s));
+      assert.deepEqual(s.bins,bins);
+      assert.equal(s.bins.reduce((a,b)=>a+b,0),s.stock[2]);
+      assert.ok(s.bins.every((_,i)=>rackFree(s,i)>=0));
+    }
     if (!s.claimed && daily(s).value >= daily(s).target) {
       step("claim");
       claimed++;

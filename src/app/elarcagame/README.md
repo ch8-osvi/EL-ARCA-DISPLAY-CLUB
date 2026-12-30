@@ -1,21 +1,29 @@
-# EL ARCA TYCOON 2.2 · Cienfuegos
+# EL ARCA TYCOON 2.3 · Cienfuegos
 
-Abre `/elarcagame` con `npm run dev`. La simulación usa React y TypeScript con pasos de 50 ms, transiciones CSS y un plano con ocho direcciones. Los productos y cobros son ficticios. El juego no usa las API del negocio. Se excluye su ruta de los dos sistemas de analítica comercial.
+Abre `/elarcagame` con `npm run dev`. La simulación usa React y TypeScript con pasos de 50 ms, transiciones CSS y un plano con ocho direcciones. Las existencias, los precios y los cobros son ficticios. Las marcas se usan como nombres de artículos sin patrocinio. El juego no usa las API del negocio. Se excluye su ruta de los dos sistemas de analítica comercial.
 
 ## Primera partida
 
-Noé comienza con un único refresco y sin límite de tiempo. Al tocar la nevera espera a que la burbuja se ilumine y tócala para cobrar. La siguiente visita enseña el pedido doble y los accesorios. Las pistas continúan en Tienda y Mejoras. Las partidas antiguas conservan su progreso. En Pausa puedes omitir la guía o elegir «Practicar con Noé» para repetirla sin guardar encima de tu partida. Al recargar durante la práctica se recupera la partida original.
+Noé comienza con una sola Tukola y sin límite de tiempo. Al tocar la nevera espera a que la burbuja se ilumine y tócala para cobrar. La siguiente visita enseña el pedido doble y los accesorios. Las pistas continúan en Almacén y Mejoras. Las partidas antiguas conservan su progreso. En Pausa puedes omitir la guía o elegir «Practicar con Noé» para repetirla sin guardar encima de tu partida. Al recargar durante la práctica se recupera la partida original.
 
-Cada burbuja indica el precio acordado. En Ventas se conservan los últimos cinco recibos, con coste de reposición, margen, propina, comisiones y premios. A precio normal, el refresco se vende por 25 y cuesta 10. La funda, el cable y la mica se venden por 40 y cuestan 16. La compra de stock descuenta el coste una sola vez.
+Cada burbuja indica el precio acordado. En Ventas se conservan los últimos cinco recibos, con coste de reposición, margen, propina, comisiones y premios. A precio normal, la Tukola se vende por 25 y cuesta 10. La primera funda transparente para Samsung Galaxy A12 cuesta 16 y se vende por 40. La compra de stock descuenta el coste una sola vez.
 
 ## Controles
 
-- Toca el suelo para caminar y cancelar tareas pendientes. Toca estaciones y pedidos para encadenar acciones. Puedes pulsar la nevera, las confituras y las dos burbujas sin esperar entre toques. Noé recoge y entrega en ese orden. La bolsa empieza con cuatro espacios y puede ampliarse a ocho. Las teclas 1 a 5 eligen estaciones. Espacio entrega con el foco fuera de los botones.
+- Toca el suelo para caminar y cancelar tareas pendientes. Toca estaciones y pedidos para encadenar acciones. Puedes pulsar la nevera, el Pelly y las dos burbujas sin esperar entre toques. Noé recoge y entrega en ese orden. La bolsa empieza con cuatro espacios y puede ampliarse a ocho. Las teclas 1 a 5 eligen estaciones. Espacio entrega con el foco fuera de los botones.
 - Ventas muestra cada pedido, su importe acordado, la bolsa, el objetivo y la caja de hoy o ayer. Los menús y la pestaña oculta pausan la simulación. El día dura tres minutos de juego activo, con mañana, hora punta y tarde. No hay niveles ni reinicios diarios del negocio.
-- Cada cliente tiene su plazo. Las urgencias dan menos tiempo. Una entrega rápida puede generar propina. Completar cinco ventas personales seguidas sin abandonos da 45 monedas una vez por día. Las ventas automáticas no aumentan la racha. Si alguien se marcha, puedes reutilizar los artículos o devolverlos desde Tienda.
-- Tienda muestra el margen unitario antes de comisiones. Oferta baja precios un 15 %, aumenta visitas y paciencia. Premium sube un 20 %, espacia visitas y reduce paciencia. Se redondea por unidad. El precio se fija al llegar. Las fundas, los cables y las micas usan el mismo inventario. Se puede activar la compra automática, que se revisa cada tres segundos y reserva 20 monedas. La reposición manual puede utilizar esa reserva.
-- Mejoras permite invertir conservando al menos 10 monedas. Jagua cuesta 560 y abre un muelle jugable en Mejoras y Tienda. Las partidas que ya tenían la sucursal conservan el acceso. Los viajes sustituyen al antiguo ingreso de 5 por venta. Personal permite contratar y pausar empleados. La dependienta atiende productos simples y combinados por 5 monedas por encargo. El técnico requiere taller o CNC y cobra 12 por trabajo. Al pausar al personal se termina el encargo en curso. Cada uno tiene su recorrido y pedido reservado.
+- Cada cliente tiene su plazo. Las urgencias dan menos tiempo. Una entrega rápida puede generar propina. Completar cinco ventas personales seguidas sin abandonos da 45 monedas una vez por día. Las ventas automáticas no aumentan la racha. Si alguien se marcha, puedes reutilizar los artículos o devolverlos desde Almacén.
+- Almacén muestra el margen unitario antes de comisiones. Oferta baja precios un 15 %, aumenta visitas y paciencia. Premium sube un 20 %, espacia visitas y reduce paciencia. Se redondea por unidad. El precio se fija al llegar. Precios de venta se abre desde Almacén tras dos ventas. Se puede activar la compra automática, que se revisa cada tres segundos y reserva 20 monedas. La reposición manual puede utilizar esa reserva.
+- Mejoras permite invertir conservando al menos 10 monedas. Jagua cuesta 560 y abre un muelle jugable en Mejoras y Almacén. Las partidas que ya tenían la sucursal conservan el acceso. Los viajes sustituyen al antiguo ingreso de 5 por venta. Personal permite contratar y pausar empleados. La dependienta atiende productos simples y combinados por 5 monedas por encargo. El técnico requiere taller o CNC y cobra 12 por trabajo. Al pausar al personal se termina el encargo en curso. Cada uno tiene su recorrido y pedido reservado.
 - La partida se guarda en el navegador por origen. Al cambiar el dominio de la vista previa la anterior sigue en el dominio antiguo. Borrar los datos del sitio elimina la partida. El reinicio pide confirmación. Se leen las partidas anteriores del mismo origen.
+
+## Accesorios y pedidos en 2.3
+
+Cada pedido reserva una variante. Los cables se eligen por conector. Las micas y fundas se eligen por acabado y nombre exacto del teléfono. Son puzles de identificación visual sin indicaciones técnicas. En Difícil se comparan los dibujos sin etiquetas visibles y se conservan los nombres accesibles. En Pausa puedes ensayar gratis. El ensayo cambia de variante al acertar.
+
+Hay 21 referencias. El surtido rotativo cuesta 16 por unidad. Para elegir una referencia abre Accesorios por variante y consulta su coste de reposición individual. El margen del recibo usa ese coste, mientras que la caja refleja el importe real de cada compra. La bolsa reserva espacio para la selección al cobrar. Las unidades de Jagua se descuentan del excedente al despachar.
+
+Al leer una partida 2.2 se reservan primero las referencias de los pedidos antiguos con su precio y coste originales. El resto se distribuye sin cambiar la cantidad total. Los repuestos conservan sus doce posiciones. El título admite una imagen opcional en GameTitle cuando se apruebe el PNG.
 
 ## Retos y clientes en 2.2
 
@@ -43,26 +51,26 @@ Puedes usar Tab y Enter con los controles de cada escena. Una verificación brev
 
 ### Repuestos
 
-Tienda muestra los doce repuestos cuando el taller está abierto. Se empieza con uno de cada tipo y modelo. El juego reserva una unidad al crear el pedido. La descuenta al entregar, tanto con Noé como con el técnico. Al marcharse el cliente se libera la reserva. La compra automática repone piezas agotadas conservando 20 monedas. Los pedidos de taller anteriores a 2.1 mantienen su tarifa y no descuentan piezas nuevas.
+Almacén muestra los doce repuestos cuando el taller está abierto. Se empieza con uno de cada tipo y modelo. El juego reserva una unidad al crear el pedido. La descuenta al entregar, tanto con Noé como con el técnico. Al marcharse el cliente se libera la reserva. La compra automática repone piezas agotadas conservando 20 monedas. Los pedidos de taller anteriores a 2.1 mantienen su tarifa y no descuentan piezas nuevas.
 
-| Servicio en Sol S2 | Compra | Tarifa normal | Margen antes de comisión |
+| Servicio en Redmi 9A | Compra | Tarifa normal | Margen antes de comisión |
 | --- | ---: | ---: | ---: |
 | Pantalla | 26 | 95 | 69 |
 | Puerto | 14 | 68 | 54 |
 | Batería | 19 | 82 | 63 |
 | SIM virtual | 9 | 57 | 48 |
 
-Coral C4 aumenta el coste en 2 y la tarifa base en 5. Bahía B7 aumenta el coste en 4 y la tarifa en 10. Todos los modelos son ficticios. Las políticas de precio se aplican al crear el pedido.
+Samsung Galaxy A12 aumenta el coste en 2 y la tarifa base en 5. iPhone 11 aumenta el coste en 4 y la tarifa en 10. Los servicios son simulaciones y no indican compatibilidad real. Las políticas de precio se aplican al crear el pedido.
 
 ### Nevera y escritorio
 
-La nevera sigue dando refresco directamente al empezar. A partir de tres ventas aparece Agua Perla (compra 6, venta normal 16). La nevera doble habilita Cerveza Faro 0,0 (14 y 32). El agua se pide más fuera de hora punta y cuenta en Calor en el Prado. Faro aparece más por la tarde y en Fiesta del barrio. Hay pedidos combinados. Las teclas 6 y 7 recogen las nuevas bebidas cuando están disponibles. El manifiesto de Jagua mantiene sus tres artículos originales.
+La nevera sigue dando Tukola directamente al empezar. A partir de tres ventas aparece Agua Ciego Montero (compra 6, venta normal 16). La nevera doble habilita Cerveza Faro 0,0 (14 y 32). El agua se pide más fuera de hora punta y cuenta en Calor en el Prado. Faro aparece más por la tarde y en Fiesta del barrio. Hay pedidos combinados. Las teclas 6 y 7 recogen las nuevas bebidas cuando están disponibles. El manifiesto de Jagua mantiene sus tres artículos originales.
 
 A partir de 960 × 600 el mapa queda entre el resumen de caja y el mostrador. El panel de clientes permite entregar un pedido listo. En pantallas más pequeñas se mantiene el diseño compacto. No se han movido las estaciones ni los obstáculos.
 
 ## Gestión continua
 
-- Al llegar al mostrador, los pedidos del Market se cobran directamente. En accesorios, elige la pieza y el modelo Sol, Coral o Bahía. Cada unidad de una misma referencia en un pedido corresponde al mismo modelo. Cada estación recién abierta tiene prioridad en las próximas llegadas.
+- Al llegar al mostrador, los pedidos del Market se cobran directamente. En accesorios, elige el acabado y el modelo solicitado o el conector. Cada unidad de una misma referencia en un pedido corresponde al mismo modelo. Cada estación recién abierta tiene prioridad en las próximas llegadas.
 - Con Tab y Enter puedes recorrer las opciones. La preferencia de movimiento reducido desactiva animaciones y transiciones. El control verifica el encargo durante los primeros cuatro segundos. Puedes tomarte más tiempo sin perder clientes. Un acabado preciso añade 12, uno válido añade 5 y el kit suma otros 5. Si cancelas, conservas la bolsa. Al recargar durante un reto se reinicia ese ejercicio con el pedido reservado y sin cobro previo.
 - En Pausa puedes ensayar los tres retos incluso antes de comprar máquinas. También puedes cambiar el volumen o silenciar los efectos sintetizados en el navegador. El primer gesto habilita el sonido. Si el navegador bloquea el audio puedes seguir jugando.
 - El reloj y Ventas abren la Agenda. Consulta el evento de mañana, acepta el de hoy si te interesa y elige entre tres dificultades para la meta diaria. Reclama el premio antes del cierre. Cada día consecutivo añade 4 hasta un máximo de 20. En días pares, Beto propone más visitas con un objetivo de diez ventas o más paciencia. El apagón es opcional y requiere generador.
@@ -77,7 +85,21 @@ Con Node 24 ejecuta `node scripts/tycoon-test.mjs`, `npm run lint` y `npm run bu
 
 La semilla de los eventos es `20261229`. Cada bloque de ocho días contiene los ocho eventos sin repetir. Ejecuta también `node scripts/tycoon-season.mjs` y, con GAME_ORIGIN apuntando a la demo local, `node scripts/tycoon-journeys.mjs`. TYCOON_WIDTH permite repetir una sola anchura. El segundo guion usa contextos de Chrome independientes y una partida de prueba con saldo ficticio para alcanzar todas las zonas. Tras las interacciones manuales automatizadas acelera el reloj de juego en el navegador para completar las tres jornadas. El guion de motor prueba además la progresión normal desde 100 monedas.
 
-## Verificación 2.2
+## Verificación 2.3
+
+Ejecuta `node scripts/tycoon-catalog.mjs` y, con GAME_ORIGIN en la demo, `node scripts/tycoon-market.mjs`. El motor prueba las 21 referencias, compras, precios, pedidos mixtos, reserva, cancelación y recarga. También se compararon 400 guardados simulados del motor 9c69a07 con la migración. Se mantuvieron las referencias de los repuestos, las cantidades y los precios acordados.
+
+Con semilla 20261229, las simulaciones de 100 días terminaron con 3.011 ventas, 63 abandonos y 97.097 monedas en la base y 2.904 ventas, 135 abandonos y 104.537 monedas en la de eventos. Se verificaron las reservas y los saldos.
+
+En Chrome para Windows, cada prueba de Almacén comenzó con 78 monedas y sin Tukola. Se compraron cinco unidades, un cable USB-C y otra Tukola. Después de probar las tarifas y el ensayo gratuito se cobró el pedido de Pelly y mica de hidrogel mate para Redmi 9A. Se conservaron 59 monedas tras recargar. La prueba de reparaciones terminó con 849 monedas y 8 ventas en los tres tamaños. Las tres jornadas por tamaño usan partidas preparadas y aceleran el final del día.
+
+| Chrome | Ventas por día | Abandonos por día | Eventos |
+| --- | --- | --- | --- |
+| 320 px táctil emulado | 27 / 26 / 29 | 1 / 0 / 0 | 3 |
+| 390 px táctil emulado | 29 / 28 / 30 | 0 / 0 / 1 | 3 |
+| 1280 px teclado | 28 / 29 / 26 | 1 / 1 / 1 | 3 |
+
+## Verificación histórica de 2.2
 
 Ejecuta también `node scripts/tycoon-variation.mjs`. Se prueban 720 configuraciones reproducibles, desbloqueo, migración 2.1, satisfacción, reacciones, cierre con una entrega en cola y reintentos tras cancelar o recargar. En las dos simulaciones de 100 días con semilla 20261229 se reprodujeron los resultados de 2.1. Los guiones de escenas y jornadas usan Fácil en 320 px, Normal en 390 px y Difícil en 1280 px. La prueba de escritorio parte de tres trabajos técnicos previos. Se comprueba el desbloqueo desde cero en el motor.
 

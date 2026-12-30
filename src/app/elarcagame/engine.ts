@@ -1,8 +1,8 @@
 export type Point = { x: number; y: number };
 export const products = [
   {
-    name: "Refresco",
-    art: "soda",
+    name: "Tukola",
+    art: "tukola",
     station: "fridge",
     cost: 10,
     price: 25,
@@ -10,8 +10,8 @@ export const products = [
     y: 200,
   },
   {
-    name: "Confitura",
-    art: "chips",
+    name: "Pelly",
+    art: "pelly",
     station: "shelf",
     cost: 8,
     price: 20,
@@ -46,7 +46,7 @@ export const products = [
     y: 95,
   },
   {
-    name: "Agua Perla",
+    name: "Agua Ciego Montero",
     art: "agua",
     station: "fridge",
     cost: 6,
@@ -64,8 +64,102 @@ export const products = [
     y: 200,
   },
 ];
+export function artSrc(name: string) {
+  const vector = [
+    "tukola",
+    "pelly",
+    "charger",
+    "cable",
+    "mica",
+    "agua",
+    "faro",
+  ].includes(name);
+  return "/elarcagame/" + name + (vector ? ".svg" : ".webp");
+}
 export const services = ["Pantalla", "Puerto", "Batería", "SIM virtual"];
-export const families = ["Sol S2", "Coral C4", "Bahía B7"];
+export const families = ["Redmi 9A", "Samsung Galaxy A12", "iPhone 11"];
+export const categories = ["Funda", "Cable", "Mica"];
+export const styles = [
+  ["Transparente", "Antigolpes", "Silicona"],
+  ["Lightning", "micro-USB (V8)", "USB-C (tipo C)"],
+  ["Cristal templado", "Hidrogel mate", "Acrílico antiespía"],
+];
+// Names are order labels only. Connectors are never inferred from a handset.
+export const catalog = categories.flatMap((category, group) =>
+  styles[group].flatMap((style, design) =>
+    (group === 1 ? [""] : families).map((phone, m) => {
+      const variant =
+        group === 1 ? style : style[0].toLowerCase() + style.slice(1);
+      return {
+        group,
+        design,
+        phone,
+        style,
+        name: category + " " + variant + (phone ? " para " + phone : ""),
+        cost:
+          [
+            [15, 20, 16],
+            [18, 12, 15],
+            [12, 14, 18],
+          ][group][design] + m,
+        price:
+          [
+            [38, 46, 40],
+            [44, 32, 38],
+            [32, 36, 43],
+          ][group][design] +
+          m * 2,
+      };
+    }),
+  ),
+);
+export function skuFor(o: Order) {
+  const m = Math.floor(o.id / 3) % 3;
+  return o.sku ?? [m, 9 + m, 12 + m][o.id % 3];
+}
+export function retail(sku: number, policy: number) {
+  return Math.round(catalog[sku].price * prices[policy].price);
+}
+// A bag slot reserves one unit of rack capacity. The exact item is picked at checkout.
+const mix = [
+  1, 11, 15, 5, 9, 13, 6, 10, 20, 0, 16, 8, 12, 3, 19, 7, 14, 4, 17, 2, 18,
+];
+function assortment(count: number, orders: Order[] = []) {
+  const bins = catalog.map(() => 0);
+  for (const o of orders) {
+    const n = Math.min(count, copies(o.items, 2));
+    bins[skuFor(o)] += n;
+    count -= n;
+  }
+  mix.forEach(
+    (sku, i) =>
+      (bins[sku] +=
+        Math.floor(count / mix.length) + Number(i < count % mix.length)),
+  );
+  return bins;
+}
+export function rackFree(s: State, sku: number) {
+  return (
+    s.bins[sku] -
+    s.orders.reduce(
+      (sum, o) => sum + (skuFor(o) === sku ? copies(o.items, 2) : 0),
+      0,
+    )
+  );
+}
+function availableSku(s: State, count: number) {
+  for (let k = 0; k < mix.length; k++) {
+    const sku = mix[(s.next * 5 + k) % mix.length];
+    if (rackFree(s, sku) >= count) return sku;
+  }
+  return -1;
+}
+function fillRack(s: State, count: number) {
+  for (let j = 0; j < count; j++) {
+    s.bins[mix[s.cursor]]++;
+    s.cursor = (s.cursor + 1) % mix.length;
+  }
+}
 export const parts = services.flatMap((name, kind) =>
   families.map((family, m) => ({
     kind,
@@ -122,7 +216,14 @@ export function price(i: number, policy: number) {
 export function quote(o: Order) {
   return o.part !== undefined
     ? partPrice(o.part, o.policy)
-    : o.items.reduce((sum, n) => sum + price(n, o.policy), 0);
+    : o.items.reduce(
+        (sum, n) =>
+          sum +
+          (n === 2 && !o.legacyPrice
+            ? retail(skuFor(o), o.policy)
+            : price(n, o.policy)),
+        0,
+      );
 }
 export const upgrades = [
   { name: "Bolsa grande · 8 unidades", cost: 85 },
@@ -133,7 +234,7 @@ export const upgrades = [
   { name: "Ampliar el mostrador", cost: 400 },
   { name: "Sucursal de Jagua", cost: 560 },
   { name: "Vitrina iluminada · +10 % de paciencia", cost: 100 },
-  { name: "Nevera doble · Faro 0,0 y 3 refrescos", cost: 90 },
+  { name: "Nevera doble · Faro 0,0 y 3 Tukolas", cost: 90 },
   { name: "Jardín interior · +1 de propina rápida", cost: 120 },
   { name: "Almacén · 5 de cada artículo", cost: 145 },
   { name: "Generador · activa el reto del apagón", cost: 135 },
@@ -144,6 +245,8 @@ export const slots = [230, 165, 100, 50];
 export type Order = {
   retried?: boolean;
   part?: number;
+  sku?: number;
+  legacyPrice?: boolean;
   policy: number;
   id: number;
   slot: number;
@@ -258,15 +361,21 @@ function customer(
 export function replacementCost(o: Order) {
   return o.part !== undefined
     ? parts[o.part].cost
-    : o.items.reduce((sum, n) => sum + products[n].cost, 0);
-}
-export function itemName(n: number, id: number) {
-  return n === 2 ? ["Funda", "Cable", "Mica"][id % 3] : products[n].name;
+    : o.items.reduce(
+        (sum, n) =>
+          sum +
+          (n === 2 && !o.legacyPrice
+            ? catalog[skuFor(o)].cost
+            : products[n].cost),
+        0,
+      );
 }
 export function orderName(o: Order) {
   return o.part !== undefined
     ? parts[o.part].name
-    : o.items.map((n) => itemName(n, o.id)).join(" + ");
+    : o.items
+        .map((n) => (n === 2 ? catalog[skuFor(o)].name : products[n].name))
+        .join(" + ");
 }
 type Receipt = {
   reaction?: string;
@@ -319,6 +428,8 @@ export function initial(guided = true) {
     sales: 0,
     rep: 3,
     stock: [5, 5, 5, 0, 0, 4, 0],
+    bins: assortment(5),
+    cursor: 5,
     parts: parts.map(() => 1),
     serial: 0,
     bag: [] as number[],
@@ -380,6 +491,7 @@ export function restore(raw: string | null) {
         ...s,
         lesson: 0,
         orders: initial(false).orders,
+        bins: assortment(v.level > 2 ? v.stock[2] : 5),
         money: v.money,
         xp: v.xp,
         sales: v.sales,
@@ -433,6 +545,15 @@ export function restore(raw: string | null) {
     ) {
       const orders = v.orders.map((o: Order) => ({
         ...o,
+        ...(o.items.includes(2)
+          ? {
+              sku:
+                Number.isInteger(o.sku) && catalog[o.sku!]
+                  ? o.sku
+                  : skuFor({ ...o, sku: undefined }),
+              legacyPrice: !v.bins || !!o.legacyPrice,
+            }
+          : {}),
         limit: o.limit || 900,
         policy: prices[o.policy] ? o.policy : 1,
       }));
@@ -498,7 +619,18 @@ export function restore(raw: string | null) {
         streakPaid: v.streakPaid ?? v.report?.bonus >= 45,
         challenge: 0,
         lesson: [1, 2, 3, 4].includes(v.lesson) ? v.lesson : 0,
-        receipts: Array.isArray(v.receipts) ? v.receipts.slice(0, 5) : [],
+        receipts: Array.isArray(v.receipts)
+          ? v.receipts.slice(0, 5).map((r: Receipt) => ({
+              ...r,
+              label: String(r.label)
+                .replaceAll("Refresco", "Tukola")
+                .replaceAll("Agua Perla", "Agua Ciego Montero")
+                .replaceAll("Confitura", "Pelly")
+                .replaceAll("Sol S2", families[0])
+                .replaceAll("Coral C4", families[1])
+                .replaceAll("Bahía B7", families[2]),
+            }))
+          : [],
         pos: safePosition(v.pos, v.owned.includes(5)),
         orders,
         policy: prices[v.policy] ? v.policy : 1,
@@ -514,6 +646,24 @@ export function restore(raw: string | null) {
         wait: 0,
         departed: [],
       } as State;
+      const count =
+        loaded.stock[2] + copies(loaded.bag, 2) + loaded.manifest[2];
+      if (
+        !Array.isArray(v.bins) ||
+        v.bins.length !== catalog.length ||
+        !loaded.bins.every(
+          (n, i) =>
+            Number.isSafeInteger(n) && n >= 0 && rackFree(loaded, i) >= 0,
+        ) ||
+        loaded.bins.reduce((a, b) => a + b, 0) !== count
+      )
+        loaded.bins = assortment(count, orders);
+      if (
+        !Number.isInteger(loaded.cursor) ||
+        loaded.cursor < 0 ||
+        loaded.cursor >= mix.length
+      )
+        loaded.cursor = 5;
       // Rebuild paths from the map, never replay coordinates or payments from storage.
       const steps = [v.job, ...(Array.isArray(v.queue) ? v.queue : [])]
         .filter(Boolean)
@@ -652,6 +802,7 @@ function supply(s: State, i: number, count: number) {
   s.money -= cost;
   s.report.cost += cost;
   s.stock[i] += count;
+  if (i === 2) fillRack(s, count);
   if (special(s, 4)) progress(s, count);
 }
 function restock(s: State) {
@@ -854,8 +1005,12 @@ function invite(s: State) {
       pool.push([6], [6, 0], [6, 1]);
   }
   if (special(s, 0)) pool.push([0, 1, 0], [0, 1, 2]);
-  const available = pool.filter((list) =>
-    list.every((n) => technical(n) || unclaimed(s, n) >= copies(list, n)),
+  const single = availableSku(s, 1),
+    double = availableSku(s, 2);
+  const available = pool.filter(
+    (list) =>
+      (!list.includes(2) || (copies(list, 2) > 1 ? double : single) >= 0) &&
+      list.every((n) => technical(n) || unclaimed(s, n) >= copies(list, n)),
   );
   if (!available.length) {
     s.delay = 20;
@@ -888,6 +1043,7 @@ function invite(s: State) {
       : selection[(id * 13 + s.clock) % selection.length];
   if (debut) s.launches = s.launches.slice(1);
   const o = customer(id, slot, items, 40);
+  if (items.includes(2)) o.sku = copies(items, 2) > 1 ? double : single;
   if (items[0] === 3) {
     o.part = part;
     s.serial = (s.serial + 1) % 12;
@@ -938,6 +1094,7 @@ function finish(s: State, o: Order, paid: boolean, staff = false, quality = 0) {
   const amount = paid ? quote(o) : 0;
   if (paid) {
     if (o.part !== undefined) s.parts[o.part]--;
+    if (o.items.includes(2)) s.bins[skuFor(o)] -= copies(o.items, 2);
     const previousBonus = s.report.bonus;
     s.money += amount + tip + extra - fee;
     s.report.commission += fee;
@@ -1078,6 +1235,7 @@ export function advance(
     bag: [...prev.bag],
     stock: [...prev.stock],
     parts: [...prev.parts],
+    bins: [...prev.bins],
     orders: prev.orders.map((o) => ({ ...o })),
     departed: prev.departed.map((o) => ({ ...o })),
   };
@@ -1209,6 +1367,11 @@ export function advance(
   } else if (action === "dispatch" && has(6) && s.shipped < 3) {
     const c = cargo(s);
     if (!s.manifest.every((v, n) => v === c.needs[n])) return prev;
+    for (let n = 0; n < s.manifest[2]; n++) {
+      const sku = availableSku(s, 1);
+      if (sku < 0) return prev;
+      s.bins[sku]--;
+    }
     s.manifest = [0, 0, 0];
     s.shipped++;
     s.port = 0;
@@ -1218,8 +1381,20 @@ export function advance(
     s.report.branch += c.pay;
     s.branchCash += c.pay;
     if (s.shipped === 3) prize(s, 40, "Ruta de Jagua");
-  } else if (action === "policy" && prices[i]) {
+  } else if (
+    action === "policy" &&
+    prices[i] &&
+    (s.sales >= 2 || s.policy !== 1)
+  ) {
     s.policy = i;
+  } else if (action === "variant" && Number.isInteger(i) && catalog[i]) {
+    const cost = catalog[i].cost;
+    if (s.money < cost) return prev;
+    s.money -= cost;
+    s.report.cost += cost;
+    s.stock[2]++;
+    s.bins[i]++;
+    if (special(s, 4)) progress(s, 1);
   } else if (action === "part") {
     buyPart(s, i);
   } else if (
@@ -1250,6 +1425,7 @@ export function advance(
       s.stock[0] += 3;
       s.stock[6] += 3;
     }
+    if (i === 10) fillRack(s, 5);
     if (i === 10) for (let n = 0; n < 3; n++) s.stock[n] += 5;
     if (i === 5) {
       const destination = s.path[s.path.length - 1];
@@ -1286,7 +1462,7 @@ export function advance(
           return s;
         }
         if (!technical(i) && freeStock(s, i) <= copies(planned, i)) {
-          say(s, "Sin unidades libres · Tienda");
+          say(s, "Sin unidades libres · Almacén");
           return s;
         }
         s.queue.push({ kind: "take", id: i });
@@ -1305,7 +1481,7 @@ export function advance(
             }
           }
         if (!readyFor(bag, o.items)) {
-          say(s, "Recoge " + o.items.map((n) => products[n].name).join(" + "));
+          say(s, "Recoge " + orderName(o));
           return s;
         }
         s.queue.push({ kind: "give", id: i });
@@ -1399,7 +1575,7 @@ export const festivals = [
   ],
   [
     "Calor en el Prado",
-    "Sirve cuatro refrescos o aguas. Aumenta la demanda de bebidas.",
+    "Sirve cuatro Tukolas o aguas Ciego Montero. Aumenta la demanda de bebidas.",
     4,
     38,
   ],
@@ -1423,7 +1599,7 @@ export const festivals = [
   ],
   [
     "Fiesta del barrio",
-    "Vende tres confituras para la verbena. Aumentan los pedidos de dulces.",
+    "Vende tres bolsas de Pelly para la verbena. Aumentan los pedidos de Pelly.",
     3,
     37,
   ],
@@ -1435,17 +1611,17 @@ export function eventIndex(s: State, day = period(s).day) {
   );
 }
 export const neighbors = [
-  ["Lía", "Habitual", "¡Un respiro antes del paseo por el Prado!", "Refresco"],
+  ["Lía", "Habitual", "¡Un respiro antes del paseo por el Prado!", "Tukola"],
   ["Tato", "Mayorista", "La lancha de Jagua sale en un rato.", "Combos"],
   ["Mar", "Técnica", "Que encaje bien, lo llevo al muelle.", "Accesorios"],
   [
     "Beto",
     "Rival",
     "¡En mi tienda la cola es más larga! ¿Eso cuenta?",
-    "Confitura",
+    "Pelly",
   ],
   ["Ada", "Técnica", "En Punta Gorda apreciamos un buen acabado.", "Taller"],
-  ["Félix", "Habitual", "Traje a mis vecinos de la bahía.", "Refresco"],
+  ["Félix", "Habitual", "Traje a mis vecinos de la bahía.", "Tukola"],
   ["Nina", "Mayorista", "Hoy hay función en el Terry. ¡Lleno total!", "Combos"],
   ["Leo", "Técnico", "Quiero grabar el perfil de la bahía.", "CNC"],
 ];
@@ -1636,15 +1812,7 @@ export function satisfaction(r: State["report"]) {
     : "Sin visitas";
 }
 
-export const models = ["Sol", "Coral", "Bahía"];
-export function model(id: number) {
-  return models[Math.floor(id / 3) % 3];
-}
-export function taskTitle(o: Order) {
-  return challengeKind(o) === 2
-    ? itemName(2, o.id) + " · " + model(o.id)
-    : orderName(o);
-}
+export const taskTitle = orderName;
 function completeSale(s: State, o: Order, quality = 0) {
   for (const n of o.items) s.bag.splice(s.bag.indexOf(n), 1);
   if (challengeKind(o) >= 3) s.crafts++;

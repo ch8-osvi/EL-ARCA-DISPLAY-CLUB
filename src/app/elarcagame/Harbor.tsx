@@ -1,5 +1,6 @@
 import {
   cargo,
+  artSrc,
   daily,
   eventIndex,
   festivals,
@@ -25,11 +26,7 @@ export function Harbor({ s, act, open }: Props) {
         <div className="pier">
           {s.manifest.flatMap((v, i) =>
             Array.from({ length: v }, (_, k) => (
-              <img
-                key={i + "-" + k}
-                alt=""
-                src={"/elarcagame/" + products[i].art + ".webp"}
-              />
+              <img key={i + "-" + k} alt="" src={artSrc(products[i].art)} />
             )),
           )}
         </div>
@@ -58,10 +55,7 @@ export function Harbor({ s, act, open }: Props) {
             (n, i) =>
               n > 0 && (
                 <div className="line" key={i}>
-                  <img
-                    alt=""
-                    src={"/elarcagame/" + products[i].art + ".webp"}
-                  />
+                  <img alt="" src={artSrc(products[i].art)} />
                   <span>
                     {products[i].name} · {s.manifest[i]}/{n}
                     <small>Excedente {spare(s, i)}</small>
@@ -85,9 +79,9 @@ export function Harbor({ s, act, open }: Props) {
           >
             Devolver carga
           </button>
-          <button onClick={() => open("Tienda")}>Comprar mercancía</button>
+          <button onClick={() => open("Almacén")}>Comprar mercancía</button>
           <small>
-            La carga pendiente vuelve a la tienda al terminar el día.
+            La carga pendiente vuelve al almacén al terminar el día.
           </small>
         </>
       )}

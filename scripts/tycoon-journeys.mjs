@@ -19,6 +19,9 @@ try {
     });
     page.setDefaultTimeout(12000);
     const errors = [];
+    page.on("response", (r) => {
+      if (r.status() >= 400) errors.push(r.url());
+    });
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("request", (r) => {
       if (r.url().includes("/api/")) errors.push(r.url());
@@ -161,11 +164,13 @@ try {
               ["Rombo", "Círculo", "Triángulo", "Estrella"]["◆●▲✦".indexOf(c)],
           )
           .join(" ");
-      const answer = level ? seal(plan.signature) : "Bahía B7";
+      const answer = level ? seal(plan.signature) : "iPhone 11";
       await btn(answer).waitFor();
       await page.reload();
       await hit(
-        level ? seal(plan.options.find((x) => x !== plan.signature)) : "Sol S2",
+        level
+          ? seal(plan.options.find((x) => x !== plan.signature))
+          : "Redmi 9A",
       );
       await page.getByText(/Reintenta/).waitFor();
       await hit(answer);
@@ -190,7 +195,8 @@ try {
       await hit("Accesorios");
       await hit("Entregar pedido 8");
       await hit("Mica");
-      await hit("Bahía");
+      await hit("Cristal templado");
+      await hit("iPhone 11");
       await hit("Entregar y cobrar");
       await hit("Agenda");
       await hit("Reclamar · +20");
@@ -206,7 +212,7 @@ try {
       await hit("Gestionar Jagua");
       await shot("jagua");
       for (let k = 0; k < 3; k++) {
-        for (const product of ["Refresco", "Confitura", "Accesorios"]) {
+        for (const product of ["Tukola", "Pelly", "Accesorios"]) {
           const b = btn("Cargar " + product);
           for (
             let n = 0;
@@ -219,7 +225,7 @@ try {
       }
       await page.getByText(/Ruta completa/).waitFor();
       await back();
-      await hit("Tienda");
+      await hit("Almacén");
       await hit(/Reposición automática/);
       await back();
       await page.screenshot({

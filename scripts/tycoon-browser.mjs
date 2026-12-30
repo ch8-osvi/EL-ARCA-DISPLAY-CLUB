@@ -40,8 +40,8 @@ try {
           .waitFor({ timeout: 7500 });
       assert.equal(await page.locator(".bubble").count(), 1);
       assert.equal(await page.locator(".ticket").innerText(), "25");
-      assert.ok(await button("Confitura").isDisabled());
-      await press("Refresco");
+      assert.ok(await button("Pelly").isDisabled());
+      await press("Tukola");
       await page.locator(".bubble.got").waitFor({ timeout: 6000 });
       await shot("entrega");
       await page.reload();
@@ -64,20 +64,23 @@ try {
       await press("Accesorios");
       await page.locator(".bubble.got").waitFor({ timeout: 5000 });
       await press("Entregar pedido 3");
-      await press("Refresco");
+      await press("Tukola");
       // The delivery can already have reached the counter by the next paint.
       const route = await page.locator(".hint").innerText();
-      if (!/Cobrar 40.*Refresco/.test(route)) {
+      if (!/Cobrar 40.*Tukola/.test(route)) {
         await button("Funda").waitFor();
         await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem("arca.tycoon.v2")); return s?.challenge===3 && s.queue.some(j=>j.kind==="take"&&j.id===0)});
       }
       await shot("ruta");
       await button("Funda").waitFor({ timeout: 6000 });
       await press("Funda");
-      await press("Coral");
+      await press("Antigolpes");
+      await page.getByText(/Reintenta/).waitFor();
+      await press("Transparente");
+      await press("Samsung Galaxy A12");
       await press("Entregar y cobrar");
       await cash(165);
-      await press("Confitura");
+      await press("Pelly");
       await press("Entregar pedido 2");
       await cash(210);
       await press("Pedidos");
@@ -94,11 +97,11 @@ try {
       );
       assert.match(
         await page.locator(".salesLog").innerText(),
-        /Funda · \+40 a caja/,
+        /Funda transparente para Samsung Galaxy A12 · \+40 a caja/,
       );
       await shot("cuentas");
       await press("Volver al juego");
-      await press("Tienda");
+      await press("Almacén");
       await press("Volver al juego");
       await press("Mejoras");
       await press("Volver al juego");
@@ -107,7 +110,7 @@ try {
       await press("Pausa");
       await press("Practicar con Noé");
       await cash(100);
-      await press("Refresco");
+      await press("Tukola");
       await page.locator(".got").waitFor({ timeout: 5000 });
       await press("Entregar pedido 1");
       await cash(125);
@@ -133,9 +136,9 @@ try {
       await tap(145, 110);
       await page.locator(".noe.back").waitFor({ timeout: 4000 });
       await page.locator('.noe[data-y="110"]').waitFor({ timeout: 4500 });
-      await button("Confitura").tap();
+      await button("Pelly").tap();
       await page.locator(".got").waitFor({ timeout: 5000 });
-      await button("Refresco").tap();
+      await button("Tukola").tap();
       await page.locator(".got").nth(1).waitFor({ timeout: 5000 });
       await button("Entregar pedido 2").dblclick();
       await page
@@ -157,10 +160,11 @@ try {
       assert.ok((await dialog.innerText()).includes("2 ventas"));
       assert.ok((await dialog.innerText()).includes("+45"));
       await button("Gestionar stock").tap();
-      await button("Premium").tap();
+      await button("Precios de venta").tap();
+      await button("Aplicar Premium").tap();
       assert.equal(
-        await button("Premium").getAttribute("aria-pressed"),
-        "true",
+        await dialog.locator(".till").innerText(),
+        "Saldo 145 · Premium",
       );
       await page.getByRole("button", { name: /Reposición automática/ }).tap();
       await button("Volver al juego").tap();
@@ -181,10 +185,10 @@ try {
         .locator("header")
         .getByText("145", { exact: true })
         .waitFor({ timeout: 5000 });
-      await button("Tienda").tap();
+      await button("Almacén").tap();
       assert.equal(
-        await button("Premium").getAttribute("aria-pressed"),
-        "true",
+        await dialog.locator(".till").innerText(),
+        "Saldo 145 · Premium",
       );
       assert.ok(
         await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),

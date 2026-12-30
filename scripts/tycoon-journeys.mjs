@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import os from "node:os";
-import { initial } from "../src/app/elarcagame/engine.ts";
+import { initial, challengePlan } from "../src/app/elarcagame/engine.ts";
 const browser = await chromium.launch({
   channel: process.env.TYCOON_BROWSER || "chrome",
 });
@@ -24,6 +24,9 @@ try {
       if (r.url().includes("/api/")) errors.push(r.url());
     });
     const s = initial(false);
+    const level = width === 320 ? 0 : width === 390 ? 1 : 2;
+    s.skill = level;
+    if (level === 2) s.crafts = 3;
     s.money = 3000;
     s.delay = 1000;
     s.next = 9;
@@ -85,20 +88,41 @@ try {
           .first(),
       );
     const wait = (ms) => page.waitForTimeout(ms);
-    const engrave = async () => {
-      await hit("Izquierda");
-      await hit("Arriba");
+    const engrave = async (trial = false) => {
+      const plan = challengePlan(s.seed, 7, level);
+      for (let j = 0; j < Math.abs(plan.dx); j++)
+        await hit(plan.dx > 0 ? "Izquierda" : "Derecha");
+      for (let j = 0; j < Math.abs(plan.dy); j++)
+        await hit(plan.dy > 0 ? "Arriba" : "Abajo");
       await hit("Fijar plantilla");
       await shot("plantilla");
+      if (trial && level) {
+        const labels = ["Rombo", "Círculo", "Triángulo", "Estrella"];
+        await hit(labels[plan.nodes[1]]);
+        await page.getByText(/Reintenta/).waitFor();
+        await hit(labels[plan.nodes[0]]);
+        await hit(labels[plan.nodes[3]]);
+        await page.getByText(/Reintenta/).waitFor();
+        assert.equal(
+          await page.locator(".millPoint[aria-current=true]").count(),
+          level === 1 ? 1 : 0,
+        );
+        for (const i of plan.nodes.slice(1)) await hit(labels[i]);
+        return;
+      }
       for (let n = 1; n <= 4; n++)
-        await hit(width === 1280 ? "Trazar punto " + n : "Punto " + n);
+        await hit(
+          level
+            ? ["Rombo", "Círculo", "Triángulo", "Estrella"][plan.nodes[n - 1]]
+            : "Punto " + n,
+        );
     };
     try {
       await page.goto(process.env.GAME_ORIGIN + "/elarcagame");
       await btn("Entregar pedido 6").waitFor();
       await hit("Pausa");
       await hit("Practicar CNC");
-      await engrave();
+      await engrave(true);
       await shot("grabado");
       await hit("Terminar práctica");
       assert.equal((await read()).money, 3000);
@@ -128,14 +152,36 @@ try {
       await back();
       await hit("Reparación");
       await hit("Entregar pedido 6");
-      await btn("Bahía B7").waitFor();
+      const plan = challengePlan(s.seed, 6, level);
+      const seal = (v) =>
+        "Sello " +
+        [...v]
+          .map(
+            (c) =>
+              ["Rombo", "Círculo", "Triángulo", "Estrella"]["◆●▲✦".indexOf(c)],
+          )
+          .join(" ");
+      const answer = level ? seal(plan.signature) : "Bahía B7";
+      await btn(answer).waitFor();
       await page.reload();
-      await hit("Sol S2");
+      await hit(
+        level ? seal(plan.options.find((x) => x !== plan.signature)) : "Sol S2",
+      );
       await page.getByText(/Reintenta/).waitFor();
-      await hit("Bahía B7");
+      await hit(answer);
       await shot("taller");
       await hit("Montar cristal");
-      await hit("Fijar esquinas");
+      if (!level) await hit("Fijar esquinas");
+      else
+        for (const c of plan.corners)
+          await hit(
+            [
+              "Superior izquierda",
+              "Superior derecha",
+              "Inferior izquierda",
+              "Inferior derecha",
+            ][c],
+          );
       await hit("Entregar y cobrar");
       await hit("CNC");
       await hit("Entregar pedido 7");
@@ -239,6 +285,18 @@ try {
           { timeout: 50000 },
         );
         await speed(1);
+        await page.locator(".closing").waitFor();
+        if (day === 1) {
+          await shot("cierre");
+          assert.match(
+            await page.locator(".closing").innerText(),
+            /Satisfacción/,
+          );
+          const freeze = await read();
+          await wait(180);
+          assert.equal((await read()).clock, freeze.clock);
+          await back();
+        } else await page.locator(".closing").waitFor({ state: "hidden" });
         await hit("Pausa");
         await wait(130);
         state = await read();

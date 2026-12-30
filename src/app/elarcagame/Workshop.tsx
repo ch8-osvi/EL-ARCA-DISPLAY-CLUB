@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { parts, families, services } from "./engine";
+import { parts, challengePlan, services } from "./engine";
 
 export function Badge({ part }: { part: number }) {
   return (
@@ -47,7 +47,18 @@ function Piece({ kind }: { kind: number }) {
   );
 }
 
+const corners = [
+  "Superior izquierda",
+  "Superior derecha",
+  "Inferior izquierda",
+  "Inferior derecha",
+];
+const directions = ["arriba", "derecha", "abajo", "izquierda"];
+const marks = ["Rombo", "Círculo", "Triángulo", "Estrella"];
+const symbolNames = (v: string) =>
+  [...v].map((c) => marks["◆●▲✦".indexOf(c)]).join(" ");
 type Play = {
+  plan: ReturnType<typeof challengePlan>;
   id: number;
   tone: (n: number) => void;
   win: () => void;
@@ -57,7 +68,7 @@ type Play = {
 };
 export function Phone({
   part,
-  id,
+  plan,
   tone,
   win,
   wrong,
@@ -65,19 +76,37 @@ export function Phone({
   finished,
 }: Play & { part: number }) {
   const { kind, family } = parts[part];
+  const guided = plan.level === 0;
+  const [pins, pin] = useState(0);
+  const ranked = [0, 1, 2].sort(
+    (a, b) => (plan.high ? -1 : 1) * (plan.cells[a] - plan.cells[b]),
+  );
+  const port = plan.target * 90;
+  const glyph = guided ? family : plan.signature;
   const [chosen, choose] = useState(false),
     [phase, setPhase] = useState(0),
-    [rot, turn] = useState(90 * (1 + (id % 3))),
+    [rot, turn] = useState(90 * plan.angle),
     [drag, move] = useState<number[] | null>(null);
   const board = useRef<HTMLDivElement>(null);
   const keys = ["Luna", "Sol", "Ola"],
     symbols = ["☾", "☀", "≈"];
-  const sequence = [id % 3, (id + 2) % 3, (id + 1) % 3];
+  const sequence = plan.sequence;
+  const path = plan.reverse ? [...sequence].reverse() : sequence;
   const action = [
     "Monta el cristal sobre el teléfono",
-    "Gira la pieza hasta que la marca apunte arriba",
-    "Coloca la batería y prueba las tres celdas",
-    "Conecta en orden · " + sequence.map((n) => symbols[n]).join("  "),
+    guided
+      ? "Gira la pieza hasta que la marca apunte arriba"
+      : "Haz coincidir los dos triángulos",
+    guided || !phase
+      ? "Coloca la batería y prueba las tres celdas"
+      : plan.high
+        ? "Activa las celdas de mayor a menor"
+        : "Activa las celdas de menor a mayor",
+    !guided
+      ? plan.reverse
+        ? "Lee la tarjeta de derecha a izquierda"
+        : "Lee la tarjeta de izquierda a derecha"
+      : "Conecta en orden · " + sequence.map((n) => symbols[n]).join("  "),
   ][kind];
   function step() {
     clear();
@@ -243,7 +272,11 @@ export function Phone({
             <g>
               <path d="M185 46L154 98H177L168 130 204 79H180Z" fill="#ffcd67" />
               <path stroke="#ff7268" strokeWidth="7" d="M152 54L208 121" />
-              <path d="M169 170L179 158 189 170Z" fill="#ffb439" />
+              <path
+                transform={"rotate(" + port + " 179 165)"}
+                d="M169 170L179 158 189 170Z"
+                fill="#ffb439"
+              />
               <rect
                 x="155"
                 y="178"
@@ -275,7 +308,7 @@ export function Phone({
                   height="20"
                   stroke="none"
                   fill={
-                    phase > i + 1
+                    phase > (guided ? i : ranked.indexOf(i)) + 1
                       ? "#59eeba"
                       : i === 0 && !phase
                         ? "#ff514b"
@@ -302,12 +335,80 @@ export function Phone({
                   y="139"
                   fontSize="24"
                   textAnchor="middle"
-                  fill={phase > n ? "#61ffba" : "#faf4d9"}
+                  fill={phase > path.indexOf(k) ? "#61ffba" : "#faf4d9"}
                 >
                   {symbols[k]}
                 </text>
               ))}
             </g>
+          )}
+          {!finished && !guided && (
+            <>
+              {!chosen && (
+                <g>
+                  <rect
+                    x="135"
+                    y="25"
+                    width="88"
+                    height="30"
+                    rx="8"
+                    fill="#142735"
+                    stroke="#ffce76"
+                    strokeWidth="2"
+                  />
+                  <text
+                    x="179"
+                    y="48"
+                    fill="#ffe6a7"
+                    textAnchor="middle"
+                    fontSize="24"
+                  >
+                    {glyph}
+                  </text>
+                </g>
+              )}
+              {chosen &&
+                kind === 0 &&
+                phase > 0 &&
+                plan.corners.map((corner, j) => (
+                  <g
+                    key={corner}
+                    transform={
+                      "translate(" +
+                      (corner % 2 ? 209 : 149) +
+                      " " +
+                      (corner < 2 ? 37 : 151) +
+                      ")"
+                    }
+                  >
+                    <circle
+                      r="15"
+                      stroke="white"
+                      strokeWidth="2"
+                      fill={j < pins ? "#00856d" : "#663219"}
+                    />
+                    <text fontSize="20" y="7" textAnchor="middle" fill="#fff">
+                      {j < pins ? "✓" : j + 1}
+                    </text>
+                  </g>
+                ))}
+              {chosen &&
+                kind === 2 &&
+                phase > 0 &&
+                plan.cells.map((v, j) => (
+                  <text
+                    key={j}
+                    x="179"
+                    y={127 - j * 24}
+                    textAnchor="middle"
+                    fontWeight="bold"
+                    fill={phase > ranked.indexOf(j) + 1 ? "#16302c" : "#fff"}
+                    fontSize="17"
+                  >
+                    {v}
+                  </text>
+                ))}
+            </>
           )}
           {fitted && (
             <g className="seat" opacity="0">
@@ -362,26 +463,67 @@ export function Phone({
       </div>
       {!finished && (
         <>
+          {!guided && (
+            <span className="spoken">
+              {!chosen
+                ? "Sello " + symbolNames(plan.signature)
+                : kind === 0
+                  ? plan.corners.map((c) => corners[c]).join(", ")
+                  : kind === 1
+                    ? "Objetivo " + directions[plan.target]
+                    : kind === 2
+                      ? "De abajo arriba " + plan.cells.join(", ")
+                      : sequence.map((k) => keys[k]).join(", ")}
+            </span>
+          )}
           <p>
             {!chosen
-              ? "Busca la pieza de " + family
+              ? guided
+                ? "Busca la pieza de " + family
+                : "Empareja el sello del teléfono"
               : kind === 0 && phase
-                ? "Fija el cristal al marco"
+                ? guided
+                  ? "Fija el cristal al marco"
+                  : "Fija las esquinas en el orden marcado"
                 : action}
           </p>
           <div className="benchOptions">
             {!chosen ? (
-              families.map((f) => (
+              plan.options.map((f) => (
                 <button
                   key={f}
+                  aria-label={guided ? f : "Sello " + symbolNames(f)}
                   onClick={() => {
-                    if (f !== family) return wrong("Modelo distinto");
+                    if (f !== glyph)
+                      return wrong(
+                        guided ? "Modelo distinto" : "El sello no coincide",
+                      );
                     clear();
                     choose(true);
                     tone(11 + kind);
                   }}
                 >
                   {f}
+                </button>
+              ))
+            ) : kind === 0 && phase && !guided ? (
+              corners.map((label, c) => (
+                <button
+                  key={label}
+                  aria-label={label}
+                  disabled={plan.corners.slice(0, pins).includes(c)}
+                  onClick={() => {
+                    if (c !== plan.corners[pins])
+                      return wrong("Esquina fuera de orden");
+                    clear();
+                    if (pins + 1 === plan.corners.length) step();
+                    else {
+                      tone(11);
+                      pin(pins + 1);
+                    }
+                  }}
+                >
+                  {["↖", "↗", "↙", "↘"][c]}
                 </button>
               ))
             ) : kind === 0 ? (
@@ -401,12 +543,32 @@ export function Phone({
                 </button>
                 <button
                   onClick={() =>
-                    rot ? wrong("La marca debe apuntar arriba") : step()
+                    rot !== port
+                      ? wrong(
+                          guided
+                            ? "La marca debe apuntar arriba"
+                            : "Orientación distinta",
+                        )
+                      : step()
                   }
                 >
                   Encajar
                 </button>
               </>
+            ) : kind === 2 && phase && !guided ? (
+              plan.cells.map((v, i) => (
+                <button
+                  key={i}
+                  disabled={ranked.indexOf(i) < phase - 1}
+                  onClick={() =>
+                    ranked[phase - 1] === i
+                      ? step()
+                      : wrong("Celda fuera de orden")
+                  }
+                >
+                  {v}
+                </button>
+              ))
             ) : kind === 2 ? (
               <button onClick={step}>
                 {phase ? "Probar celda " + phase : "Colocar batería"}
@@ -416,9 +578,9 @@ export function Phone({
                 <button
                   aria-label={k}
                   key={k}
-                  disabled={sequence.indexOf(n) < phase}
+                  disabled={path.indexOf(n) < phase}
                   onClick={() =>
-                    sequence[phase] === n
+                    path[phase] === n
                       ? step()
                       : wrong("Sigue la secuencia de la tarjeta")
                   }
@@ -433,7 +595,7 @@ export function Phone({
               Marca {["arriba", "derecha", "abajo", "izquierda"][rot / 90]}
             </small>
           )}
-          {chosen && kind === 3 && (
+          {guided && chosen && kind === 3 && (
             <small>{sequence.map((k) => keys[k]).join(" → ")}</small>
           )}
         </>
@@ -461,17 +623,29 @@ const shapes = [
     [201, 146],
   ],
 ];
-export function Mill({ id, win, wrong, clear, tone, finished }: Play) {
-  const [x, X] = useState(id % 2 ? 1 : -1),
-    [y, Y] = useState(id % 3 ? 1 : -1),
+export function Mill({ plan, win, wrong, clear, tone, finished }: Play) {
+  const [x, X] = useState(plan.dx),
+    [y, Y] = useState(plan.dy),
     [locked, lock] = useState(false),
     [n, setN] = useState(0);
-  const shape = shapes[id % 3];
+  const guided = !plan.level;
+  const raw = shapes[plan.shape].map(([x, y]) => [
+    plan.flipX ? 360 - x : x,
+    plan.flipY ? 198 - y : y,
+  ]);
+  const shape = plan.reverse ? [...raw].reverse() : raw;
+  const nodeNames = plan.nodes.map((n) => marks[n]);
+  const icons = ["◆", "●", "▲", "✦"];
   const [cx, cy] = locked
     ? shape[Math.max(0, n - 1)]
     : [180 + x * 39, 99 + y * 35];
+  const [prompt, setPrompt] = useState(false);
   const cut = (i: number) => {
-    if (i !== n) return wrong("Sigue el punto " + (n + 1));
+    setPrompt(i !== n && plan.level === 1);
+    if (i !== n)
+      return wrong(
+        guided ? "Sigue el punto " + (n + 1) : "El trazo se salta una marca",
+      );
     clear();
     tone(10);
     setN(n + 1);
@@ -481,7 +655,7 @@ export function Mill({ id, win, wrong, clear, tone, finished }: Play) {
   return (
     <>
       <div className="toolHead">
-        <strong>Placa · {["Sierra", "Velero", "Bahía"][id % 3]}</strong>
+        <strong>Placa · {["Sierra", "Velero", "Bahía"][plan.shape]}</strong>
         <small>
           {finished
             ? "Grabado terminado"
@@ -623,40 +797,63 @@ export function Mill({ id, win, wrong, clear, tone, finished }: Play) {
         </svg>
         {locked &&
           !finished &&
-          shape.map(([a, b], i) => (
-            <button
-              key={i}
-              className="millPoint"
-              aria-label={"Punto " + (i + 1)}
-              aria-current={i === n}
-              disabled={i < n}
-              style={{ left: a / 3.6 + "%", top: b / 1.98 + "%" }}
-              onClick={() => cut(i)}
-            >
-              {i < n ? "✓" : i + 1}
-            </button>
-          ))}
+          (guided
+            ? [0, 1, 2, 3]
+            : [0, 1, 2, 3].sort((a, b) => plan.nodes[a] - plan.nodes[b])
+          ).map((i) => {
+            const [a, b] = shape[i];
+            return (
+              <button
+                key={i}
+                className="millPoint"
+                aria-label={guided ? "Punto " + (i + 1) : nodeNames[i]}
+                aria-current={guided || prompt ? i === n : n === 0 && i === 0}
+                disabled={i < n}
+                style={{ left: a / 3.6 + "%", top: b / 1.98 + "%" }}
+                onClick={() => cut(i)}
+              >
+                {i < n ? "✓" : guided ? i + 1 : icons[plan.nodes[i]]}
+              </button>
+            );
+          })}
       </div>
       {!finished &&
         (locked ? (
           <>
-            <p>Pulsa los puntos del 1 al 4 para grabar.</p>
-            <button onClick={() => cut(n)}>Trazar punto {n + 1}</button>
+            {guided ? (
+              <>
+                <p>Pulsa los puntos del 1 al 4 para grabar.</p>
+                <button onClick={() => cut(n)}>Trazar punto {n + 1}</button>
+              </>
+            ) : (
+              <>
+                <p>
+                  {n === 0 ? "Empieza en verde. " : ""}Sigue la línea sin saltar
+                  marcas.
+                </p>
+                <span className="spoken">
+                  Orden del trazo {nodeNames.join(", ")}
+                </span>
+                {prompt && <small>Sigue la marca verde.</small>}
+              </>
+            )}
           </>
         ) : (
           <>
             <p role="status">
               {x || y
-                ? "Mueve el cabezal " +
-                  [
-                    x
-                      ? Math.abs(x) +
-                        (x > 0 ? " a la izquierda" : " a la derecha")
-                      : "",
-                    y ? Math.abs(y) + (y > 0 ? " arriba" : " abajo") : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" y ")
+                ? !guided
+                  ? "Centra el cabezal en la mira"
+                  : "Mueve el cabezal " +
+                    [
+                      x
+                        ? Math.abs(x) +
+                          (x > 0 ? " a la izquierda" : " a la derecha")
+                        : "",
+                      y ? Math.abs(y) + (y > 0 ? " arriba" : " abajo") : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" y ")
                 : "¡Centrado! Fija la plantilla."}
             </p>
             <div className="benchOptions">

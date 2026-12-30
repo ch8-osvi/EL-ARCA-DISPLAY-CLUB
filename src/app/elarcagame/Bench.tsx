@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import {
+  challengePlan,
+  skillNames,
   challengeKind,
   itemName,
   models,
@@ -16,15 +18,21 @@ export function Bench({
   done,
   tone,
   kit,
+  seed,
+  level,
+  retry,
 }: {
   order: Order;
   practice: boolean;
   done: (q: number) => void;
   tone: (n: number) => void;
   kit: boolean;
+  seed: number;
+  level: number;
+  retry: () => void;
 }) {
   const kind = challengeKind(o);
-  const [errors, miss] = useState(0),
+  const [errors, miss] = useState(o.retried ? 1 : 0),
     [note, hint] = useState(""),
     [picked, pick] = useState(false),
     [finished, finish] = useState(false),
@@ -43,6 +51,7 @@ export function Bench({
   }, []);
   function wrong(msg: string) {
     tone(8);
+    if (!practice && !errors) retry();
     hint(msg + " · Reintenta");
     miss((n) => n + 1);
   }
@@ -50,9 +59,23 @@ export function Bench({
     hint("");
     finish(true);
   }
-  const game = { id: o.id, finished, win, wrong, tone, clear: () => hint("") };
+  const plan = challengePlan(seed, o.id, level, o.part);
+  const game = {
+    plan,
+    id: o.id,
+    finished,
+    win,
+    wrong,
+    tone,
+    clear: () => hint(""),
+  };
   return (
     <div className="bench">
+      {kind >= 3 && (
+        <small className="skillLabel">
+          {skillNames[level]} · {practice ? "Ensayo" : "Pedido " + o.id}
+        </small>
+      )}
       {kind === 4 ? (
         <Mill {...game} />
       ) : kind === 3 ? (
@@ -98,7 +121,7 @@ export function Bench({
       )}
       {finished ? (
         <>
-          <h3 role="status">
+          <h3 className="victory" role="status">
             {kind === 2
               ? "Modelo correcto"
               : errors

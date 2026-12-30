@@ -142,6 +142,7 @@ export const upgrades = [
 export const key = "arca.tycoon.v2";
 export const slots = [230, 165, 100, 50];
 export type Order = {
+  retried?: boolean;
   part?: number;
   policy: number;
   id: number;
@@ -268,6 +269,7 @@ export function orderName(o: Order) {
     : o.items.map((n) => itemName(n, o.id)).join(" + ");
 }
 type Receipt = {
+  reaction?: string;
   id: number;
   label: string;
   amount: number;
@@ -286,6 +288,9 @@ export function initial(guided = true) {
     volume: 60,
     challenge: 0,
     crafts: 0,
+    drills: 0,
+    skill: 1,
+    showClose: true,
     chapter: 0,
     outfit: 0,
     eventStatus: 0,
@@ -342,6 +347,9 @@ export function initial(guided = true) {
       id: number;
       slot: number;
       life: number;
+      reaction: string;
+      tip: number;
+      streak: number;
       amount: number;
     }[],
     team: [employee(false), employee(true)],
@@ -479,6 +487,14 @@ export function restore(raw: string | null) {
           ),
         ),
         serial: Number.isSafeInteger(v.serial) && v.serial >= 0 ? v.serial : 0,
+        drills: Number.isSafeInteger(v.drills) && v.drills >= 0 ? v.drills : 0,
+        skill:
+          v.skill === 0
+            ? 0
+            : v.skill === 2 && (v.crafts || 0) + (v.drills || 0) >= 3
+              ? 2
+              : 1,
+        showClose: v.showClose !== false,
         streakPaid: v.streakPaid ?? v.report?.bonus >= 45,
         challenge: 0,
         lesson: [1, 2, 3, 4].includes(v.lesson) ? v.lesson : 0,
@@ -566,6 +582,9 @@ function report() {
     tips: 0,
     branch: 0,
     quality: 0,
+    waitPenalty: 0,
+    goalPaid: false,
+    eventWon: false,
     staff: 0,
     commission: 0,
     streak: 0,
@@ -939,6 +958,7 @@ function finish(s: State, o: Order, paid: boolean, staff = false, quality = 0) {
       {
         id: o.id,
         label: orderName(o),
+        reaction: reaction(o, quality, paid),
         amount,
         cost: replacementCost(o),
         fee,
@@ -954,6 +974,11 @@ function finish(s: State, o: Order, paid: boolean, staff = false, quality = 0) {
     s.report.revenue += amount + tip + extra;
     s.report.tips += tip;
     s.report.quality += extra;
+    // A late delivery reduces the experience score only, never the agreed price.
+    s.report.waitPenalty += Math.max(
+      0,
+      Math.round(30 * (1 - o.time / o.limit)) - quality,
+    );
     if (staff) s.report.staff++;
     for (const n of o.items) s.report.units[n]++;
     if (tip && !staff && s.report.streak !== 5)
@@ -993,6 +1018,9 @@ function finish(s: State, o: Order, paid: boolean, staff = false, quality = 0) {
     id: o.id,
     slot: o.slot,
     life: 36,
+    reaction: reaction(o, quality, paid),
+    tip,
+    streak: staff ? 0 : s.report.streak,
     amount: amount + tip + extra - fee,
   });
   s.orders = s.orders.filter((a) => a.id !== o.id);
@@ -1057,6 +1085,10 @@ export function advance(
   const p = products[i];
   if (s.challenge) {
     const o = s.orders.find((a) => a.id === s.challenge);
+    if (action === "retry" && o) {
+      o.retried = true;
+      return s;
+    }
     if (action === "cancel") {
       s.challenge = 0;
       s.queue = [];
@@ -1071,8 +1103,28 @@ export function advance(
     )
       return prev;
     s.challenge = 0;
-    completeSale(s, o, challengeKind(o) === 2 ? 0 : i);
+    completeSale(
+      s,
+      o,
+      challengeKind(o) === 2 ? 0 : o.retried ? Math.min(5, i) : i,
+    );
     begin(s);
+    return s;
+  }
+  if (
+    action === "skill" &&
+    [0, 1, 2].includes(i) &&
+    (i !== 2 || hardReady(s))
+  ) {
+    s.skill = i;
+    return s;
+  }
+  if (action === "drill") {
+    s.drills++;
+    return s;
+  }
+  if (action === "summary") {
+    s.showClose = !s.showClose;
     return s;
   }
   if (action === "skip") {
@@ -1307,6 +1359,8 @@ export function advance(
 function closeDay(s: State) {
   s.manifest.forEach((count, n) => (s.stock[n] += count));
   s.manifest = [0, 0, 0];
+  s.report.goalPaid = s.claimed;
+  s.report.eventWon = s.eventStatus === 2;
   s.daysWon = s.claimed ? s.daysWon + 1 : 0;
   s.claimed = false;
   s.streakPaid = false;
@@ -1498,6 +1552,90 @@ export function mission(s: State) {
 export function challengeKind(o: Order) {
   return Math.max(...o.items.map((n) => (n > 4 ? 0 : n)));
 }
+
+export const skillNames = ["Fácil", "Normal", "Difícil"];
+export function hardReady(s: State) {
+  return s.crafts + s.drills >= 3;
+}
+// Stable across renders, cancelled deliveries and reloads. No shared random stream.
+export function challengePlan(
+  seed: number,
+  id: number,
+  level: number,
+  part = 0,
+) {
+  let state =
+    (seed +
+      Math.imul(id, 7919) +
+      Math.imul(level, 3571) +
+      Math.imul(part, 997)) >>>
+    0;
+  const pick = (bound: number) => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return Math.floor((state / 4294967296) * bound);
+  };
+  function shuffle<T>(input: T[]) {
+    const a = [...input];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = pick(i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  const symbols = ["◆", "●", "▲", "✦"];
+  const [a, b, c, d] = shuffle(symbols);
+  const signature = level === 2 ? a + b + c : a + b;
+  const options =
+    level === 2
+      ? shuffle([signature, a + c + b, b + a + c, a + b + d])
+      : level
+        ? shuffle([signature, b + a, a + c].slice(0, 2 + pick(2)))
+        : families;
+  const target = level ? pick(4) : 0;
+  const nodes = level ? shuffle([0, 1, 2, 3]) : [0, 1, 2, 3];
+  const axis = () => (pick(2) ? -1 : 1) * (level === 2 ? 1 + pick(2) : 1);
+  return {
+    level,
+    signature,
+    options,
+    target,
+    angle: level ? (target + 1 + pick(3)) % 4 : 1 + (id % 3),
+    corners: shuffle([0, 1, 2, 3]).slice(0, level === 2 ? 3 : 2),
+    cells: shuffle([10 + pick(20), 40 + pick(20), 70 + pick(20)]),
+    high: level === 2 && pick(2) === 1,
+    sequence: level ? shuffle([0, 1, 2]) : [id % 3, (id + 2) % 3, (id + 1) % 3],
+    reverse: level === 2,
+    nodes,
+    shape: level ? pick(3) : id % 3,
+    flipX: !!level && !!pick(2),
+    flipY: !!level && !!pick(2),
+    dx: level ? axis() : id % 2 ? 1 : -1,
+    dy: level ? axis() : id % 3 ? 1 : -1,
+  };
+}
+export function reaction(o: Order, quality: number, paid: boolean) {
+  const lines = !paid
+    ? ["Vuelvo luego", "Se me va la lancha"]
+    : quality === 12
+      ? ["¡Como nuevo!", "¡Qué acabado!"]
+      : quality
+        ? ["Funciona de nuevo", "¡Lo salvaste!"]
+        : o.time < o.limit / 4
+          ? ["¡Justo a tiempo!", "¡Casi me voy!"]
+          : o.items.length > 1
+            ? ["¡Todo el combo!", "¡No falta nada!"]
+            : o.time > o.limit * 0.7
+              ? ["¡Qué rapidez!", "¡Volando, Noé!"]
+              : ["¡Mil gracias!", "Hasta mañana"];
+  return lines[(o.id + o.slot + Math.floor(o.time / 20)) % lines.length];
+}
+export function satisfaction(r: State["report"]) {
+  const sum = r.sales + r.missed;
+  return sum
+    ? Math.round((100 * r.sales - (r.waitPenalty || 0)) / sum) + " %"
+    : "Sin visitas";
+}
+
 export const models = ["Sol", "Coral", "Bahía"];
 export function model(id: number) {
   return models[Math.floor(id / 3) % 3];

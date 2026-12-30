@@ -1,5 +1,5 @@
 import { chromium } from "playwright";
-import { initial, parts } from "../src/app/elarcagame/engine.ts";
+import { initial, parts, challengePlan } from "../src/app/elarcagame/engine.ts";
 import assert from "node:assert/strict";
 import os from "node:os";
 const browser = await chromium.launch({
@@ -26,6 +26,17 @@ try {
         if (r.url().includes("/api/")) errors.push(r.url());
       });
       const s = initial(false);
+      const level = width === 320 ? 0 : width === 390 ? 1 : 2;
+      s.skill = level;
+      if (level === 2) s.crafts = 3;
+      const seal = (signature) =>
+        "Sello " +
+        [...signature]
+          .map(
+            (c) =>
+              ["Rombo", "Círculo", "Triángulo", "Estrella"]["◆●▲✦".indexOf(c)],
+          )
+          .join(" ");
       s.money = 400;
       s.sales = 3;
       s.owned = [1, 2, 5, 8];
@@ -95,6 +106,16 @@ try {
         await p.goto(process.env.GAME_ORIGIN + "/elarcagame");
         await b("Entregar pedido 1").waitFor();
         await snap("desk");
+        assert.equal(await p.locator(".coldRow img").count(), 2);
+        console.log(
+          "carga",
+          width,
+          await p.evaluate(() =>
+            Math.round(
+              performance.getEntriesByType("navigation")[0].loadEventEnd,
+            ),
+          ),
+        );
         assert.equal(
           await p.locator(".desktopDesk").first().isVisible(),
           width === 1280,
@@ -103,7 +124,8 @@ try {
         for (const [k, part] of [0, 4, 8, 9].entries()) {
           await hit("Reparación");
           await hit("Entregar pedido " + (k + 1));
-          const family = parts[part].family;
+          const plan = challengePlan(s.seed, k + 1, level, part);
+          const family = level ? seal(plan.signature) : parts[part].family;
           await b(family).waitFor();
           await snap("work" + k);
           if (!k) {
@@ -149,20 +171,39 @@ try {
               }
             } else await hit("Montar cristal");
             await p.waitForTimeout(450);
-            await hit("Fijar esquinas");
+            if (!level) await hit("Fijar esquinas");
+            else
+              for (const c of plan.corners)
+                await hit(
+                  [
+                    "Superior izquierda",
+                    "Superior derecha",
+                    "Inferior izquierda",
+                    "Inferior derecha",
+                  ][c],
+                );
           }
           if (k === 1) {
             await hit("Encajar");
             await p.getByText(/Reintenta/).waitFor();
-            await hit("Girar ↻");
+            for (let r = plan.angle; r !== plan.target; r = (r + 1) % 4)
+              await hit("Girar ↻");
             await hit("Encajar");
           }
           if (k === 2) {
             await hit("Colocar batería");
-            for (let n = 1; n <= 3; n++) await hit("Probar celda " + n);
+            if (level) {
+              for (const cell of [...plan.cells].sort((a, b) =>
+                plan.high ? b - a : a - b,
+              ))
+                await hit(String(cell));
+            } else for (let n = 1; n <= 3; n++) await hit("Probar celda " + n);
           }
           if (k === 3) {
-            for (const key of ["Sol", "Luna", "Ola"]) await hit(key);
+            for (const n of plan.reverse
+              ? [...plan.sequence].reverse()
+              : plan.sequence)
+              await hit(["Luna", "Sol", "Ola"][n]);
           }
           await b("Entregar y cobrar").waitFor();
           await snap("result" + k);
@@ -199,6 +240,7 @@ try {
         assert.equal(after.money, paid + 68 + 45);
         assert.equal(after.parts[0], 1);
         assert.deepEqual(after.stock.slice(5), [3, 2]);
+        await hit("Fácil");
         await hit("Practicar Reparación");
         await hit("Batería");
         await hit("Bahía B7");

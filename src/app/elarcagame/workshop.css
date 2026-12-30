@@ -1,3 +1,125 @@
+#tycoon .spoken {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#tycoon .bench .skillLabel {
+  color: #106557;
+  letter-spacing: 0.05em;
+  font-weight: 750;
+  margin-bottom: 1.5cqw;
+}
+#tycoon .station .coldRow {
+  position: absolute;
+  top: 34%;
+  right: 11%;
+  width: 78%;
+  height: 31%;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: end;
+  background: linear-gradient(#102533, #5c8795);
+  border-bottom: 0.55cqw solid #cedce1;
+  border-radius: 0.6cqw;
+}
+#tycoon .station .coldRow img {
+  width: 46%;
+  height: 99%;
+  filter: drop-shadow(0 0.25cqw 0.3cqw #011b);
+}
+#tycoon .station .coldRow .soldOut {
+  opacity: 0.34;
+}
+#tycoon .room .profit.tipped {
+  background: #0d624c;
+  box-shadow: 0 0.6cqw #083e32;
+}
+#tycoon .profit small {
+  position: absolute;
+  top: 95%;
+  left: 50%;
+  translate: -50% 0;
+  background: #ffdfa3;
+  padding: 0.25cqw 1cqw;
+  white-space: nowrap;
+  border-radius: 1cqw;
+  color: #41220f;
+  text-shadow: none;
+  font-size: 2.65cqw;
+}
+#tycoon .profit i {
+  position: absolute;
+  top: -3cqw;
+  left: -2cqw;
+  animation: shine22 0.85s ease-out forwards;
+  font-style: normal;
+}
+#tycoon .profit img {
+  animation: flip22 0.62s ease-out;
+}
+#tycoon .victory {
+  color: #07634d;
+  animation: pop22 0.45s;
+}
+#tycoon .closing {
+  background: linear-gradient(135deg, #173f3e, #106456);
+  color: #fff8cf;
+  padding: 4cqw;
+  border-radius: 3cqw;
+}
+#tycoon .closing p {
+  margin: 2cqw 0;
+}
+#tycoon .veil .closing small {
+  color: #e7fff3;
+}
+#tycoon .closing button {
+  color: #392009;
+}
+#tycoon .bench .benchOptions button[aria-label^="Sello"] {
+  font-family: Arial, sans-serif;
+  font-size: 4cqw;
+  padding-inline: 1cqw;
+  letter-spacing: 0.08em;
+}
+@keyframes flip22 {
+  0% {
+    transform: translateY(1.4cqw) rotateY(0);
+  }
+  55% {
+    transform: translateY(-2cqw) rotateY(270deg);
+  }
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+@keyframes shine22 {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    transform: translate(-2cqw, -2cqw);
+    opacity: 0;
+  }
+}
+@keyframes pop22 {
+  from {
+    transform: scale(0.85);
+    opacity: 0.4;
+  }
+  65% {
+    transform: scale(1.08);
+  }
+}
+
 #tycoon .bubble .repairBadge {
   display: block;
   width: 6cqw;

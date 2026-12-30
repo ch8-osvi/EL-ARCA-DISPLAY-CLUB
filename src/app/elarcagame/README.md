@@ -1,4 +1,4 @@
-# EL ARCA TYCOON 2.1 · Cienfuegos
+# EL ARCA TYCOON 2.2 · Cienfuegos
 
 Abre `/elarcagame` con `npm run dev`. La simulación usa React y TypeScript con pasos de 50 ms, transiciones CSS y un plano con ocho direcciones. Los productos y cobros son ficticios. El juego no usa las API del negocio. Se excluye su ruta de los dos sistemas de analítica comercial.
 
@@ -16,6 +16,18 @@ Cada burbuja indica el precio acordado. En Ventas se conservan los últimos cinc
 - Tienda muestra el margen unitario antes de comisiones. Oferta baja precios un 15 %, aumenta visitas y paciencia. Premium sube un 20 %, espacia visitas y reduce paciencia. Se redondea por unidad. El precio se fija al llegar. Las fundas, los cables y las micas usan el mismo inventario. Se puede activar la compra automática, que se revisa cada tres segundos y reserva 20 monedas. La reposición manual puede utilizar esa reserva.
 - Mejoras permite invertir conservando al menos 10 monedas. Jagua cuesta 560 y abre un muelle jugable en Mejoras y Tienda. Las partidas que ya tenían la sucursal conservan el acceso. Los viajes sustituyen al antiguo ingreso de 5 por venta. Personal permite contratar y pausar empleados. La dependienta atiende productos simples y combinados por 5 monedas por encargo. El técnico requiere taller o CNC y cobra 12 por trabajo. Al pausar al personal se termina el encargo en curso. Cada uno tiene su recorrido y pedido reservado.
 - La partida se guarda en el navegador por origen. Al cambiar el dominio de la vista previa la anterior sigue en el dominio antiguo. Borrar los datos del sitio elimina la partida. El reinicio pide confirmación. Se leen las partidas anteriores del mismo origen.
+
+## Retos y clientes en 2.2
+
+Desde Pausa puedes cambiar la dificultad técnica independientemente de los objetivos de la Agenda. Normal es la opción inicial. Fácil conserva los controles guiados descritos abajo. Difícil se habilita tras completar tres trabajos de taller o CNC con Noé, incluidos los ensayos técnicos. No se necesitan compras ni hay un límite de tiempo.
+
+En Normal y Difícil compara el sello de la pantalla con las piezas disponibles. Después sigue las marcas numeradas del marco, orienta el puerto, ordena las cargas o interpreta la tarjeta. En CNC centra la mira y sigue la línea desde el punto verde. En Normal un error ilumina el próximo punto. En Difícil hay menos pistas. Los nombres accesibles describen las marcas y su posición.
+
+Cada encargo usa la semilla guardada, su identificador, la pieza y la dificultad. Cambiar de cliente o completar un ensayo técnico genera otras variantes. Reintentar, cancelar y volver o recargar conserva el patrón para la misma dificultad. Un fallo queda asociado al pedido y limita el extra de calidad a 5 antes del kit, sin descuentos adicionales por errores posteriores. El inventario solo se descuenta al entregar.
+
+La nevera exhibe las bebidas desbloqueadas. Las reacciones a las ventas reflejan calidad, espera y pedidos combinados. En Ventas se puede releer el comentario de cada uno de los cinco últimos cobros. La propina forma parte del importe que sube sobre el mostrador.
+
+El resumen de cierre pausa la tienda dos segundos. Puedes continuar con un toque, abrir la elección de Beto en días pares o desactivar el resumen en Pausa. La satisfacción parte de 100 puntos por cliente atendido y cero por abandono. Se restan hasta 30 según la fracción de paciencia consumida, compensados por la calidad hasta el máximo de 100. Sin visitas no se muestra porcentaje. Esta medida no afecta al dinero.
 
 ## Taller vivo y bebidas
 
@@ -65,7 +77,21 @@ Con Node 24 ejecuta `node scripts/tycoon-test.mjs`, `npm run lint` y `npm run bu
 
 La semilla de los eventos es `20261229`. Cada bloque de ocho días contiene los ocho eventos sin repetir. Ejecuta también `node scripts/tycoon-season.mjs` y, con GAME_ORIGIN apuntando a la demo local, `node scripts/tycoon-journeys.mjs`. TYCOON_WIDTH permite repetir una sola anchura. El segundo guion usa contextos de Chrome independientes y una partida de prueba con saldo ficticio para alcanzar todas las zonas. Tras las interacciones manuales automatizadas acelera el reloj de juego en el navegador para completar las tres jornadas. El guion de motor prueba además la progresión normal desde 100 monedas.
 
-## Verificación 2.1
+## Verificación 2.2
+
+Ejecuta también `node scripts/tycoon-variation.mjs`. Se prueban 720 configuraciones reproducibles, desbloqueo, migración 2.1, satisfacción, reacciones, cierre con una entrega en cola y reintentos tras cancelar o recargar. En las dos simulaciones de 100 días con semilla 20261229 se reprodujeron los resultados de 2.1. Los guiones de escenas y jornadas usan Fácil en 320 px, Normal en 390 px y Difícil en 1280 px. La prueba de escritorio parte de tres trabajos técnicos previos. Se comprueba el desbloqueo desde cero en el motor.
+
+En Chrome, las cuatro reparaciones y el pedido combinado terminaron con 849 monedas, 8 ventas acumuladas y el mismo inventario en las tres anchuras. En recorridos separados con partidas preparadas y reloj acelerado al final de cada jornada, se completaron tres eventos por anchura. Cada celda muestra ventas y abandonos.
+
+| Chrome en Windows | Día 1 | Día 2 | Día 3 |
+| --- | --- | --- | --- |
+| 320 px táctil emulado | 29 / 1 | 30 / 0 | 26 / 0 |
+| 390 px táctil emulado | 31 / 1 | 29 / 0 | 27 / 0 |
+| 1280 px teclado | 26 / 2 | 28 / 1 | 25 / 1 |
+
+La muestra de animación local dio 60 cuadros por segundo en cada tamaño. La prueba de audio comprueba los inicios de los osciladores, incluida su ausencia en silencio y pausa. Quedan pendientes la escucha y la medición en teléfonos físicos.
+
+## Verificación histórica de 2.1
 
 Con Node 24, ejecuta `node scripts/tycoon-workshop.mjs` para probar las doce combinaciones de piezas, el técnico, la cancelación y recarga, la reserva caducada, los precios, la compra sin fondos, las bebidas y la migración. Para las escenas usa `node scripts/tycoon-scenes.mjs` con GAME_ORIGIN en la demo local. Este guion emplea pedidos ficticios preparados y comprueba los cuatro servicios, la nevera, un pedido triple y el ensayo sin ingresos. Los recorridos de tres jornadas se ejecutan con `scripts/tycoon-journeys.mjs`.
 
@@ -101,4 +127,4 @@ Se corrigieron la acumulación de premios simultáneos, la clasificación del pl
 
 La rama feature/arca-tycoon desactiva la publicación automática. Tras compilar, ejecuta `node scripts/tycoon-preview.mjs` con el proyecto Vercel vinculado. Desde el directorio que imprime usa `vercel deploy --prebuilt` para preview con el SHA como metadato. Solo se incluyen HTML, archivos de cliente y recursos gráficos. No promover a producción.
 
-Para volver a la versión anterior conserva su URL de vista previa o revierte los commits posteriores a 33233bd en orden inverso sobre la rama de trabajo.
+Para volver a la versión anterior conserva su URL de vista previa o revierte los commits posteriores a 426d5f6 en orden inverso sobre la rama de trabajo.

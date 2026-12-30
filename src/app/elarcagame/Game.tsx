@@ -31,6 +31,10 @@ import { Agenda, Harbor } from "./Harbor";
 import { Effects } from "./effects";
 import {
   challengeKind,
+  hardReady,
+  skillNames,
+  satisfaction,
+  daily,
   neighbor,
   eventIndex,
   festivals,
@@ -80,7 +84,8 @@ function Summary({ r, title }: { r: State["report"]; title: string }) {
         </span>
       </strong>
       <small>
-        {r.sales} ventas · {r.staff} del equipo · {r.missed} abandonos
+        {r.sales} ventas · {r.staff} del equipo · {r.missed} abandonos ·
+        Satisfacción {satisfaction(r)}
       </small>
       <small>
         Cobros {r.revenue} · Compras {r.cost} · Comisiones {r.commission}
@@ -100,12 +105,21 @@ export default function Game() {
   const [original, setOriginal] = useState<State | null>(null);
   function rehearse() {
     setOriginal(s);
-    set({ ...initial(), sound: s.sound, low: s.low });
+    set({
+      ...initial(),
+      sound: s.sound,
+      volume: s.volume,
+      low: s.low,
+      skill: s.skill,
+      drills: s.drills,
+      showClose: s.showClose,
+    });
     showYesterday(false);
     open("");
   }
   function resumeOriginal() {
     if (!original) return;
+    prior.current = original;
     last.current = original.sales;
     set(original);
     setOriginal(null);
@@ -117,8 +131,11 @@ export default function Game() {
   const menu = order ? products[challengeKind(order)].name : screen;
   const [service, setService] = useState(0);
   const rehearsal = {
-    part: practice === 3 ? service * 3 + (service % 3) : undefined,
-    id: 3 + practice,
+    part:
+      practice === 3
+        ? service * 3 + ((service + (s.skill ? s.drills : 0)) % 3)
+        : undefined,
+    id: 3 + practice + (s.skill ? 17 * s.drills : 0),
     slot: 0,
     entry: 0,
     time: 900,
@@ -148,6 +165,14 @@ export default function Game() {
       if (previous instanceof HTMLElement && previous.isConnected)
         previous.focus({ preventScroll: true });
     };
+  }, [menu]);
+  useEffect(() => {
+    if (menu !== "Cierre") return;
+    const timer = window.setTimeout(
+      () => setMenu((v) => (v === "Cierre" ? "" : v)),
+      2000,
+    );
+    return () => window.clearTimeout(timer);
   }, [menu]);
   const [ready, start] = useState(false);
   const [error, warn] = useState(false);
@@ -215,6 +240,16 @@ export default function Game() {
       }
     }
     const old = prior.current;
+    if (
+      s.showClose &&
+      s.previous &&
+      s.previous !== old.previous &&
+      s.clock > old.clock &&
+      period(s).day > period(old).day &&
+      !original &&
+      s.clock - old.clock < 3600
+    )
+      setMenu("Cierre");
     if (!s.sound || menu === "Pausa") audio.current.stop();
     else if (s.sales > last.current)
       play(s.receipts[0]?.tip || s.report.bonus > old.report.bonus ? 3 : 2);
@@ -337,29 +372,41 @@ export default function Game() {
   const routeLabel =
     tasks.slice(0, 2).map(actionName).join(" → ") +
     (tasks.length > 2 ? " · +" + (tasks.length - 2) : "");
+  const recent = s.departed.at(-1);
+  const response =
+    recent && recent.life > 3 && recent.amount > 0 && s.lesson !== 1
+      ? neighbor(recent.id)[0] +
+        " · «" +
+        recent.reaction +
+        "»" +
+        (recent.tip ? " · Propina +" + recent.tip : "") +
+        (recent.streak >= 2 ? " · Racha " + recent.streak : "")
+      : "";
   const message = error
     ? "Guardado local no disponible"
     : learning
       ? help
       : tasks.length
         ? (s.wait > 8 ? "Preparando · " : "") + routeLabel
-        : s.notice && s.clock < s.until
-          ? s.notice
-          : help
-            ? help
-            : empty
-              ? "Sin existencias · Repón en Tienda"
-              : s.bag.length
-                ? "Toca un pedido o sigue recogiendo"
-                : s.eventStatus === 0
-                  ? "Toca el reloj · " + festivals[eventIndex(s)][0]
-                  : s.eventStatus === 1
-                    ? festivals[eventIndex(s)][0] +
-                      " · " +
-                      s.eventCount +
-                      "/" +
-                      festivals[eventIndex(s)][2]
-                    : "Toca el suelo para caminar o el producto para recoger";
+        : response && !help
+          ? response
+          : s.notice && s.clock < s.until
+            ? s.notice
+            : help
+              ? help
+              : empty
+                ? "Sin existencias · Repón en Tienda"
+                : s.bag.length
+                  ? "Toca un pedido o sigue recogiendo"
+                  : s.eventStatus === 0
+                    ? "Toca el reloj · " + festivals[eventIndex(s)][0]
+                    : s.eventStatus === 1
+                      ? festivals[eventIndex(s)][0] +
+                        " · " +
+                        s.eventCount +
+                        "/" +
+                        festivals[eventIndex(s)][2]
+                      : "Toca el suelo para caminar o el producto para recoger";
   return (
     <main
       id="tycoon"
@@ -536,6 +583,13 @@ export default function Game() {
                 }}
               >
                 {art(p.station)}
+                {i === 0 && (has(8) || s.sales >= 3) && (
+                  <span className="coldRow" aria-hidden="true">
+                    {s.sales >= 3 &&
+                      art("agua", freeStock(s, 5) ? "" : "soldOut")}
+                    {has(8) && art("faro", freeStock(s, 6) ? "" : "soldOut")}
+                  </span>
+                )}
                 {i === 0 && has(8) && (
                   <img
                     alt=""
@@ -618,11 +672,13 @@ export default function Game() {
             .map((o) => (
               <div
                 key={"cash" + o.id}
-                className="profit"
+                className={"profit" + (o.tip ? " tipped" : "")}
                 style={{ left: Math.max(9, slots[o.slot] / 4 - 6) + "%" }}
               >
                 +{o.amount}
                 {art("coin")}
+                <i aria-hidden="true">✦</i>
+                {o.tip > 0 && <small>Propina +{o.tip}</small>}
               </div>
             ))}
           {[...s.orders, ...s.departed].map((o) => {
@@ -652,7 +708,9 @@ export default function Game() {
                 style={locate(x, y)}
               >
                 {art(face(o.id))}
-                {leaving && <b className="mood">{o.amount ? "♥" : "…"}</b>}
+                {leaving && (
+                  <b className="mood">{o.tip ? "★" : o.amount ? "♥" : "…"}</b>
+                )}
                 {!leaving && !o.entry && (
                   <button
                     aria-label={"Entregar pedido " + o.id}
@@ -800,7 +858,31 @@ export default function Game() {
               aria-modal="true"
               aria-label={menu}
             >
-              <h2>{menu}</h2>
+              <h2>
+                {menu === "Cierre"
+                  ? "Día " + (shift.day - 1) + " · Cierre"
+                  : menu}
+              </h2>
+              {menu === "Cierre" && s.previous && (
+                <div className="closing">
+                  <strong>
+                    {s.previous.sales} ventas · Satisfacción{" "}
+                    {satisfaction(s.previous)}
+                  </strong>
+                  <p>
+                    Meta {s.previous.goalPaid ? "cobrada" : "sin cobrar"} ·
+                    Evento {s.previous.eventWon ? "logrado" : "sin completar"}
+                  </p>
+                  <small>
+                    Hoy · {festivals[eventIndex(s)][0]} · {daily(s).label}
+                  </small>
+                  {shift.day % 2 === 0 && !s.decision && (
+                    <button onClick={() => open("Agenda")}>
+                      Elegir calma o reto de Beto
+                    </button>
+                  )}
+                </div>
+              )}
               {menu === "Nevera" && (
                 <>
                   <small>Toca una bebida para recogerla</small>
@@ -863,10 +945,16 @@ export default function Game() {
                   order={order || rehearsal}
                   practice={!order}
                   kit={has(12)}
+                  level={s.skill}
+                  seed={s.seed}
+                  retry={() => act("retry")}
                   tone={play}
                   done={(q) => {
                     if (order) act("resolve", q);
-                    else open("Pausa");
+                    else {
+                      if (practice >= 3) act("drill");
+                      open("Pausa");
+                    }
                   }}
                 />
               )}
@@ -1147,6 +1235,11 @@ export default function Game() {
                             {r.fee}
                             {r.reward ? " · Premio aparte +" + r.reward : ""}
                           </small>
+                          {r.reaction && (
+                            <small>
+                              {neighbor(r.id)[0]} · «{r.reaction}»
+                            </small>
+                          )}
                         </div>
                       ))}
                       <small>
@@ -1201,6 +1294,36 @@ export default function Game() {
                   <button onClick={() => set({ ...s, low: !s.low })}>
                     Calidad · {s.low ? "Baja" : "Alta"}
                   </button>
+                  <button onClick={() => act("summary")}>
+                    Resumen diario · {s.showClose ? "Sí" : "No"}
+                  </button>
+                  <strong>Taller y CNC</strong>
+                  <div className="benchOptions">
+                    {skillNames.map((label, i) => (
+                      <button
+                        key={i}
+                        disabled={i === 2 && !hardReady(s)}
+                        aria-pressed={s.skill === i}
+                        onClick={() => act("skill", i)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <small>
+                    {
+                      [
+                        "Guía paso a paso",
+                        "Compara las marcas y resuelve patrones",
+                        "Menos pistas y patrones más largos",
+                      ][s.skill]
+                    }
+                    {hardReady(s)
+                      ? ""
+                      : " · Difícil se abre con 3 trabajos o ensayos técnicos (" +
+                        (s.crafts + s.drills) +
+                        "/3)"}
+                  </small>
                   <p>Ensaya con Noé · Sin gastar mercancía</p>
                   {[2, 3, 4].map((n) => (
                     <button

@@ -65,11 +65,13 @@ try {
       await page.locator(".bubble.got").waitFor({ timeout: 5000 });
       await press("Entregar pedido 3");
       await press("Refresco");
+      // The delivery can already have reached the counter by the next paint.
+      const route = await page.locator(".hint").innerText();
+      if (!/Cobrar 40.*Refresco/.test(route)) {
+        await button("Funda").waitFor();
+        await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem("arca.tycoon.v2")); return s?.challenge===3 && s.queue.some(j=>j.kind==="take"&&j.id===0)});
+      }
       await shot("ruta");
-      assert.match(
-        await page.locator(".hint").innerText(),
-        /Cobrar 40.*Refresco/,
-      );
       await button("Funda").waitFor({ timeout: 6000 });
       await press("Funda");
       await press("Coral");
@@ -136,11 +138,20 @@ try {
       await button("Refresco").tap();
       await page.locator(".got").nth(1).waitFor({ timeout: 5000 });
       await button("Entregar pedido 2").dblclick();
-      await page.getByText("120", { exact: true }).waitFor({ timeout: 4500 });
+      await page
+        .locator("header")
+        .getByText("120", { exact: true })
+        .waitFor({ timeout: 4500 });
       await button("Entregar pedido 1").tap();
-      await page.getByText("145", { exact: true }).waitFor({ timeout: 4500 });
+      await page
+        .locator("header")
+        .getByText("145", { exact: true })
+        .waitFor({ timeout: 4500 });
       await page.reload();
-      await page.getByText("145", { exact: true }).waitFor({ timeout: 5000 });
+      await page
+        .locator("header")
+        .getByText("145", { exact: true })
+        .waitFor({ timeout: 5000 });
       await button("Pedidos").tap();
       const dialog = page.getByRole("dialog");
       assert.ok((await dialog.innerText()).includes("2 ventas"));
@@ -166,7 +177,10 @@ try {
       );
       await button("Volver al juego").tap();
       await page.reload();
-      await page.getByText("145", { exact: true }).waitFor({ timeout: 5000 });
+      await page
+        .locator("header")
+        .getByText("145", { exact: true })
+        .waitFor({ timeout: 5000 });
       await button("Tienda").tap();
       assert.equal(
         await button("Premium").getAttribute("aria-pressed"),
@@ -207,7 +221,10 @@ try {
       });
       assert.match(await urgent.innerText(), /^(10|[1-9]) s$/);
       await button("Entregar pedido 1").tap();
-      await page.getByText("170", { exact: true }).waitFor({ timeout: 4000 });
+      await page
+        .locator("header")
+        .getByText("170", { exact: true })
+        .waitFor({ timeout: 4000 });
       await tap(60, 235);
       await page
         .locator('.noe[data-x="40"][data-y="235"]')
@@ -251,6 +268,7 @@ try {
       assert.match(await handled.getAttribute("aria-description"), /Atiende/);
       await page.locator(".bubble.got").click();
       await page
+        .locator("header")
         .getByText("145", { exact: true })
         .waitFor({ timeout: 12000 })
         .catch(async (error) => {

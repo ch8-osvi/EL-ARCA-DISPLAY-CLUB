@@ -45,7 +45,54 @@ export const products = [
     x: 205,
     y: 95,
   },
+  {
+    name: "Agua Perla",
+    art: "agua",
+    station: "fridge",
+    cost: 6,
+    price: 16,
+    x: 65,
+    y: 200,
+  },
+  {
+    name: "Cerveza Faro 0,0",
+    art: "faro",
+    station: "fridge",
+    cost: 14,
+    price: 32,
+    x: 65,
+    y: 200,
+  },
 ];
+export const services = ["Pantalla", "Puerto", "Batería", "SIM virtual"];
+export const families = ["Sol S2", "Coral C4", "Bahía B7"];
+export const parts = services.flatMap((name, kind) =>
+  families.map((family, m) => ({
+    kind,
+    family,
+    name: name + " · " + family,
+    cost: [26, 14, 19, 9][kind] + m * 2,
+    price: [95, 68, 82, 57][kind] + m * 5,
+  })),
+);
+export function partPrice(index: number, policy: number) {
+  return Math.round(parts[index].price * prices[policy].price);
+}
+export function technical(n: number) {
+  return n === 3 || n === 4;
+}
+export function market(s: State) {
+  return [
+    0,
+    1,
+    2,
+    ...(s.sales >= 3 ? [5] : []),
+    ...(s.owned.includes(8) ? [6] : []),
+  ];
+}
+export function remaining(s: State, n: number) {
+  return s.parts[n] - s.orders.filter((o) => o.part === n).length;
+}
 export const prices = [
   {
     name: "Oferta",
@@ -73,7 +120,9 @@ export function price(i: number, policy: number) {
   return Math.round(products[i].price * prices[policy].price);
 }
 export function quote(o: Order) {
-  return o.items.reduce((sum, n) => sum + price(n, o.policy), 0);
+  return o.part !== undefined
+    ? partPrice(o.part, o.policy)
+    : o.items.reduce((sum, n) => sum + price(n, o.policy), 0);
 }
 export const upgrades = [
   { name: "Bolsa grande · 8 unidades", cost: 85 },
@@ -84,7 +133,7 @@ export const upgrades = [
   { name: "Ampliar el mostrador", cost: 400 },
   { name: "Sucursal de Jagua", cost: 560 },
   { name: "Vitrina iluminada · +10 % de paciencia", cost: 100 },
-  { name: "Nevera doble · 3 refrescos de regalo", cost: 90 },
+  { name: "Nevera doble · Faro 0,0 y 3 refrescos", cost: 90 },
   { name: "Jardín interior · +1 de propina rápida", cost: 120 },
   { name: "Almacén · 5 de cada artículo", cost: 145 },
   { name: "Generador · activa el reto del apagón", cost: 135 },
@@ -93,6 +142,7 @@ export const upgrades = [
 export const key = "arca.tycoon.v2";
 export const slots = [230, 165, 100, 50];
 export type Order = {
+  part?: number;
   policy: number;
   id: number;
   slot: number;
@@ -205,13 +255,17 @@ function customer(
   return { id, slot, items, policy: 1, limit: 900, time: 900, entry };
 }
 export function replacementCost(o: Order) {
-  return o.items.reduce((sum, n) => sum + products[n].cost, 0);
+  return o.part !== undefined
+    ? parts[o.part].cost
+    : o.items.reduce((sum, n) => sum + products[n].cost, 0);
 }
 export function itemName(n: number, id: number) {
   return n === 2 ? ["Funda", "Cable", "Mica"][id % 3] : products[n].name;
 }
 export function orderName(o: Order) {
-  return o.items.map((n) => itemName(n, o.id)).join(" + ");
+  return o.part !== undefined
+    ? parts[o.part].name
+    : o.items.map((n) => itemName(n, o.id)).join(" + ");
 }
 type Receipt = {
   id: number;
@@ -259,7 +313,9 @@ export function initial(guided = true) {
     xp: 0,
     sales: 0,
     rep: 3,
-    stock: [5, 5, 5, 0, 0],
+    stock: [5, 5, 5, 0, 0, 4, 0],
+    parts: parts.map(() => 1),
+    serial: 0,
     bag: [] as number[],
     orders: guided
       ? [customer(1, 0, [0], 0)]
@@ -326,12 +382,14 @@ export function restore(raw: string | null) {
           v.level > 2 ? v.stock[2] : 5,
           0,
           0,
+          4,
+          0,
         ],
       };
     }
     if (
       v.version === 2 &&
-      v.stock.length === 5 &&
+      [5, 7].includes(v.stock.length) &&
       Array.isArray(v.owned) &&
       Array.isArray(v.orders) &&
       v.orders.length <= 4 &&
@@ -341,6 +399,14 @@ export function restore(raw: string | null) {
       Number.isSafeInteger(v.delay) &&
       new Set(v.orders.map((o: Order) => o.id)).size === v.orders.length &&
       (!v.hold || Array.isArray(v.hold)) &&
+      v.orders.every(
+        (o: Order) =>
+          o.part === undefined ||
+          (Number.isInteger(o.part) &&
+            parts[o.part] &&
+            o.items.length === 1 &&
+            o.items[0] === 3),
+      ) &&
       v.orders.every(
         (o: Order) =>
           Number.isInteger(o.id) &&
@@ -370,7 +436,7 @@ export function restore(raw: string | null) {
           !o ||
           !v.owned.includes(3 + index) ||
           !o.items.every(
-            (n: number) => n >= 3 || v.stock[n] >= copies(o.items, n),
+            (n: number) => technical(n) || v.stock[n] >= copies(o.items, n),
           )
         )
           return a;
@@ -402,6 +468,17 @@ export function restore(raw: string | null) {
       const loaded: State = {
         ...s,
         ...v,
+        stock:
+          v.stock.length === 5
+            ? [...v.stock, 4, v.owned.includes(8) ? 3 : 0]
+            : v.stock,
+        parts: parts.map((_, n) =>
+          Math.max(
+            orders.filter((o: Order) => o.part === n).length,
+            Number.isSafeInteger(v.parts?.[n]) ? v.parts[n] : 1,
+          ),
+        ),
+        serial: Number.isSafeInteger(v.serial) && v.serial >= 0 ? v.serial : 0,
         streakPaid: v.streakPaid ?? v.report?.bonus >= 45,
         challenge: 0,
         lesson: [1, 2, 3, 4].includes(v.lesson) ? v.lesson : 0,
@@ -410,7 +487,11 @@ export function restore(raw: string | null) {
         orders,
         policy: prices[v.policy] ? v.policy : 1,
         team,
-        report: { ...report(), ...v.report },
+        report: {
+          ...report(),
+          ...v.report,
+          units: report().units.map((_, i) => v.report?.units?.[i] ?? 0),
+        },
         queue: [],
         path: [],
         job: null,
@@ -490,7 +571,7 @@ function report() {
     streak: 0,
     best: 0,
     bonus: 0,
-    units: [0, 0, 0, 0, 0],
+    units: products.map(() => 0),
   };
 }
 function employee(technical: boolean) {
@@ -556,7 +637,7 @@ function supply(s: State, i: number, count: number) {
 }
 function restock(s: State) {
   if (!s.auto) return;
-  for (const i of [0, 1, 2].sort((a, b) => unclaimed(s, a) - unclaimed(s, b))) {
+  for (const i of market(s).sort((a, b) => unclaimed(s, a) - unclaimed(s, b))) {
     if (unclaimed(s, i) > 1) continue;
     const count = Math.min(5, Math.floor((s.money - 20) / products[i].cost));
     if (count > 0) {
@@ -566,6 +647,18 @@ function restock(s: State) {
       return;
     }
   }
+  if (s.owned.includes(1)) {
+    const n = s.parts.findIndex(
+      (qty, k) => qty === 0 && s.money >= parts[k].cost + 20,
+    );
+    if (n >= 0) buyPart(s, n);
+  }
+}
+function buyPart(s: State, n: number) {
+  if (!s.owned.includes(1) || !parts[n] || s.money < parts[n].cost) return;
+  s.money -= parts[n].cost;
+  s.report.cost += parts[n].cost;
+  s.parts[n]++;
 }
 // The same fixed paths and service times drive both scheduling and movement.
 const staffPaths = new Map<string, Point[]>();
@@ -623,7 +716,7 @@ function work(s: State, index: number) {
           !o.entry &&
           owner(s, o.id) < 0 &&
           !assigned(s, o) &&
-          o.items[0] >= 3 === (index === 1),
+          technical(o.items[0]) === (index === 1),
       )
       .sort((l, r) => {
         const priority = s.priority[index];
@@ -654,7 +747,7 @@ function work(s: State, index: number) {
         o.limit - o.time >= 40 &&
         o.items.every(
           (n) =>
-            n >= 3 ||
+            technical(n) ||
             freeStock(s, n) >=
               copies(o.items, n) +
                 commands.filter((j) => j.kind === "take" && j.id === n).length,
@@ -692,7 +785,7 @@ function work(s: State, index: number) {
       a.stage === o.items.length ? counter(o.slot) : products[o.items[a.stage]],
     );
   } else {
-    for (const i of o.items) if (i < 3) s.stock[i]--;
+    for (const i of o.items) if (!technical(i)) s.stock[i]--;
     finish(s, o, true, true);
   }
 }
@@ -705,6 +798,16 @@ function invite(s: State) {
   );
   if (slot < 0) return;
   const { rush } = period(s);
+  const part = parts
+    .map(
+      (_, n) =>
+        ((s.serial % 4) * 3 +
+          Math.floor(s.serial / 4) +
+          n * 3 +
+          Math.floor(n / 4)) %
+        12,
+    )
+    .find((n) => remaining(s, n) > 0);
   const pool = [
     [0],
     [1],
@@ -719,12 +822,21 @@ function invite(s: State) {
           [2, 2],
         ]
       : []),
-    ...(s.owned.includes(1) ? [[3]] : []),
+    ...(s.owned.includes(1) && part !== undefined ? [[3]] : []),
     ...(s.owned.includes(2) ? [[4]] : []),
   ];
+  if (s.sales >= 3) {
+    pool.push([5], [5, 1]);
+    if (!rush || special(s, 3)) pool.push([5], [0, 5]);
+  }
+  if (s.owned.includes(8)) {
+    pool.push([6], [6, 1]);
+    if (period(s).name === "Tarde" || special(s, 7))
+      pool.push([6], [6, 0], [6, 1]);
+  }
   if (special(s, 0)) pool.push([0, 1, 0], [0, 1, 2]);
   const available = pool.filter((list) =>
-    list.every((n) => n >= 3 || unclaimed(s, n) >= copies(list, n)),
+    list.every((n) => technical(n) || unclaimed(s, n) >= copies(list, n)),
   );
   if (!available.length) {
     s.delay = 20;
@@ -737,7 +849,7 @@ function invite(s: State) {
       : special(s, 2)
         ? list.length > 1
         : special(s, 3)
-          ? list.includes(0)
+          ? list.includes(0) || list.includes(5)
           : special(s, 7)
             ? list.includes(1)
             : false,
@@ -752,23 +864,26 @@ function invite(s: State) {
     favorites.length && Math.floor(id / 8) % 2 === 0 ? favorites : choices;
   const debut = s.launches[0];
   const items =
-    debut && s.owned.includes(debut - 2)
+    debut && s.owned.includes(debut - 2) && (debut !== 3 || part !== undefined)
       ? [debut]
       : selection[(id * 13 + s.clock) % selection.length];
   if (debut) s.launches = s.launches.slice(1);
   const o = customer(id, slot, items, 40);
-  o.limit = o.time =
-    items[0] >= 3
-      ? 1000
-      : rush
-        ? items.length > 1
-          ? 620
-          : 410
-        : items.length > 1
-          ? 1050
-          : id % 3 === 0
-            ? 580
-            : 860;
+  if (items[0] === 3) {
+    o.part = part;
+    s.serial = (s.serial + 1) % 12;
+  }
+  o.limit = o.time = technical(items[0])
+    ? 1000
+    : rush
+      ? items.length > 1
+        ? 620
+        : 410
+      : items.length > 1
+        ? 1050
+        : id % 3 === 0
+          ? 580
+          : 860;
   o.policy = s.policy;
   o.time = o.limit = Math.round(
     o.time *
@@ -798,11 +913,12 @@ function finish(s: State, o: Order, paid: boolean, staff = false, quality = 0) {
     paid && o.id > 3 && o.time >= o.limit * 0.65
       ? Math.round(s.rep) + Number(s.owned.includes(9))
       : 0;
-  const fee = paid && staff ? (o.items[0] >= 3 ? 12 : 5) : 0;
+  const fee = paid && staff ? (technical(o.items[0]) ? 12 : 5) : 0;
   const extra = paid ? quality + (quality && s.owned.includes(12) ? 5 : 0) : 0;
 
   const amount = paid ? quote(o) : 0;
   if (paid) {
+    if (o.part !== undefined) s.parts[o.part]--;
     const previousBonus = s.report.bonus;
     s.money += amount + tip + extra - fee;
     s.report.commission += fee;
@@ -851,7 +967,7 @@ function finish(s: State, o: Order, paid: boolean, staff = false, quality = 0) {
           1,
           Number(!staff && o.time >= o.limit / 2),
           Number(o.items.length > 1),
-          copies(o.items, 0),
+          copies(o.items, 0) + copies(o.items, 5),
           0,
           1,
           1,
@@ -905,7 +1021,7 @@ function arrive(s: State) {
       say(s, "Bolsa llena · Entrega o devuelve productos");
       return;
     }
-    if (job.id < 3) {
+    if (!technical(job.id)) {
       if (freeStock(s, job.id) < 1) return;
       s.stock[job.id]--;
     }
@@ -933,6 +1049,7 @@ export function advance(
     report: { ...prev.report, units: [...prev.report.units] },
     bag: [...prev.bag],
     stock: [...prev.stock],
+    parts: [...prev.parts],
     orders: prev.orders.map((o) => ({ ...o })),
     departed: prev.departed.map((o) => ({ ...o })),
   };
@@ -1051,7 +1168,14 @@ export function advance(
     if (s.shipped === 3) prize(s, 40, "Ruta de Jagua");
   } else if (action === "policy" && prices[i]) {
     s.policy = i;
-  } else if (action === "buy" && p && i < 3 && s.money >= p.cost) {
+  } else if (action === "part") {
+    buyPart(s, i);
+  } else if (
+    action === "buy" &&
+    p &&
+    market(s).includes(i) &&
+    s.money >= p.cost
+  ) {
     const count = pack(s.money, i);
     supply(s, i, count);
   } else if (action === "auto") {
@@ -1070,7 +1194,10 @@ export function advance(
       s.launches = [...s.launches, i + 2];
       s.delay = Math.min(s.delay, 40);
     }
-    if (i === 8) s.stock[0] += 3;
+    if (i === 8) {
+      s.stock[0] += 3;
+      s.stock[6] += 3;
+    }
     if (i === 10) for (let n = 0; n < 3; n++) s.stock[n] += 5;
     if (i === 5) {
       const destination = s.path[s.path.length - 1];
@@ -1079,7 +1206,7 @@ export function advance(
     }
     say(s, u.name + " · ¡Listo!");
   } else if (action === "return") {
-    for (const n of s.bag) if (n < 3) s.stock[n]++;
+    for (const n of s.bag) if (!technical(n)) s.stock[n]++;
     s.bag = [];
     s.queue = [];
     s.job = null;
@@ -1100,12 +1227,13 @@ export function advance(
         .map((a) => a.id);
       const bag = [...s.bag, ...planned];
       if (action === "take") {
-        if (!p || (i >= 3 && !has(i - 2))) return prev;
+        if (!p || (technical(i) ? !has(i - 2) : !market(s).includes(i)))
+          return prev;
         if (bag.length >= capacity(s)) {
           say(s, "Bolsa llena · Entrega o devuelve productos");
           return s;
         }
-        if (i < 3 && freeStock(s, i) <= copies(planned, i)) {
+        if (!technical(i) && freeStock(s, i) <= copies(planned, i)) {
           say(s, "Sin unidades libres · Tienda");
           return s;
         }
@@ -1160,7 +1288,7 @@ export function advance(
       if (!s.wait) {
         s.back = s.job.kind === "take";
         if (s.back) s.face = s.job.id < 2 ? -1 : 1;
-        s.wait = s.back && s.job.id >= 3 ? 14 : 6;
+        s.wait = s.back && technical(s.job.id) ? 14 : 6;
       } else if (--s.wait === 0) arrive(s);
     }
 
@@ -1217,7 +1345,7 @@ export const festivals = [
   ],
   [
     "Calor en el Prado",
-    "Sirve cuatro refrescos. Aumenta la demanda de bebidas.",
+    "Sirve cuatro refrescos o aguas. Aumenta la demanda de bebidas.",
     4,
     38,
   ],
@@ -1368,7 +1496,7 @@ export function mission(s: State) {
   ][s.chapter] as [string, string, number, number, string] | undefined;
 }
 export function challengeKind(o: Order) {
-  return Math.max(...o.items);
+  return Math.max(...o.items.map((n) => (n > 4 ? 0 : n)));
 }
 export const models = ["Sol", "Coral", "Bahía"];
 export function model(id: number) {

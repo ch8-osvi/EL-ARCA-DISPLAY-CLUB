@@ -25,6 +25,7 @@ import {
   upgrades,
   type Point,
 } from "./engine";
+import { Badge } from "./Workshop";
 import { Bench } from "./Bench";
 import { Agenda, Harbor } from "./Harbor";
 import { Effects } from "./effects";
@@ -37,6 +38,9 @@ import {
 } from "./engine";
 import "./tycoon.css";
 import "./harbor.css";
+import "./workshop.css";
+import { Desk, Supply } from "./Desk";
+import { market, services } from "./engine";
 function art(name: string, cls = "") {
   return (
     <img
@@ -46,7 +50,9 @@ function art(name: string, cls = "") {
       src={
         "/elarcagame/" +
         name +
-        (["charger", "cable", "mica"].includes(name) ? ".svg" : ".webp")
+        (["charger", "cable", "mica", "agua", "faro"].includes(name)
+          ? ".svg"
+          : ".webp")
       }
     />
   );
@@ -109,7 +115,9 @@ export default function Game() {
   const [practice, setPractice] = useState(0);
   const order = s.orders.find((o) => o.id === s.challenge);
   const menu = order ? products[challengeKind(order)].name : screen;
+  const [service, setService] = useState(0);
   const rehearsal = {
+    part: practice === 3 ? service * 3 + (service % 3) : undefined,
     id: 3 + practice,
     slot: 0,
     entry: 0,
@@ -240,7 +248,7 @@ export default function Game() {
       if (e.key === "Escape") open(menu ? "" : "Pausa");
       if (menu && e.key === "Tab") {
         const all = panel.current?.querySelectorAll<HTMLButtonElement>(
-          "button:not(:disabled),input",
+          "button:not(:disabled),input,summary",
         );
         if (all?.length) {
           const first = all[0],
@@ -259,7 +267,7 @@ export default function Game() {
         }
       }
       if (!menu && !e.repeat) {
-        if (["1", "2", "3", "4", "5"].includes(e.key))
+        if (["1", "2", "3", "4", "5", "6", "7"].includes(e.key))
           act("take", Number(e.key) - 1);
         const order = s.orders.find(
           (o) => !o.entry && readyFor(s.bag, o.items),
@@ -391,6 +399,7 @@ export default function Game() {
           ))}
         </defs>
       </svg>
+      <Desk s={s} act={act} open={open} side={false} hidden={!!menu} />
       <section className="cabinet">
         <header inert={!!menu}>
           <div className={original ? "brand demoBrand" : "brand"}>
@@ -484,19 +493,24 @@ export default function Game() {
           </div>
           <img src="/elarcagame/mostrador.webp" className="counter" alt="" />
           {has(5) && <div className="extension" />}
-          {products.map((p, i) => {
+          {products.slice(0, 5).map((p, i) => {
             const locked = i > 2 && !has(i - 2);
+            const stationStep = tasks.findIndex(
+              (j) => j.kind === "take" && (j.id === i || (i === 0 && j.id > 4)),
+            );
             return (
               <button
                 key={p.name}
-                aria-label={p.name}
+                aria-label={i === 0 && market(s).length > 3 ? "Nevera" : p.name}
                 disabled={learning && (i !== 0 || !!s.job || !!s.bag.length)}
                 aria-description={
-                  locked
-                    ? "Se abre con Mejoras"
-                    : i < 3
-                      ? freeStock(s, i) + " unidades libres"
-                      : "Estación de trabajo"
+                  i === 0 && market(s).length > 3
+                    ? "Elige una bebida"
+                    : locked
+                      ? "Se abre con Mejoras"
+                      : i < 3
+                        ? freeStock(s, i) + " unidades libres"
+                        : "Estación de trabajo"
                 }
                 className={
                   ((learning && i === 0 && !s.bag.length && !s.job) ||
@@ -509,15 +523,14 @@ export default function Game() {
                     ? "coach station st"
                     : "station st") +
                   i +
-                  (tasks.some((j) => j.kind === "take" && j.id === i)
-                    ? " selected"
-                    : "") +
+                  (stationStep >= 0 ? " selected" : "") +
                   (i < 3 && freeStock(s, i) < 2 ? " scarce" : "") +
                   ((i === 0 && has(8)) || (i >= 3 && !locked) ? " fitted" : "")
                 }
                 onClick={(e) => {
                   e.stopPropagation();
                   if (locked) open("Mejoras");
+                  else if (i === 0 && market(s).length > 3) open("Nevera");
                   else if (i < 3 && !freeStock(s, i)) open("Tienda");
                   else act("take", i);
                 }}
@@ -531,15 +544,18 @@ export default function Game() {
                   />
                 )}
                 {i >= 3 && !locked && <span className="powerLight" />}
-                {tasks.some((j) => j.kind === "take" && j.id === i) && (
-                  <em className="sequence">
-                    {tasks.findIndex((j) => j.kind === "take" && j.id === i) +
-                      1}
-                  </em>
+                {stationStep >= 0 && (
+                  <em className="sequence">{stationStep + 1}</em>
                 )}
                 <b>
                   {locked ? art("lock") : i < 3 ? art(p.art) : null}
-                  {i < 3 ? freeStock(s, i) : i === 3 ? "Taller" : "CNC"}
+                  {i === 0 && market(s).length > 3
+                    ? "▾"
+                    : i < 3
+                      ? freeStock(s, i)
+                      : i === 3
+                        ? "Taller"
+                        : "CNC"}
                 </b>
               </button>
             );
@@ -701,7 +717,11 @@ export default function Game() {
                     )}
                     {o.items.map((n, k) => (
                       <span key={k}>
-                        {art(n === 2 ? accessory(o.id) : products[n].art)}
+                        {n === 3 && o.part !== undefined ? (
+                          <Badge part={o.part} />
+                        ) : (
+                          art(n === 2 ? accessory(o.id) : products[n].art)
+                        )}
                       </span>
                     ))}
                     <i
@@ -781,6 +801,62 @@ export default function Game() {
               aria-label={menu}
             >
               <h2>{menu}</h2>
+              {menu === "Nevera" && (
+                <>
+                  <small>Toca una bebida para recogerla</small>
+                  {market(s)
+                    .filter((n) => n === 0 || n > 4)
+                    .map((n) => {
+                      const free =
+                        freeStock(s, n) -
+                        tasks.filter((j) => j.kind === "take" && j.id === n)
+                          .length;
+                      return (
+                        <button
+                          className="drink"
+                          key={n}
+                          aria-label={products[n].name}
+                          disabled={free < 1}
+                          onClick={() => {
+                            act("take", n);
+                            open("");
+                          }}
+                        >
+                          {art(products[n].art)}
+                          <span>
+                            {products[n].name}
+                            <small>
+                              {free} libres · Venta {price(n, s.policy)}
+                            </small>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  <button onClick={() => open("Tienda")}>
+                    Reponer en Tienda
+                  </button>
+                </>
+              )}
+              {menu === "Práctica de taller" && (
+                <>
+                  <p>
+                    Elige una falla. No se consume inventario ni se acreditan
+                    monedas.
+                  </p>
+                  {services.map((v, n) => (
+                    <button
+                      key={v}
+                      onClick={() => {
+                        setService(n);
+                        setPractice(3);
+                        open("Ensayo");
+                      }}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </>
+              )}
               {(order || menu === "Ensayo") && (
                 <Bench
                   key={order?.id ?? practice}
@@ -842,34 +918,39 @@ export default function Game() {
                   <small>
                     {prices[s.policy].detail} Solo para pedidos nuevos.
                   </small>
-                  {products.slice(0, 3).map((p, i) => (
-                    <div className="line" key={i}>
-                      {art(p.art)}
-                      <span>
-                        {p.name} × {s.stock[i]}
-                        <small>
-                          Coste {p.cost} · Venta {price(i, s.policy)}
-                        </small>
-                        <small>
-                          Margen +{price(i, s.policy) - p.cost} · Libres{" "}
-                          {freeStock(s, i)}
-                        </small>
-                      </span>
-                      <button
-                        disabled={s.money < p.cost}
-                        onClick={() => act("buy", i)}
-                      >
-                        +{pack(s.money, i)} · {pack(s.money, i) * p.cost}{" "}
-                        {art("coin", "moneyIcon")}
-                      </button>
-                    </div>
-                  ))}
+                  {market(s).map((i) => {
+                    const p = products[i];
+                    return (
+                      <div className="line" key={i}>
+                        {art(p.art)}
+                        <span>
+                          {p.name} × {s.stock[i]}
+                          <small>
+                            Coste {p.cost} · Venta {price(i, s.policy)}
+                          </small>
+                          <small>
+                            Margen +{price(i, s.policy) - p.cost} · Libres{" "}
+                            {freeStock(s, i)}
+                          </small>
+                        </span>
+                        <button
+                          disabled={s.money < p.cost}
+                          onClick={() => act("buy", i)}
+                        >
+                          +{pack(s.money, i)} · {pack(s.money, i) * p.cost}{" "}
+                          {art("coin", "moneyIcon")}
+                        </button>
+                      </div>
+                    );
+                  })}
+                  {has(1) && <Supply s={s} act={act} />}
                   <button aria-pressed={s.auto} onClick={() => act("auto")}>
                     Reposición automática · {s.auto ? "Sí" : "No"}
                   </button>
                   <small>
-                    Compra al quedar una unidad libre. Reserva 20 monedas. La
-                    compra manual puede usar esa reserva.
+                    Repone mercancía con una unidad libre o menos y piezas
+                    agotadas. Reserva 20 monedas. La compra manual puede usar
+                    esa reserva.
                   </small>
                   <button
                     disabled={!s.bag.length}
@@ -896,7 +977,7 @@ export default function Game() {
                             {u.name}
                             {i === 1 && (
                               <small>
-                                Reparaciones · Desde 65 a precio normal
+                                12 repuestos · Desde 57 a precio normal
                               </small>
                             )}
                             {i === 2 && (
@@ -1098,8 +1179,8 @@ export default function Game() {
                     Atiende pronto para ganar propinas. La reputación atrae más
                     visitas. En hora punta hay menos tiempo.
                     <br />
-                    Teclas 1–5 para recoger y espacio para entregar. Esc para
-                    pausar.
+                    Teclas 1–5 para recoger, 6 para agua y 7 para Faro. Espacio
+                    entrega. Esc para pausar.
                   </p>
                   <button onClick={() => set({ ...s, sound: !s.sound })}>
                     Sonido · {s.sound ? "Sí" : "No"}
@@ -1126,7 +1207,7 @@ export default function Game() {
                       key={n}
                       onClick={() => {
                         setPractice(n);
-                        open("Ensayo");
+                        open(n === 3 ? "Práctica de taller" : "Ensayo");
                       }}
                     >
                       Practicar {products[n].name}
@@ -1158,17 +1239,23 @@ export default function Game() {
                   Sí, borrar todo el progreso
                 </button>
               )}
-              <button className="resume" onClick={() => open("")}>
+              <button
+                className="resume"
+                onClick={() => open(menu === "Ensayo" ? "Pausa" : "")}
+              >
                 {order
                   ? "Cancelar y conservar bolsa"
-                  : original
-                    ? "Continuar práctica"
-                    : "Volver al juego"}
+                  : menu === "Ensayo"
+                    ? "Salir del ensayo"
+                    : original
+                      ? "Continuar práctica"
+                      : "Volver al juego"}
               </button>
             </section>
           </div>
         )}
       </section>
+      <Desk s={s} act={act} open={open} side hidden={!!menu} />
     </main>
   );
 }

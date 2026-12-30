@@ -1,4 +1,4 @@
-# EL ARCA TYCOON 2.0 · Cienfuegos
+# EL ARCA TYCOON 2.1 · Cienfuegos
 
 Abre `/elarcagame` con `npm run dev`. La simulación usa React y TypeScript con pasos de 50 ms, transiciones CSS y un plano con ocho direcciones. Los productos y cobros son ficticios. El juego no usa las API del negocio. Se excluye su ruta de los dos sistemas de analítica comercial.
 
@@ -17,10 +17,41 @@ Cada burbuja indica el precio acordado. En Ventas se conservan los últimos cinc
 - Mejoras permite invertir conservando al menos 10 monedas. Jagua cuesta 560 y abre un muelle jugable en Mejoras y Tienda. Las partidas que ya tenían la sucursal conservan el acceso. Los viajes sustituyen al antiguo ingreso de 5 por venta. Personal permite contratar y pausar empleados. La dependienta atiende productos simples y combinados por 5 monedas por encargo. El técnico requiere taller o CNC y cobra 12 por trabajo. Al pausar al personal se termina el encargo en curso. Cada uno tiene su recorrido y pedido reservado.
 - La partida se guarda en el navegador por origen. Al cambiar el dominio de la vista previa la anterior sigue en el dominio antiguo. Borrar los datos del sitio elimina la partida. El reinicio pide confirmación. Se leen las partidas anteriores del mismo origen.
 
-## Qué cambia en 2.0
+## Taller vivo y bebidas
 
-- Al llegar al mostrador, los pedidos del Market se cobran directamente. En accesorios, elige la pieza y el modelo Sol, Coral o Bahía. Cada unidad de una misma referencia en un pedido corresponde al mismo modelo. El taller pide diagnóstico, repuesto y sellado. En CNC centra la guía y graba dentro del intervalo indicado. Cada estación recién abierta tiene prioridad en las próximas llegadas.
-- Con Tab y Enter puedes recorrer las opciones. El ajuste manual admite flechas o pasos de cinco puntos. Con movimiento reducido se activa automáticamente. El control verifica el encargo durante los primeros cuatro segundos. Puedes tomarte más tiempo sin perder clientes. Un acabado preciso añade 12, uno válido añade 5 y el kit suma otros 5. Si cancelas, conservas la bolsa. Al recargar durante un reto se reinicia ese ejercicio con el pedido reservado y sin cobro previo.
+Toca la estación, recoge el encargo y toca al cliente. El tiempo del local se detiene al abrir la mesa. En Pausa, «Practicar Reparación» deja elegir una de cuatro averías y «Practicar CNC» abre el grabador. Un ensayo muestra la recompensa simulada sin abonar monedas ni consumir piezas. El ajuste de volumen y el silencio se guardan en este navegador.
+
+- **Pantalla.** Busca el modelo, arrastra la pieza hacia el teléfono o pulsa «Montar cristal». Fija el cristal para ver la pantalla encendida.
+- **Puerto.** Gira la marca hasta que mire hacia arriba. Encaja el módulo y observa el resultado.
+- **Batería.** Colócala y comprueba las tres celdas. El indicador se llena durante la prueba.
+- **SIM virtual.** Sigue la secuencia de símbolos de la tarjeta para recuperar la señal. Es un puzle inventado.
+- **CNC.** Mueve el cabezal hasta la mira con las flechas de la escena. Fija la placa y toca los cuatro puntos en orden o usa «Trazar punto». El contorno grabado permanece visible al terminar.
+
+Puedes usar Tab y Enter con los controles de cada escena. Una verificación breve se ejecuta durante los primeros cuatro segundos. No hay límite para pensar ni coste por reintentar. La calidad añade 12 monedas sin errores o 5 al corregir. El kit añade 5 extra. La entrega confirma el cobro. Cancelar conserva la bolsa y recargar reinicia la escena sin duplicar el cobro.
+
+### Repuestos
+
+Tienda muestra los doce repuestos cuando el taller está abierto. Se empieza con uno de cada tipo y modelo. El juego reserva una unidad al crear el pedido. La descuenta al entregar, tanto con Noé como con el técnico. Al marcharse el cliente se libera la reserva. La compra automática repone piezas agotadas conservando 20 monedas. Los pedidos de taller anteriores a 2.1 mantienen su tarifa y no descuentan piezas nuevas.
+
+| Servicio en Sol S2 | Compra | Tarifa normal | Margen antes de comisión |
+| --- | ---: | ---: | ---: |
+| Pantalla | 26 | 95 | 69 |
+| Puerto | 14 | 68 | 54 |
+| Batería | 19 | 82 | 63 |
+| SIM virtual | 9 | 57 | 48 |
+
+Coral C4 aumenta el coste en 2 y la tarifa base en 5. Bahía B7 aumenta el coste en 4 y la tarifa en 10. Todos los modelos son ficticios. Las políticas de precio se aplican al crear el pedido.
+
+### Nevera y escritorio
+
+La nevera sigue dando refresco directamente al empezar. A partir de tres ventas aparece Agua Perla (compra 6, venta normal 16). La nevera doble habilita Cerveza Faro 0,0 (14 y 32). El agua se pide más fuera de hora punta y cuenta en Calor en el Prado. Faro aparece más por la tarde y en Fiesta del barrio. Hay pedidos combinados. Las teclas 6 y 7 recogen las nuevas bebidas cuando están disponibles. El manifiesto de Jagua mantiene sus tres artículos originales.
+
+A partir de 960 × 600 el mapa queda entre el resumen de caja y el mostrador. El panel de clientes permite entregar un pedido listo. En pantallas más pequeñas se mantiene el diseño compacto. No se han movido las estaciones ni los obstáculos.
+
+## Gestión continua
+
+- Al llegar al mostrador, los pedidos del Market se cobran directamente. En accesorios, elige la pieza y el modelo Sol, Coral o Bahía. Cada unidad de una misma referencia en un pedido corresponde al mismo modelo. Cada estación recién abierta tiene prioridad en las próximas llegadas.
+- Con Tab y Enter puedes recorrer las opciones. La preferencia de movimiento reducido desactiva animaciones y transiciones. El control verifica el encargo durante los primeros cuatro segundos. Puedes tomarte más tiempo sin perder clientes. Un acabado preciso añade 12, uno válido añade 5 y el kit suma otros 5. Si cancelas, conservas la bolsa. Al recargar durante un reto se reinicia ese ejercicio con el pedido reservado y sin cobro previo.
 - En Pausa puedes ensayar los tres retos incluso antes de comprar máquinas. También puedes cambiar el volumen o silenciar los efectos sintetizados en el navegador. El primer gesto habilita el sonido. Si el navegador bloquea el audio puedes seguir jugando.
 - El reloj y Ventas abren la Agenda. Consulta el evento de mañana, acepta el de hoy si te interesa y elige entre tres dificultades para la meta diaria. Reclama el premio antes del cierre. Cada día consecutivo añade 4 hasta un máximo de 20. En días pares, Beto propone más visitas con un objetivo de diez ventas o más paciencia. El apagón es opcional y requiere generador.
 - En la Agenda también avanzan las historias de Lía, Ada y Beto. Se desbloquean dos uniformes y dos personajes para el personal contratado. Elige por empleado si atiende primero urgencias, pedidos de mayor precio o su especialidad.
@@ -34,7 +65,23 @@ Con Node 24 ejecuta `node scripts/tycoon-test.mjs`, `npm run lint` y `npm run bu
 
 La semilla de los eventos es `20261229`. Cada bloque de ocho días contiene los ocho eventos sin repetir. Ejecuta también `node scripts/tycoon-season.mjs` y, con GAME_ORIGIN apuntando a la demo local, `node scripts/tycoon-journeys.mjs`. TYCOON_WIDTH permite repetir una sola anchura. El segundo guion usa contextos de Chrome independientes y una partida de prueba con saldo ficticio para alcanzar todas las zonas. Tras las interacciones manuales automatizadas acelera el reloj de juego en el navegador para completar las tres jornadas. El guion de motor prueba además la progresión normal desde 100 monedas.
 
-## Verificación 2.0 del 29 de diciembre de 2026
+## Verificación 2.1
+
+Con Node 24, ejecuta `node scripts/tycoon-workshop.mjs` para probar las doce combinaciones de piezas, el técnico, la cancelación y recarga, la reserva caducada, los precios, la compra sin fondos, las bebidas y la migración. Para las escenas usa `node scripts/tycoon-scenes.mjs` con GAME_ORIGIN en la demo local. Este guion emplea pedidos ficticios preparados y comprueba los cuatro servicios, la nevera, un pedido triple y el ensayo sin ingresos. Los recorridos de tres jornadas se ejecutan con `scripts/tycoon-journeys.mjs`.
+
+Las simulaciones de 100 días con semilla 20261229 dieron 3.019 ventas y 65 abandonos en la prueba base y 2.886 ventas, 148 abandonos, 88 eventos y 50 metas cobradas al variar la estrategia. Cada cierre verificó el saldo. En una partida de motor con 100 monedas, reposición automática y sin otras inversiones se compraron taller, CNC y Jagua tras 3, 7 y 21 ventas. El resultado depende de la estrategia.
+
+Chrome completó el tutorial, las cuatro reparaciones, el grabado CNC, el pedido de ambas bebidas con confitura y los ensayos gratuitos. Se probó arrastre táctil a 320 px, movimiento reducido a 390 px y navegación con teclado a 1280 px. En la prueba de escenas, las tres anchuras terminaron con 849 monedas, 8 ventas acumuladas y el mismo inventario. Se probó también una compra de pantalla, un giro equivocado, cancelación y recarga antes del cobro. Los tres eventos se completaron en cada resolución. Las parejas indican ventas y abandonos en las jornadas aceleradas.
+
+| Chrome | Envío masivo | Calor en el Prado | Apagón |
+| --- | --- | --- | --- |
+| 320 × 568 | 28 / 1 | 28 / 0 | 25 / 2 |
+| 390 × 844 | 28 / 1 | 30 / 1 | 29 / 0 |
+| 1280 × 850 | 26 / 2 | 28 / 1 | 25 / 1 |
+
+Las pruebas usaron emulación de Chrome en escritorio. No se probaron teléfonos físicos.
+
+## Verificación histórica de 2.0 del 29 de diciembre de 2026
 
 Dos simulaciones de 100 días con semilla 20261229 verificaron el saldo al cierre y el inventario. La primera registró 2.918 ventas, 80 abandonos y 103.497 monedas finales. La segunda alternó dificultades, prioridades y decisiones, con 2.904 ventas, 132 abandonos, 88 eventos conseguidos, 50 metas cobradas y 114.891 monedas finales. Los ocho tipos de evento tuvieron además casos individuales. En otra simulación desde 100 monedas, con compra automática, sin contratar y resolviendo los trabajos con calidad básica, se abrieron taller, CNC y Jagua tras 3, 8 y 21 ventas respectivamente. No son umbrales obligatorios.
 
@@ -54,4 +101,4 @@ Se corrigieron la acumulación de premios simultáneos, la clasificación del pl
 
 La rama feature/arca-tycoon desactiva la publicación automática. Tras compilar, ejecuta `node scripts/tycoon-preview.mjs` con el proyecto Vercel vinculado. Desde el directorio que imprime usa `vercel deploy --prebuilt` para preview con el SHA como metadato. Solo se incluyen HTML, archivos de cliente y recursos gráficos. No promover a producción.
 
-Para volver a la versión anterior conserva su URL de vista previa o revierte los commits posteriores a 4e80253 en orden inverso sobre la rama de trabajo.
+Para volver a la versión anterior conserva su URL de vista previa o revierte los commits posteriores a 33233bd en orden inverso sobre la rama de trabajo.

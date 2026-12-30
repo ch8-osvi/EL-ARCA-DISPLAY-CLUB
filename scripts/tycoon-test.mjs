@@ -266,7 +266,7 @@ assert.equal(s.team[0].order, 2);
 tick(119);
 assert.equal(s.sales, 1);
 assert.equal(s.report.missed, 1);
-assert.deepEqual(s.stock, [5, 4, 5, 0, 0]);
+assert.deepEqual(s.stock, [5, 4, 5, 0, 0, 4, 0]);
 for (const items of [[0], [2, 0], [1, 1], [3], [4]]) {
   const role = Number(items[0] >= 3);
   for (const margin of [0, 1]) {

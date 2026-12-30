@@ -85,28 +85,21 @@ try {
           .first(),
       );
     const wait = (ms) => page.waitForTimeout(ms);
-    const tune = async (value) => {
-      const slider = page.getByRole("slider", { name: "Precisión" });
-      await slider.press("Home");
-      for (let n = 0; n < value; n += 5) await slider.press("ArrowRight");
-    };
-    const manual = async () => {
-      await page.locator(".gauge").waitFor();
-      await wait(180);
-      if (await btn("Ajustar sin tiempo").count())
-        await hit("Ajustar sin tiempo");
+    const engrave = async () => {
+      await hit("Izquierda");
+      await hit("Arriba");
+      await hit("Fijar plantilla");
+      await shot("plantilla");
+      for (let n = 1; n <= 4; n++)
+        await hit(width === 1280 ? "Trazar punto " + n : "Punto " + n);
     };
     try {
       await page.goto(process.env.GAME_ORIGIN + "/elarcagame");
       await btn("Entregar pedido 6").waitFor();
       await hit("Pausa");
       await hit("Practicar CNC");
-      await btn("Alinear").waitFor();
-      await tune(65);
-      await hit("Alinear");
-      await manual();
-      await tune(70);
-      await hit("Grabar");
+      await engrave();
+      await shot("grabado");
       await hit("Terminar práctica");
       assert.equal((await read()).money, 3000);
       assert.equal((await read()).sales, 0);
@@ -135,27 +128,18 @@ try {
       await back();
       await hit("Reparación");
       await hit("Entregar pedido 6");
-      await btn("Táctil").waitFor();
+      await btn("Bahía B7").waitFor();
       await page.reload();
-      await btn("Táctil").waitFor();
-      await hit("Audio");
-      await page.getByText(/Prueba otra vez/).waitFor();
-      await hit("Táctil");
-      await hit("Panel Bahía");
-      await manual();
-      await tune(50);
+      await hit("Sol S2");
+      await page.getByText(/Reintenta/).waitFor();
+      await hit("Bahía B7");
       await shot("taller");
-      await hit("Sellar");
+      await hit("Montar cristal");
+      await hit("Fijar esquinas");
       await hit("Entregar y cobrar");
       await hit("CNC");
       await hit("Entregar pedido 7");
-      await btn("Alinear").waitFor();
-      await tune(65);
-      await hit("Alinear");
-      await manual();
-      await tune(70);
-      await shot("cnc");
-      await hit("Grabar");
+      await engrave();
       await hit("Entregar y cobrar");
       await hit("Accesorios");
       await hit("Entregar pedido 8");

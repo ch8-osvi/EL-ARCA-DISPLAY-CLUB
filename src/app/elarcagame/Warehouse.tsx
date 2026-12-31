@@ -1,3 +1,4 @@
+import { Wholesale } from "./Casa";
 import { useState } from "react";
 import {
   market,
@@ -110,6 +111,7 @@ export function Warehouse({
         Saldo {s.money} · {prices[s.policy].name}
         {note && <span>{note}</span>}
       </div>
+      <Wholesale s={s} act={act} />
       {market(s).map((i) => {
         const p = products[i],
           qty = pack(s.money, i),
@@ -144,6 +146,11 @@ export function Warehouse({
             <button disabled={s.money < total} onClick={() => buy("buy", i)}>
               Comprar {qty} · {total} monedas
             </button>
+            {i !== 2 && qty > 1 && (
+              <button className="single" onClick={() => buy("single", i)}>
+                Solo 1 · {p.cost} monedas
+              </button>
+            )}
             {s.money < total && (
               <small className="short">
                 Te faltan {total - s.money} monedas

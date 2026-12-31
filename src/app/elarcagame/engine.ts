@@ -237,13 +237,15 @@ export const upgrades = [
   { name: "Nevera doble · Faro 0,0 y 3 Tukolas", cost: 90 },
   { name: "Jardín interior · +1 de propina rápida", cost: 120 },
   { name: "Almacén · 5 de cada artículo", cost: 145 },
-  { name: "Generador · activa el reto del apagón", cost: 135 },
+  { name: "Generador · mantiene el taller en apagones", cost: 135 },
   { name: "Kit de precisión · +5 en trabajos manuales", cost: 210 },
 ];
 export const key = "arca.tycoon.v2";
 export const slots = [230, 165, 100, 50];
 export type Order = {
   retried?: boolean;
+  role?: "express" | "urgent" | "trade" | "regular" | "screen";
+  prepared?: number;
   part?: number;
   sku?: number;
   legacyPrice?: boolean;
@@ -393,6 +395,16 @@ type Receipt = {
 export function initial(guided = true) {
   return {
     version: 2,
+    visits: Array<number>(8).fill(0),
+    prep: 0,
+    outage: 0,
+    shipment: 0,
+    delivery: null as null | {
+      product: number;
+      size: number;
+      due: number;
+      id: number;
+    },
     seed: 20261229,
     volume: 60,
     challenge: 0,
@@ -597,6 +609,20 @@ export function restore(raw: string | null) {
       const loaded: State = {
         ...s,
         ...v,
+        visits: s.visits.map((_, i) =>
+          Number.isSafeInteger(v.visits?.[i]) && v.visits[i] >= 0
+            ? v.visits[i]
+            : 0,
+        ),
+        delivery:
+          v.delivery &&
+          [0, 1, 5, 6].includes(v.delivery.product) &&
+          [0, 1, 2].includes(v.delivery.size) &&
+          Number.isSafeInteger(v.delivery.due) &&
+          v.delivery.id === v.shipment &&
+          Number.isSafeInteger(v.shipment)
+            ? v.delivery
+            : null,
         stock:
           v.stock.length === 5
             ? [...v.stock, 4, v.owned.includes(8) ? 3 : 0]
@@ -733,6 +759,7 @@ function report() {
     branch: 0,
     quality: 0,
     waitPenalty: 0,
+    happy: 0,
     goalPaid: false,
     eventWon: false,
     staff: 0,
@@ -874,7 +901,9 @@ function work(s: State, index: number) {
     for (const j of commands) {
       if (j.kind === "take") reserved.push(j.id);
       else {
-        for (const n of s.orders.find((o) => o.id === j.id)?.items ?? []) {
+        for (const n of s.orders.find(
+          (o) => o.id === j.id && o.prepared === undefined,
+        )?.items ?? []) {
           const k = reserved.indexOf(n);
           if (k >= 0) reserved.splice(k, 1);
         }
@@ -884,6 +913,7 @@ function work(s: State, index: number) {
       .filter(
         (o) =>
           !o.entry &&
+          o.prepared === undefined &&
           owner(s, o.id) < 0 &&
           !assigned(s, o) &&
           technical(o.items[0]) === (index === 1),
@@ -959,6 +989,88 @@ function work(s: State, index: number) {
     finish(s, o, true, true);
   }
 }
+export const finishes = ["Casa", "Galería", "Gran Salón"];
+export function fitout(s: State) {
+  const count = s.owned.filter((n) =>
+    [1, 2, 5, 7, 8, 9, 10, 11, 12].includes(n),
+  ).length;
+  return {
+    count,
+    stage:
+      count >= 5 && period(s).day >= 4 && s.sales >= 40
+        ? 2
+        : count >= 2
+          ? 1
+          : 0,
+  };
+}
+export const sizes = [5, 10, 20];
+export function lot(i: number, size: number) {
+  const quantity = sizes[size],
+    list = products[i].cost * quantity;
+  const saving = Math.floor(list * [0.1, 0.15, 0.2][size]);
+  return {
+    i,
+    size,
+    quantity,
+    saving,
+    total: list - saving,
+    wait: [360, 900, 1800][size],
+  };
+}
+export function lowPower(s: State) {
+  return s.outage > s.clock && !s.owned.includes(11);
+}
+export function service(o: Order) {
+  if (o.prepared !== undefined)
+    return ["Cita lista", "Ya volví. Toca mi pedido para entregar.", "✓"];
+  switch (o.role) {
+    case "express":
+      return ["Apurado", "¡Salgo para el Prado! +3 si llegas rápido.", "⚡"];
+    case "urgent":
+      return [
+        "Reparación urgente",
+        "Me espera la guagua. +6 por rapidez.",
+        "⚡",
+      ];
+    case "trade":
+      return [
+        o.items.includes(2) ? "Técnico mayorista" : "Mayorista",
+        o.items.includes(2)
+          ? "Para el taller del barrio. +5 si vas rápido."
+          : "Para el equipo del muelle. +5 por rapidez.",
+        "×" + o.items.length,
+      ];
+    case "regular":
+      return ["Habitual", "Ya me conoces. Hoy tengo un rato más.", "♥"];
+    case "screen":
+      return [
+        "Feria de micas",
+        "Para el paseo por el Malecón. +4 por rapidez.",
+        "✦",
+      ];
+    default:
+      return [neighbor(o.id)[1], neighbor(o.id)[2], ""];
+  }
+}
+export function due(s: State, o: Order) {
+  return (
+    quote(o) +
+    (o.prepared !== undefined
+      ? o.prepared + 6 + (s.owned.includes(12) ? 5 : 0)
+      : 0)
+  );
+}
+export function canDeliver(s: State, o: Order) {
+  return o.prepared !== undefined || readyFor(s.bag, o.items);
+}
+export function appointment(s: State, o: Order) {
+  return (
+    o.part !== undefined &&
+    o.role !== "urgent" &&
+    !s.orders.some((v) => v.prepared !== undefined)
+  );
+}
 function invite(s: State) {
   const slot = slots.findIndex(
     (_, n) =>
@@ -1005,10 +1117,19 @@ function invite(s: State) {
       pool.push([6], [6, 0], [6, 1]);
   }
   if (special(s, 0)) pool.push([0, 1, 0], [0, 1, 2]);
+  const peak = rush || special(s, 5);
+  if (s.sales >= 8 && (peak || special(s, 2))) pool.push([0, 1, 5], [1, 2, 5]);
+  if (s.sales >= 18 && special(s, 2)) pool.push([2, 2, 1]);
+  const micaDay = period(s).day % 3 === 2 && s.sales >= 5;
+  const mica = micaDay
+    ? catalog.findIndex((a, i) => a.group === 2 && rackFree(s, i) > 0)
+    : -1;
+  if (mica >= 0) pool.push([2], [1, 2]);
   const single = availableSku(s, 1),
     double = availableSku(s, 2);
   const available = pool.filter(
     (list) =>
+      (!lowPower(s) || !technical(list[0])) &&
       (!list.includes(2) || (copies(list, 2) > 1 ? double : single) >= 0) &&
       list.every((n) => technical(n) || unclaimed(s, n) >= copies(list, n)),
   );
@@ -1020,13 +1141,17 @@ function invite(s: State) {
   const preferred = available.filter((list) =>
     special(s, 0)
       ? list.length === 3
-      : special(s, 2)
+      : special(s, 5)
         ? list.length > 1
-        : special(s, 3)
-          ? list.includes(0) || list.includes(5)
-          : special(s, 7)
-            ? list.includes(1)
-            : false,
+        : mica >= 0 && !s.eventStatus
+          ? list.includes(2)
+          : special(s, 2)
+            ? list.length > 1
+            : special(s, 3)
+              ? list.includes(0) || list.includes(5)
+              : special(s, 7)
+                ? list.includes(1)
+                : false,
   );
   const choices = preferred.length && id % 3 !== 0 ? preferred : available;
   // A new workstation gets a first commission. Regulars then prefer their specialty.
@@ -1036,14 +1161,24 @@ function invite(s: State) {
   );
   const selection =
     favorites.length && Math.floor(id / 8) % 2 === 0 ? favorites : choices;
-  const debut = s.launches[0];
+  const debut = lowPower(s) ? 0 : s.launches[0];
   const items =
     debut && s.owned.includes(debut - 2) && (debut !== 3 || part !== undefined)
       ? [debut]
       : selection[(id * 13 + s.clock) % selection.length];
   if (debut) s.launches = s.launches.slice(1);
   const o = customer(id, slot, items, 40);
-  if (items.includes(2)) o.sku = copies(items, 2) > 1 ? double : single;
+  if (items.includes(2))
+    o.sku = copies(items, 2) > 1 ? double : mica >= 0 ? mica : single;
+  if (s.sales >= 5) {
+    if (items[0] === 3 && id % 3 === 0) o.role = "urgent";
+    else if (items.includes(2) && o.sku === mica) o.role = "screen";
+    else if (items.length >= 3 || (special(s, 2) && items.length > 1))
+      o.role = "trade";
+    else if (!technical(items[0]) && items.length === 1 && id % 3 === 0)
+      o.role = "express";
+    else if (s.visits[(id - 1) % 8] >= 2) o.role = "regular";
+  }
   if (items[0] === 3) {
     o.part = part;
     s.serial = (s.serial + 1) % 12;
@@ -1064,7 +1199,15 @@ function invite(s: State) {
     o.time *
       prices[s.policy].patience *
       (s.owned.includes(7) ? 1.1 : 1) *
-      (s.decision === 1 ? 1.15 : 1),
+      (s.decision === 1 ? 1.15 : 1) *
+      (o.role === "urgent" || o.role === "express"
+        ? 0.8
+        : o.role === "regular"
+          ? 1.18
+          : o.role === "trade"
+            ? 1.25
+            : 1) *
+      (s.prep === (technical(items[0]) ? 2 : 1) ? 1.12 : 1),
   );
   if (s.sales < 5 && s.clock < 1200) o.limit = o.time = Math.max(o.time, 1200);
   s.orders.push(o);
@@ -1086,10 +1229,24 @@ function finish(s: State, o: Order, paid: boolean, staff = false, quality = 0) {
   s.queue = s.queue.filter((j) => j.kind !== "give" || j.id !== o.id);
   const tip =
     paid && o.id > 3 && o.time >= o.limit * 0.65
-      ? Math.round(s.rep) + Number(s.owned.includes(9))
+      ? Math.round(s.rep) +
+        Number(s.owned.includes(9)) +
+        (o.role === "urgent"
+          ? 6
+          : o.role === "express"
+            ? 3
+            : o.role === "trade"
+              ? 5
+              : o.role === "screen"
+                ? 4
+                : 0)
       : 0;
   const fee = paid && staff ? (technical(o.items[0]) ? 12 : 5) : 0;
-  const extra = paid ? quality + (quality && s.owned.includes(12) ? 5 : 0) : 0;
+  const extra = paid
+    ? (o.prepared !== undefined ? 6 : 0) +
+      quality +
+      (quality && s.owned.includes(12) ? 5 : 0)
+    : 0;
 
   const amount = paid ? quote(o) : 0;
   if (paid) {
@@ -1128,6 +1285,9 @@ function finish(s: State, o: Order, paid: boolean, staff = false, quality = 0) {
       ...s.receipts,
     ].slice(0, 5);
     s.report.sales++;
+    s.visits = [...s.visits];
+    s.visits[(o.id - 1) % 8]++;
+    if (o.time >= o.limit * 0.35 || quality >= 5) s.report.happy++;
     s.report.revenue += amount + tip + extra;
     s.report.tips += tip;
     s.report.quality += extra;
@@ -1214,7 +1374,10 @@ function arrive(s: State) {
     say(s, products[job.id].name + " · Toca otro producto o un pedido");
   } else {
     const o = s.orders.find((a) => a.id === job.id);
-    if (o && readyFor(s.bag, o.items)) {
+    if (o?.prepared !== undefined) {
+      s.crafts++;
+      finish(s, o, true, false, o.prepared);
+    } else if (o && readyFor(s.bag, o.items)) {
       if (challengeKind(o) >= 2) s.challenge = o.id;
       else completeSale(s, o);
     }
@@ -1254,13 +1417,22 @@ export function advance(
       return s;
     }
     if (
-      action !== "resolve" ||
+      (action !== "resolve" && action !== "book") ||
       !o ||
       !readyFor(s.bag, o.items) ||
       ![0, 5, 12].includes(i)
     )
       return prev;
     s.challenge = 0;
+    if (action === "book") {
+      if (!appointment(s, o) || ![5, 12].includes(i)) return prev;
+      s.bag.splice(s.bag.indexOf(3), 1);
+      o.prepared = o.retried ? 5 : i;
+      o.entry = 340;
+      say(s, "Cita en 17 s · Entrega al volver · +6");
+      begin(s);
+      return s;
+    }
     completeSale(
       s,
       o,
@@ -1303,6 +1475,51 @@ export function advance(
     if (action === "take" && (i !== 0 || s.bag.length || s.job)) return prev;
     if (action === "give" && !s.bag.includes(0)) return prev;
     if (action !== "give" && action !== "take") return prev;
+  }
+  if (action === "lot") {
+    const product = Math.floor(i / 3),
+      size = i % 3;
+    if (
+      !Number.isInteger(i) ||
+      s.delivery ||
+      !market(s).includes(product) ||
+      product === 2
+    )
+      return prev;
+    const info = lot(product, size);
+    if (s.money < info.total) return prev;
+    s.delivery = { product, size, due: s.clock + info.wait, id: ++s.shipment };
+    s.report.cost += info.total;
+    s.money -= info.total;
+    if (special(s, 4)) progress(s, info.quantity);
+    return s;
+  }
+  if (action === "receive") {
+    const d = s.delivery;
+    if (!d || d.id !== i || s.clock < d.due) return prev;
+    s.stock[d.product] += sizes[d.size];
+    s.delivery = null;
+    say(s, "En estante · +" + sizes[d.size] + " " + products[d.product].name);
+    return s;
+  }
+  if (action === "single" && market(s).includes(i) && i !== 2) {
+    supply(s, i, 1);
+    return s;
+  }
+  if (
+    action === "prepare" &&
+    !s.prep &&
+    [1, 2].includes(i) &&
+    s.clock % shiftTicks < 1200
+  ) {
+    s.prep = i;
+    return s;
+  }
+  if (action === "eco" && !s.eventStatus && eventIndex(s) === 6) {
+    s.eventStatus = 1;
+    s.activeEvent = 6;
+    s.outage = s.clock + 500;
+    return s;
   }
   if (
     action === "event" &&
@@ -1475,12 +1692,14 @@ export function advance(
         }
         for (const j of commands)
           if (j.kind === "give") {
-            for (const n of s.orders.find((a) => a.id === j.id)?.items || []) {
+            for (const n of s.orders.find(
+              (a) => a.id === j.id && a.prepared === undefined,
+            )?.items || []) {
               const k = bag.indexOf(n);
               if (k >= 0) bag.splice(k, 1);
             }
           }
-        if (!readyFor(bag, o.items)) {
+        if (o.prepared === undefined && !readyFor(bag, o.items)) {
           say(s, "Recoge " + orderName(o));
           return s;
         }
@@ -1495,10 +1714,16 @@ export function advance(
   } else if (action === "tick") {
     const learning = s.lesson === 1;
     s.clock++;
+    if (s.delivery?.due === s.clock)
+      say(s, "¡Llegó el lote! Toca la caja de la entrada");
 
     s.departed = s.departed.filter((o) => --o.life > 0);
     for (const o of s.orders) {
-      if (o.entry > 0) o.entry--;
+      if (o.entry > 0) {
+        o.entry--;
+        if (!o.entry && o.prepared !== undefined)
+          say(s, "Cita lista · Toca el pedido #" + o.id + " para cobrar");
+      } else if (o.prepared !== undefined) continue;
       else if (!learning && --o.time <= 0) finish(s, o, false);
     }
     if (s.path.length) {
@@ -1546,6 +1771,8 @@ function closeDay(s: State) {
   s.port = 0;
   s.branchCash = 0;
   s.decision = 0;
+  s.prep = 0;
+  s.outage = 0;
   s.previous = s.report;
   s.report = report();
   say(s, "Día " + period(s).day + " · " + s.previous.sales + " ventas ayer");
@@ -1587,13 +1814,13 @@ export const festivals = [
   ],
   [
     "Hora punta",
-    "Despacha cinco pedidos con un 30 % menos de espera entre visitas.",
+    "Despacha cinco pedidos. Llegan más combos y las visitas se adelantan un 30 %.",
     5,
     50,
   ],
   [
     "Apagón",
-    "Con generador, completa tres ventas. Sin él, el local sigue con su horario normal.",
+    "Completa tres ventas. En ahorro, durante 25 s entran solo pedidos de Market y accesorios. Las citas siguen activas.",
     3,
     55,
   ],

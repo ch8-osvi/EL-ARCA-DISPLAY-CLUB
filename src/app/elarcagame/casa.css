@@ -1,0 +1,418 @@
+#tycoon .welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  background:
+    radial-gradient(ellipse at 50% 25%, #97441488, transparent 65%),
+    linear-gradient(#2f1b13a8, #130e0cf5),
+    url(/elarcagame/salon.webp) center 47% / cover;
+  padding: max(3vh, env(safe-area-inset-top)) 12px
+    max(3vh, env(safe-area-inset-bottom));
+}
+#tycoon .crest {
+  text-align: center;
+  width: min(100%, 530px);
+  margin: auto;
+  color: #fff0ce;
+  animation: arriveHome 0.48s ease-out;
+}
+#tycoon .crest img {
+  width: min(95%, 65dvh);
+  display: block;
+  margin: 0 auto;
+  filter: drop-shadow(0 10px 18px #17080099);
+}
+#tycoon .crest p {
+  font-size: clamp(14px, 2vh, 19px);
+  max-width: 380px;
+  margin: 16px auto;
+  line-height: 1.5;
+}
+#tycoon .crest img + p {
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: #ffdda0;
+  font-weight: 800;
+  margin: 8px auto 4vh;
+}
+#tycoon .crest button {
+  min-height: 46px;
+  display: flex;
+  margin: 11px auto;
+  width: min(92%, 307px);
+  padding: 13px;
+  border: 1px solid #d68c3a;
+  border-radius: 16px;
+  background: linear-gradient(#503327, #251511);
+  box-shadow:
+    0 4px #160c08,
+    0 6px 12px #160a0766;
+  font-size: 17px;
+}
+#tycoon .crest .gold {
+  color: #44200b;
+  font-size: 20px;
+  background: linear-gradient(#fff0a8, #ffb330);
+  border: 2px solid #ffe7ad;
+  box-shadow:
+    0 4px #ba651b,
+    0 7px 13px #11090377;
+}
+#tycoon .crest small {
+  font-size: 14px;
+  margin: 17px auto 21px;
+}
+#tycoon .crest button:focus-visible,
+#tycoon select:focus-visible,
+#tycoon summary:focus-visible {
+  outline: 3px solid #44cdd5;
+  outline-offset: 2px;
+}
+@keyframes arriveHome {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+#tycoon header .brand:not(.demoBrand) {
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background: none;
+  width: 25cqw;
+  flex: none;
+}
+#tycoon .brand:not(.demoBrand) img {
+  width: 100%;
+  height: 12.5cqw;
+  filter: drop-shadow(0 0.5cqw 0.35cqw #77320c77);
+}
+#tycoon .interior {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+#tycoon .displayFront {
+  filter: none;
+  object-fit: fill;
+}
+#tycoon .glass,
+#tycoon .wallCases {
+  background: linear-gradient(#221e20, #6f6252 75%, #211d20 77%);
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  border: 0.8cqw solid #261e19;
+  border-radius: 1cqw;
+  box-shadow:
+    inset 0 0.5cqw #fac06d,
+    0 1cqw #956131,
+    0 2cqw 2cqw #4b240d66;
+}
+#tycoon .glass:after,
+#tycoon .wallCases:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    119deg,
+    #b2edff20 17%,
+    #fff6 18% 25%,
+    transparent 26% 59%,
+    #fff4 60% 68%,
+    transparent 69%
+  );
+  border-bottom: 0.45cqw solid #ffd990;
+}
+#tycoon .glass i,
+#tycoon .wallCases i {
+  height: 49%;
+  width: 13%;
+  border-radius: 0.6cqw;
+  box-shadow:
+    inset 0 0 0.6cqw #fff9,
+    0 0 0 0.32cqw #171617,
+    0 0.7cqw #e5ad58;
+  transform: skewY(-6deg);
+}
+#tycoon .glass i:before,
+#tycoon .wallCases i:before {
+  content: "";
+  display: block;
+  width: 36%;
+  aspect-ratio: 1;
+  background: #262331;
+  border-radius: 40%;
+  margin: 0.4cqw;
+}
+#tycoon .glass.showcase {
+  box-shadow:
+    inset 0 1cqw 2cqw #ffc45d,
+    0 1cqw #442b1c,
+    0 2cqw 3cqw #ffb23c;
+}
+#tycoon .wallCases {
+  top: 26%;
+  left: 69%;
+  width: 16%;
+  height: 8.6%;
+  z-index: 96;
+}
+#tycoon .lightstrip,
+#tycoon .cornice,
+#tycoon .sideLight,
+#tycoon .taskLamp,
+#tycoon .cncLamp {
+  height: 0.8%;
+  background: #fff8c0;
+  border-radius: 1cqw;
+  box-shadow:
+    0 0 1.3cqw 0.35cqw #ffbd42,
+    0 1.5cqw 4cqw 1.5cqw #ffb33380;
+  z-index: 89;
+}
+#tycoon .lightstrip {
+  top: 2%;
+  left: 14%;
+  width: 72%;
+}
+#tycoon .cornice {
+  top: 86.6%;
+  left: 14%;
+  width: 82%;
+  z-index: 376;
+}
+#tycoon .sideLight {
+  top: 24.7%;
+  left: 69%;
+  width: 25%;
+}
+#tycoon .taskLamp {
+  top: 9%;
+  left: 74%;
+  width: 12%;
+}
+#tycoon .cncLamp {
+  top: 16%;
+  left: 43%;
+  width: 16%;
+}
+#tycoon .runner {
+  left: 18%;
+  width: 48%;
+  top: 62%;
+  height: 20%;
+  background: repeating-linear-gradient(
+    45deg,
+    #0b4e51 0 1cqw,
+    #145656 1cqw 2cqw
+  );
+  border: 0.8cqw double #e6bb67;
+  box-shadow:
+    0 0.6cqw 0.5cqw #3f1e1166,
+    inset 0 0 0 1cqw #155751,
+    inset 0 0 0 1.45cqw #d5a363;
+  border-radius: 2cqw;
+}
+#tycoon .stage2 .glass,
+#tycoon .stage2 .wallCases {
+  border-color: #b57932;
+  box-shadow:
+    0 1cqw #563414,
+    0 2cqw 2cqw #25130655,
+    inset 0 1cqw 2cqw #fff0ac;
+}
+#tycoon .toolBoard {
+  top: 4%;
+  left: 75%;
+  width: 10%;
+  height: 7%;
+  background: linear-gradient(90deg, #272123, #514739);
+  border: 0.4cqw solid #bb8749;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+}
+#tycoon .toolBoard i {
+  height: 75%;
+  width: 0.9cqw;
+  background: linear-gradient(#c4dce0 55%, #e69e35 55%);
+  border-radius: 0.2cqw;
+}
+#tycoon .room .pending > img {
+  filter: grayscale(0.75) brightness(0.8);
+}
+#tycoon .litFridge {
+  left: 9%;
+  top: 26%;
+  height: 16%;
+  width: 15%;
+  border-radius: 0.7cqw;
+  box-shadow: 0 0 2cqw 0.6cqw #5fcfff;
+  background: #202122;
+  z-index: 170;
+}
+#tycoon .palms {
+  left: 14%;
+  top: 88%;
+  width: 79%;
+  height: 9%;
+  display: flex;
+  justify-content: space-between;
+  z-index: 390;
+}
+#tycoon .palms i {
+  width: 11%;
+  height: 100%;
+  background: url(/elarcagame/planta.svg) center/contain no-repeat;
+  filter: drop-shadow(0 0.6cqw 0.5cqw #1a0c0a88);
+}
+#tycoon .storeBoxes {
+  width: 10%;
+  height: 6%;
+  left: 14%;
+  top: 15%;
+  background: repeating-linear-gradient(
+    90deg,
+    #ce914b 0 2cqw,
+    #ffd98c 2cqw 3cqw,
+    #bf7b37 3cqw 4.5cqw,
+    #7e451c 4.5cqw 5cqw
+  );
+  box-shadow: 0 0.8cqw #673816;
+  border: 0.45cqw solid #7d4a2a;
+}
+#tycoon .powerBox {
+  left: 90%;
+  top: 27%;
+  background: #1d2627;
+  color: #ffe265;
+  font-size: 4cqw;
+  padding: 0 1cqw;
+  box-shadow: 0 0 1cqw #ffd45a;
+}
+#tycoon .tour,
+#tycoon .lots {
+  margin: 2cqw auto;
+  background: #fae3bc;
+  border-radius: 2cqw;
+  padding: 1.6cqw;
+}
+#tycoon .tour summary,
+#tycoon .lots summary {
+  cursor: pointer;
+  padding: 2.5cqw 0;
+  font-size: max(13px, 3.65cqw);
+}
+#tycoon select {
+  display: block;
+  width: 100%;
+  padding: 2cqw;
+  border: 0.35cqw solid #b68142;
+  background: #fff7df;
+  color: #472516;
+  font: inherit;
+  min-height: 44px;
+  border-radius: 2cqw;
+  margin: 1cqw 0;
+}
+#tycoon .tour .mini {
+  container-type: inline-size;
+  margin: 2cqw auto;
+  max-width: 75%;
+  pointer-events: none;
+  cursor: auto;
+}
+#tycoon .mini .station {
+  position: absolute;
+}
+#tycoon .mini .interior {
+  animation: arriveHome 0.28s ease-out;
+}
+#tycoon .shipment {
+  bottom: 1.5%;
+  left: 13%;
+  z-index: 410;
+  display: flex;
+  gap: 0.5cqw;
+  padding: 1cqw 2cqw;
+  color: #fff4d1;
+  background: linear-gradient(#226459, #073831);
+  border: 0.5cqw solid #ffc554;
+  border-radius: 2cqw;
+  font-size: 3.2cqw;
+  min-height: 40px;
+  animation: arriveHome 0.34s ease-out;
+}
+#tycoon .shipment i {
+  width: 6cqw;
+  height: 5cqw;
+  background: linear-gradient(90deg, #c38036 37%, #ffe598 37% 61%, #dd9747 61%);
+  box-shadow: 0 0.65cqw #86491d;
+  transform: rotate(-7deg);
+}
+#tycoon .returning,
+#tycoon .outage {
+  top: 88%;
+  right: 5%;
+  z-index: 407;
+  padding: 1.3cqw;
+  color: #ffeda7;
+  background: #33211b;
+  border-radius: 2cqw;
+  font-size: 3.2cqw;
+}
+#tycoon .outage {
+  top: 18%;
+  right: 13%;
+}
+#tycoon .room.blackout .interior {
+  filter: brightness(0.76);
+}
+#tycoon .visitor .persona {
+  font-style: normal;
+  position: absolute;
+  left: -1cqw;
+  top: 58%;
+  background: #14534b;
+  color: #ffe18a;
+  border-radius: 2cqw;
+  font-size: 3cqw;
+  padding: 0.2cqw 1cqw;
+  box-shadow: 0 0 0 0.3cqw #ffc25c;
+}
+#tycoon .veil .closing p {
+  margin: 1cqw 0;
+}
+#tycoon .veil .warehouse .single {
+  background: #f2e7d4;
+  min-height: 40px;
+  font-size: max(12px, 3.25cqw);
+}
+#tycoon .refit {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 370;
+  animation: refit 0.8s ease-out forwards;
+}
+@keyframes refit {
+  from {
+    box-shadow: inset 0 0 9cqw #ffcd5e;
+  }
+  to {
+    box-shadow: inset 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tycoon .crest,
+  #tycoon .shipment,
+  #tycoon .refit,
+  #tycoon .mini .interior {
+    animation: none;
+  }
+}

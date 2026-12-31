@@ -1,6 +1,16 @@
-# EL ARCA TYCOON 2.3 · Cienfuegos
+# EL ARCA TYCOON 2.4 · Cienfuegos
 
 Abre `/elarcagame` con `npm run dev`. La simulación usa React y TypeScript con pasos de 50 ms, transiciones CSS y un plano con ocho direcciones. Las existencias, los precios y los cobros son ficticios. Las marcas se usan como nombres de artículos sin patrocinio. El juego no usa las API del negocio. Se excluye su ruta de los dos sistemas de analítica comercial.
+
+## El local en 2.4
+
+El inicio usa el PNG aprobado de 1.774 × 887 y su derivado transparente de 840 × 420. Continuar recupera el guardado de este navegador. Entrar al inicio y leer la ayuda no avanza el día. Si existe una partida, Nueva partida requiere confirmar antes de sustituirla.
+
+- En la mañana abre la Agenda para preparar una zona. Sus nuevos clientes tendrán un 12 % más de paciencia durante ese día. La elección es opcional. El cierre separa compras y comisiones de inversiones y permite preparar la jornada siguiente.
+- Las visitas completadas se cuentan por personaje. Tras cinco ventas pueden aparecer encargos con prisa y habituales que esperan más. Una entrega antes de gastar el 35 % de paciencia puede dar 3 adicionales por prisa, 6 por reparación urgente, 5 por volumen o 4 en la feria de micas. En Ventas aparecen el retrato, la petición y las visitas. Los pedidos triples de hora punta se suman tras ocho ventas. Se mantienen los encargos especiales del ferry.
+- En reparaciones normales, después de completar el puzle puedes entregar al momento o guardar una cita. El cliente vuelve en 17 segundos, conserva el puesto y espera sin perder paciencia. Toca su burbuja al volver. Solo al entregar se usa el repuesto reservado y se pagan 6 extra. No hay más de una cita activa.
+- Almacén ofrece una unidad de emergencia y surtido instantáneo. Los lotes de Market de 5, 10 y 20 ahorran un 10 %, 15 % y 20 %, redondeados hacia abajo. Tardan 18, 45 y 90 segundos de juego. Se paga al pedir. Recoge el único envío pendiente en la puerta o en Almacén. La reposición automática sigue operando mientras llega.
+- En Mejoras abre Ver antes de comprar. Casa pasa a Galería tras dos inversiones físicas. Gran Salón requiere cinco inversiones físicas, cuarenta ventas y llegar al cuarto día. Las transformaciones usan las compras existentes y mantienen el mismo plano.
 
 ## Primera partida
 
@@ -23,7 +33,7 @@ Cada pedido reserva una variante. Los cables se eligen por conector. Las micas y
 
 Hay 21 referencias. El surtido rotativo cuesta 16 por unidad. Para elegir una referencia abre Accesorios por variante y consulta su coste de reposición individual. El margen del recibo usa ese coste, mientras que la caja refleja el importe real de cada compra. La bolsa reserva espacio para la selección al cobrar. Las unidades de Jagua se descuentan del excedente al despachar.
 
-Al leer una partida 2.2 se reservan primero las referencias de los pedidos antiguos con su precio y coste originales. El resto se distribuye sin cambiar la cantidad total. Los repuestos conservan sus doce posiciones. El título admite una imagen opcional en GameTitle cuando se apruebe el PNG.
+Al leer una partida 2.2 se reservan primero las referencias de los pedidos antiguos con su precio y coste originales. El resto se distribuye sin cambiar la cantidad total. Los repuestos conservan sus doce posiciones. El título y el inicio comparten la misma marca del juego.
 
 ## Retos y clientes en 2.2
 
@@ -73,7 +83,7 @@ A partir de 960 × 600 el mapa queda entre el resumen de caja y el mostrador. El
 - Al llegar al mostrador, los pedidos del Market se cobran directamente. En accesorios, elige el acabado y el modelo solicitado o el conector. Cada unidad de una misma referencia en un pedido corresponde al mismo modelo. Cada estación recién abierta tiene prioridad en las próximas llegadas.
 - Con Tab y Enter puedes recorrer las opciones. La preferencia de movimiento reducido desactiva animaciones y transiciones. El control verifica el encargo durante los primeros cuatro segundos. Puedes tomarte más tiempo sin perder clientes. Un acabado preciso añade 12, uno válido añade 5 y el kit suma otros 5. Si cancelas, conservas la bolsa. Al recargar durante un reto se reinicia ese ejercicio con el pedido reservado y sin cobro previo.
 - En Pausa puedes ensayar los tres retos incluso antes de comprar máquinas. También puedes cambiar el volumen o silenciar los efectos sintetizados en el navegador. El primer gesto habilita el sonido. Si el navegador bloquea el audio puedes seguir jugando.
-- El reloj y Ventas abren la Agenda. Consulta el evento de mañana, acepta el de hoy si te interesa y elige entre tres dificultades para la meta diaria. Reclama el premio antes del cierre. Cada día consecutivo añade 4 hasta un máximo de 20. En días pares, Beto propone más visitas con un objetivo de diez ventas o más paciencia. El apagón es opcional y requiere generador.
+- El reloj y Ventas abren la Agenda. Consulta el evento de mañana, acepta el de hoy si te interesa y elige entre tres dificultades para la meta diaria. Reclama el premio antes del cierre. Cada día consecutivo añade 4 hasta un máximo de 20. En días pares, Beto propone más visitas con un objetivo de diez ventas o más paciencia. El apagón opcional ofrece ahorro durante 25 segundos, con nuevos encargos de Market y accesorios. Respeta los trabajos en curso. El generador mantiene abiertas todas las zonas.
 - En la Agenda también avanzan las historias de Lía, Ada y Beto. Se desbloquean dos uniformes y dos personajes para el personal contratado. Elige por empleado si atiende primero urgencias, pedidos de mayor precio o su especialidad.
 - En Jagua, elige destino antes de cargar. Cada salida exige un manifiesto exacto y descuenta solo los excedentes del inventario ficticio. Puedes devolver la carga para elegir otra ruta. Tres salidas en el día dan 40 adicionales. La carga que no salió vuelve al almacén al cierre. Los cobros se registran en la caja diaria de forma separada del plus de calidad.
 
@@ -85,7 +95,21 @@ Con Node 24 ejecuta `node scripts/tycoon-test.mjs`, `npm run lint` y `npm run bu
 
 La semilla de los eventos es `20261229`. Cada bloque de ocho días contiene los ocho eventos sin repetir. Ejecuta también `node scripts/tycoon-season.mjs` y, con GAME_ORIGIN apuntando a la demo local, `node scripts/tycoon-journeys.mjs`. TYCOON_WIDTH permite repetir una sola anchura. El segundo guion usa contextos de Chrome independientes y una partida de prueba con saldo ficticio para alcanzar todas las zonas. Tras las interacciones manuales automatizadas acelera el reloj de juego en el navegador para completar las tres jornadas. El guion de motor prueba además la progresión normal desde 100 monedas.
 
-## Verificación 2.3
+## Verificación 2.4
+
+Con Node 24 ejecuta también `node scripts/tycoon-casa.mjs`. Con GAME_ORIGIN en el paquete aislado, `node scripts/tycoon-local.mjs` usa contextos desechables para probar inicio, confirmación, preparación, compra con vista previa, lote en tránsito, cita y recarga. Todas las pruebas de Chrome entran desde el inicio. Los guiones usan partidas simuladas y nunca la sesión del jugador.
+
+Con la semilla 20261229 las simulaciones de cien días dieron 2.842 ventas y 48 abandonos en el escenario base y 2.806 ventas y 156 abandonos en el de eventos. La tercera simulación registró 2.804 ventas, 100 lotes recibidos, 88 eventos ganados y 95.161 monedas al terminar. Se comprobó el saldo al cierre de cada día. Se migraron también 400 muestras generadas desde el motor de la 2.3, incluidas 378 apariciones de pedidos de accesorios. Los contadores de visitas y clientes satisfechos empiezan a contar en esta versión.
+
+Chrome en Windows verificó el inicio, el descarte explícito de una partida desechable, Continuar, la preparación, las tres etapas, una mejora con vista previa, un lote de cinco Tukolas con recarga y una cita de pantalla por 113 monedas. Las tres anchuras cerraron ese caso con 1.548 monedas. En la prueba de apagón a 390 px se recargó el ahorro y se confirmó la llegada de trabajo técnico tras comprar el generador. Las pruebas de taller y bebidas cerraron con 849 monedas y las de precios, mica y pedido mixto con 59. En los recorridos de tres días, el reloj se aceleró al final de cada jornada. La última columna es una muestra local de 1,5 segundos de cuadros por segundo, no una medida en dispositivos físicos.
+
+| Chrome | Ventas por jornada | Abandonos por jornada | Eventos | FPS |
+| --- | --- | --- | --- | --- |
+| 320 px táctil emulado | 28 / 25 / 28 | 0 / 2 / 1 | 3 | 50 |
+| 390 px táctil emulado | 28 / 25 / 28 | 1 / 1 / 1 | 3 | 58 |
+| 1280 px teclado | 29 / 25 / 28 | 1 / 0 / 0 | 3 | 60 |
+
+## Verificación histórica de 2.3
 
 Ejecuta `node scripts/tycoon-catalog.mjs` y, con GAME_ORIGIN en la demo, `node scripts/tycoon-market.mjs`. El motor prueba las 21 referencias, compras, precios, pedidos mixtos, reserva, cancelación y recarga. También se compararon 400 guardados simulados del motor 9c69a07 con la migración. Se mantuvieron las referencias de los repuestos, las cantidades y los precios acordados.
 

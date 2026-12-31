@@ -1,3 +1,4 @@
+import { enter } from "./tycoon-entry.mjs";
 import { chromium } from "playwright";
 import { initial, parts, challengePlan } from "../src/app/elarcagame/engine.ts";
 import assert from "node:assert/strict";
@@ -104,12 +105,16 @@ try {
       };
       try {
         await p.goto(process.env.GAME_ORIGIN + "/elarcagame");
+        await enter(p);
         await b("Entregar pedido 1").waitFor();
         await snap("desk");
         assert.deepEqual(
-          await p.locator(".coldRow img").evaluateAll(imgs =>
-            imgs.map(img => img.naturalWidth && img.src.split("/").pop())),
-          ["tukola.svg","agua.svg","faro.svg"],
+          await p
+            .locator(".coldRow img")
+            .evaluateAll((imgs) =>
+              imgs.map((img) => img.naturalWidth && img.src.split("/").pop()),
+            ),
+          ["tukola.svg", "agua.svg", "faro.svg"],
         );
         console.log(
           "carga",
@@ -137,6 +142,7 @@ try {
             await hit("Entregar pedido 1");
             await b(family).waitFor();
             await p.reload();
+            await enter(p);
             await b(family).waitFor();
             assert.equal((await read()).parts[part], 1);
           }
@@ -229,6 +235,7 @@ try {
         await hit("Volver al juego");
         await p.evaluate(() => sessionStorage.setItem("drinks", "yes"));
         await p.reload();
+        await enter(p);
         await b("Entregar pedido 9").waitFor();
         for (const name of ["Agua Ciego Montero", "Cerveza Faro 0,0"]) {
           await hit("Nevera");

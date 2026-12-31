@@ -1,3 +1,4 @@
+import { enter } from "./tycoon-entry.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import os from "node:os";
@@ -22,6 +23,7 @@ try {
       await page.goto(
         (process.env.GAME_ORIGIN || "http://127.0.0.1:3431") + "/elarcagame",
       );
+      await enter(page);
       const button = (name) => page.getByRole("button", { name, exact: true });
       await page.waitForTimeout(700);
       await page.screenshot({
@@ -45,6 +47,7 @@ try {
       await page.locator(".bubble.got").waitFor({ timeout: 6000 });
       await shot("entrega");
       await page.reload();
+      await enter(page);
       await page.locator(".bubble.got").waitFor({ timeout: 5000 });
       await press("Entregar pedido 1");
       await cash(125);
@@ -69,7 +72,13 @@ try {
       const route = await page.locator(".hint").innerText();
       if (!/Cobrar 40.*Tukola/.test(route)) {
         await button("Funda").waitFor();
-        await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem("arca.tycoon.v2")); return s?.challenge===3 && s.queue.some(j=>j.kind==="take"&&j.id===0)});
+        await page.waitForFunction(() => {
+          const s = JSON.parse(localStorage.getItem("arca.tycoon.v2"));
+          return (
+            s?.challenge === 3 &&
+            s.queue.some((j) => j.kind === "take" && j.id === 0)
+          );
+        });
       }
       await shot("ruta");
       await button("Funda").waitFor({ timeout: 6000 });
@@ -106,6 +115,7 @@ try {
       await press("Mejoras");
       await press("Volver al juego");
       await page.reload();
+      await enter(page);
       await cash(210);
       await press("Pausa");
       await press("Practicar con Noé");
@@ -121,6 +131,7 @@ try {
       await press("Practicar con Noé");
       await cash(100);
       await page.reload();
+      await enter(page);
       await cash(210);
       await press("Pausa");
       await press("Reiniciar partida");
@@ -151,6 +162,7 @@ try {
         .getByText("145", { exact: true })
         .waitFor({ timeout: 4500 });
       await page.reload();
+      await enter(page);
       await page
         .locator("header")
         .getByText("145", { exact: true })
@@ -181,6 +193,7 @@ try {
       );
       await button("Volver al juego").tap();
       await page.reload();
+      await enter(page);
       await page
         .locator("header")
         .getByText("145", { exact: true })
@@ -218,6 +231,7 @@ try {
         localStorage.setItem(k, JSON.stringify(s));
       });
       await page.reload();
+      await enter(page);
       const urgent = page.locator(".bubble.got .deadline");
       await urgent.waitFor({ timeout: 5000 });
       await page.screenshot({
@@ -263,6 +277,7 @@ try {
         localStorage.setItem(k, JSON.stringify(s));
       });
       await page.reload();
+      await enter(page);
       const handled = page.locator(".bubble.handled");
       await handled.waitFor({ timeout: 4000 });
       assert.equal(

@@ -1,0 +1,8 @@
+<svg viewBox="0 0 80 100" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="v"><stop stop-color="#825326"/><stop offset=".4" stop-color="#ffe7a3"/><stop offset="1" stop-color="#b57a37"/></linearGradient>
+<linearGradient id="l" x2="1" y2=".4"><stop stop-color="#a8c643"/><stop offset=".48" stop-color="#698714"/><stop offset=".52" stop-color="#384d11"/><stop offset="1" stop-color="#192d11"/></linearGradient>
+<path id="a" d="M40 67Q17 25 40 2Q59 18 40 67" fill="url(#l)" stroke="#344613" stroke-width="1.5"/></defs>
+<ellipse cx="40" cy="91" rx="23" ry="6" fill="#321d10" opacity=".42"/>
+<path d="M15 60H65L58 86Q40 97 22 86Z" fill="url(#v)"/><ellipse cx="40" cy="60" rx="25" ry="7" fill="#402218" stroke="#eab858" stroke-width="3"/>
+<use href="#a"/><g transform="translate(40 63) scale(.83)"><use href="#a" transform="rotate(-41) translate(-40 -67)"/><use href="#a" transform="rotate(39) translate(-40 -67)"/></g>
+<g transform="translate(40 66) scale(.61)"><use href="#a" transform="rotate(-69) translate(-40 -67)"/><use href="#a" transform="rotate(72) translate(-40 -67)"/><use href="#a" transform="rotate(-17) translate(-40 -67)"/><use href="#a" transform="rotate(22) translate(-40 -67)"/></g></svg>

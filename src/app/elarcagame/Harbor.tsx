@@ -1,5 +1,6 @@
 import {
   cargo,
+  lowPower,
   artSrc,
   daily,
   eventIndex,
@@ -97,6 +98,39 @@ export function Agenda({ s, act, open }: Props) {
   const locked = index === 6 && !s.owned.includes(11);
   return (
     <div className="agenda">
+      {s.clock % 3600 < 1200 && (
+        <article className="daily">
+          <b>Preparar la mañana</b>
+          <small>
+            Opcional · +12 % de paciencia en pedidos nuevos de una zona durante
+            el día.
+          </small>
+          <div className="benchOptions">
+            <button
+              disabled={!!s.prep}
+              aria-pressed={s.prep === 1}
+              onClick={() => act("prepare", 1)}
+            >
+              Market y accesorios
+            </button>
+            <button
+              disabled={
+                !!s.prep || !(s.owned.includes(1) || s.owned.includes(2))
+              }
+              aria-pressed={s.prep === 2}
+              onClick={() => act("prepare", 2)}
+            >
+              Taller y CNC
+            </button>
+          </div>
+          <button onClick={() => open("Almacén")}>Preparar existencias</button>
+        </article>
+      )}
+      {day % 3 === 2 && s.sales >= 5 && (
+        <p>
+          Feria de micas · Más demanda si tienes stock. +4 de propina rápida.
+        </p>
+      )}
       <article className="dailyGoal">
         <small>DÍA {day} · EVENTO OPCIONAL</small>
         <h3>
@@ -110,15 +144,27 @@ export function Agenda({ s, act, open }: Props) {
               : s.eventCount + " de " + ev[2]}
           </strong>
         ) : locked ? (
-          <button onClick={() => open("Mejoras")}>Ver generador</button>
+          <>
+            <button onClick={() => act("eco")}>Aceptar en ahorro · 25 s</button>
+            <button onClick={() => open("Mejoras")}>Ver generador</button>
+          </>
         ) : (
           <button onClick={() => act("event")}>Aceptar evento</button>
+        )}
+        {index === 6 && (
+          <small>
+            {lowPower(s)
+              ? "Ahorro activo"
+              : s.owned.includes(11)
+                ? "Generador listo · Todas las zonas abiertas"
+                : "El generador mantiene el taller abierto."}
+          </small>
         )}
         <small>Mañana · {festivals[eventIndex(s, day + 1)][0]}</small>
       </article>
       {day % 2 === 0 && (
         <article className="daily">
-          <b>La apuesta de Beto</b>
+          <b>El reto de Beto</b>
           <p>«A ver si hoy me ganas, Noé»</p>
           {[
             "Calma · +15 % de paciencia",

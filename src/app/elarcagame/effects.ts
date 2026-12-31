@@ -16,6 +16,8 @@ const cues = [
   [440, 720, 880],
   [600, 1160, 770, 1270],
   [225, 315],
+  [524, 790, 1048],
+  [172, 345, 519],
 ];
 export class Effects {
   context?: AudioContext;

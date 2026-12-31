@@ -1,3 +1,4 @@
+import { enter } from "./tycoon-entry.mjs";
 import { chromium } from "playwright";
 import { initial, quote } from "../src/app/elarcagame/engine.ts";
 import assert from "node:assert/strict";
@@ -54,6 +55,7 @@ try {
       };
       const back = () => hit("Volver al juego");
       await p.goto(process.env.GAME_ORIGIN + "/elarcagame");
+      await enter(p);
       await btn("Entregar pedido 1").waitFor();
       await hit("Almacén");
       await p.getByText("Saldo 78 · Normal", { exact: true }).waitFor();
@@ -79,6 +81,7 @@ try {
       await hit("Aplicar Premium");
       await p.getByText("Saldo 3 · Premium", { exact: true }).waitFor();
       await p.reload();
+      await enter(p);
       await hit("Almacén");
       await p.getByText("Saldo 3 · Premium", { exact: true }).waitFor();
       assert.equal((await read()).stock[0], 6);
@@ -106,6 +109,7 @@ try {
       await p.getByText(/Reintenta/).waitFor();
       await hit("Cancelar y conservar bolsa");
       await p.reload();
+      await enter(p);
       await hit("Entregar pedido 1");
       await hit("Mica");
       await hit("Hidrogel mate");
@@ -117,6 +121,7 @@ try {
         .getByText(String(cash), { exact: true })
         .waitFor();
       await p.reload();
+      await enter(p);
       await p
         .locator("header")
         .getByText(String(cash), { exact: true })

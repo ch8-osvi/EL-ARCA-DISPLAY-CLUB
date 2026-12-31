@@ -13,6 +13,7 @@ export function Bench({
   order: o,
   practice,
   done,
+  book,
   tone,
   kit,
   seed,
@@ -22,6 +23,7 @@ export function Bench({
   order: Order;
   practice: boolean;
   done: (q: number) => void;
+  book?: (q: number) => void;
   tone: (n: number) => void;
   kit: boolean;
   seed: number;
@@ -121,6 +123,11 @@ export function Bench({
                 ? "Terminar práctica"
                 : "Entregar y cobrar"}
           </button>
+          {book && (
+            <button disabled={!checked} onClick={() => book(grade)}>
+              Dejar listo · vuelve en 17 s · +6 al entregar
+            </button>
+          )}
         </>
       ) : (
         <small>

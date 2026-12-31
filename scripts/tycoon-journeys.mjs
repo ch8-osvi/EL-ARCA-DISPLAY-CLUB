@@ -1,3 +1,4 @@
+import { enter } from "./tycoon-entry.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import os from "node:os";
@@ -122,6 +123,7 @@ try {
     };
     try {
       await page.goto(process.env.GAME_ORIGIN + "/elarcagame");
+      await enter(page);
       await btn("Entregar pedido 6").waitFor();
       await hit("Pausa");
       await hit("Practicar CNC");
@@ -167,6 +169,7 @@ try {
       const answer = level ? seal(plan.signature) : "iPhone 11";
       await btn(answer).waitFor();
       await page.reload();
+      await enter(page);
       await hit(
         level
           ? seal(plan.options.find((x) => x !== plan.signature))
@@ -252,6 +255,7 @@ try {
       await wait(200);
       assert.equal(await page.evaluate(() => window.notes.length), notes);
       await page.reload();
+      await enter(page);
       await hit("Pausa");
       await btn("Sonido · No").waitFor();
       assert.equal((await read()).volume, 0);

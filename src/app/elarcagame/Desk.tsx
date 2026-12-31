@@ -3,13 +3,14 @@ import {
   period,
   eventIndex,
   festivals,
-  quote,
+  due,
   orderName,
   products,
   assigned,
   owner,
   daily,
-  readyFor,
+  canDeliver,
+  service,
   remaining,
   parts,
   partPrice,
@@ -44,7 +45,7 @@ export function Desk({
           {s.orders.length === 0 && <p>Esperando visitas…</p>}
           {s.orders.map((o) => {
             const agent = owner(s, o.id),
-              ready = readyFor(s.bag, o.items),
+              ready = canDeliver(s, o),
               waiting = assigned(s, o);
             return (
               <button
@@ -56,9 +57,15 @@ export function Desk({
                 <small>
                   #{o.id} ·{" "}
                   {guide ? "Sin límite" : Math.ceil(o.time / 20) + " s"}
-                  <b>{quote(o)} ◉</b>
+                  <b>{due(s, o)} ◉</b>
                 </small>
                 <strong>{orderName(o)}</strong>
+                <small>
+                  {service(o)[0]}
+                  {o.prepared !== undefined && o.entry
+                    ? " · " + Math.ceil(o.entry / 20) + " s"
+                    : ""}
+                </small>
                 <progress max={o.limit} value={o.time} />
                 <small>
                   {o.entry

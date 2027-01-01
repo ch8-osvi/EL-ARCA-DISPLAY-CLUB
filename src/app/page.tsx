@@ -18,7 +18,7 @@ import {
 } from "@/lib/categories";
 import { Product, ViewMode, SortOption, Currency } from "@/lib/types";
 import {
-  Sparkles,
+  Play,
   SearchX,
   MessageSquare,
   Users,
@@ -221,17 +221,12 @@ export default function Home() {
         exchangeRate={exchangeRate}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 space-y-6">
         {/* Hero Section */}
-        <section className="glass-panel rounded-3xl p-6 sm:p-10 border border-[#D4AF37]/20 relative overflow-hidden">
+        <section className="glass-panel rounded-3xl px-4 py-4 sm:px-10 sm:py-6 border border-[#D4AF37]/20 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-96 h-96 bg-[#D4AF37]/5 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
 
-          <div className="relative z-10 max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#171B2B] border border-[#D4AF37]/30 text-xs font-bold text-[#E5C158]">
-              <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Catálogo de repuestos y accesorios
-            </div>
-
+          <div className="relative z-10 max-w-3xl space-y-3">
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
               Encuentra el repuesto para tu celular en{" "}
               <span className="gold-gradient-text">EL ARCA</span>
@@ -244,7 +239,7 @@ export default function Home() {
             </p>
 
             {/* Direct WhatsApp Callouts & Group Link */}
-            <div className="pt-2 flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <a
                 href={
                   whatsappNumber
@@ -274,6 +269,23 @@ export default function Home() {
                 <span>Unirse al Grupo de WhatsApp</span>
               </a>
             </div>
+            <a
+              href="/tycoon"
+              className="group flex w-fit max-w-full items-center gap-2 sm:gap-3 rounded-2xl border border-[#D4AF37]/45 bg-gradient-to-r from-[#322512] via-[#191610] to-[#100F0D] px-3 py-1.5 text-[#F8D778] shadow-sm hover:border-[#F8D778] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D778]"
+            >
+              <img
+                src="/elarcagame/cta.webp"
+                alt=""
+                width={80}
+                height={40}
+                className="w-16 sm:w-20 shrink-0"
+              />
+              <span className="text-sm font-bold">Jugar a EL ARCA Tycoon</span>
+              <Play
+                aria-hidden="true"
+                className="size-6 shrink-0 rounded-full bg-[#E5C158] p-1.5 fill-black text-black group-hover:bg-[#F8D778]"
+              />
+            </a>
           </div>
         </section>
 

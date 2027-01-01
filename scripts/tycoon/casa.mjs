@@ -169,14 +169,40 @@ s = initial(false);
 s.money = 1500;
 s.owned = [1, 2, 3, 4, 5, 8];
 s.auto = true;
-import {createRequire} from "node:module"
-const require=createRequire(import.meta.url)
-const ts=require("typescript")
-require.extensions[".ts"]=(m,p)=>m._compile(ts.transpileModule(readFileSync(p,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,p)
-const {classic,validate,imported}=require("../../src/app/tycoon/snapshot.ts")
-const check=s=>validate({schema:1,at:Date.now(),look:classic,state:JSON.parse(JSON.stringify(s))})
-assert.equal(imported(JSON.stringify(s)).state.money,s.money)
-for(const bad of [{money:-1},{stock:[]},{secret:"bad"},{orders:[{}]},{bag:[88]}])assert.throws(()=>check({...s,...bad}))
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const ts = require("typescript");
+require.extensions[".ts"] = (m, p) =>
+  m._compile(
+    ts.transpileModule(readFileSync(p, "utf8"), {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+      },
+    }).outputText,
+    p,
+  );
+const {
+  classic,
+  validate,
+  imported,
+} = require("../../src/app/tycoon/snapshot.ts");
+const check = (s) =>
+  validate({
+    schema: 1,
+    at: Date.now(),
+    look: classic,
+    state: JSON.parse(JSON.stringify(s)),
+  });
+assert.equal(imported(JSON.stringify(s)).state.money, s.money);
+for (const bad of [
+  { money: -1 },
+  { stock: [] },
+  { secret: "bad" },
+  { orders: [{}] },
+  { bag: [88] },
+])
+  assert.throws(() => check({ ...s, ...bad }));
 const roles = new Set();
 let collected = 0;
 for (let day = 0; day < 100; day++) {
@@ -189,7 +215,8 @@ for (let day = 0; day < 100; day++) {
       act("receive", s.delivery.id);
       collected++;
     }
-    if(n%100===0)check(s); if (n % 701 === 0) s = reload(s);
+    if (n % 100 === 0) check(s);
+    if (n % 701 === 0) s = reload(s);
     act();
     if (n % 25 === 0) for (const o of s.orders) if (o.role) roles.add(o.role);
   }
@@ -208,4 +235,3 @@ console.log({
   cash: s.money,
   events: s.eventsWon,
 });
-

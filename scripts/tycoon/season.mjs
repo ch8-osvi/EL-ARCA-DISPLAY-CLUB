@@ -155,11 +155,14 @@ for (let d = 0; d < 100; d++) {
   step("priority", d % 2);
   for (let t = 0; t < shiftTicks; t++) {
     if (t % 800 === 1) {
-      const bins=s.bins;
+      const bins = s.bins;
       s = restore(JSON.stringify(s));
-      assert.deepEqual(s.bins,bins);
-      assert.equal(s.bins.reduce((a,b)=>a+b,0),s.stock[2]);
-      assert.ok(s.bins.every((_,i)=>rackFree(s,i)>=0));
+      assert.deepEqual(s.bins, bins);
+      assert.equal(
+        s.bins.reduce((a, b) => a + b, 0),
+        s.stock[2],
+      );
+      assert.ok(s.bins.every((_, i) => rackFree(s, i) >= 0));
     }
     if (!s.claimed && daily(s).value >= daily(s).target) {
       step("claim");
@@ -237,4 +240,3 @@ assert.equal(s.volume, 60);
 assert.equal(s.seed, 20261229);
 step("load", 1);
 assert.equal(s.manifest[1], 1);
-

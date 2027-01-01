@@ -18,11 +18,13 @@ export function Welcome({
   s,
   ready,
   saved,
+  profile,
   enter,
 }: {
   s: State;
   ready: boolean;
   saved: boolean;
+  profile: React.ReactNode;
   enter: (fresh: boolean, prepare?: boolean) => void;
 }) {
   const [mode, change] = useState("");
@@ -84,6 +86,7 @@ export function Welcome({
               Nueva partida
             </button>
             <button onClick={() => change("help")}>Cómo jugar</button>
+            {profile}
           </>
         ) : (
           <p>Cargando…</p>

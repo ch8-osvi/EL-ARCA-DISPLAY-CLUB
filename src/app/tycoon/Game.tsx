@@ -1,7 +1,13 @@
 "use client";
+import dynamic from "next/dynamic";
+import { Journal } from "./journal";
+import { Avatar } from "./Avatar";
+import "./profile.css";
+const Profile = dynamic(() => import("./Profile"));
 import { useState, useEffect, useRef } from "react";
 import {
   initial,
+  restore,
   fitout,
   appointment,
   canDeliver,
@@ -22,11 +28,9 @@ import {
   assigned,
   balance,
   type State,
-  restore,
   advance,
   capacity,
   readyFor,
-  key,
   products,
   slots,
   upgrades,
@@ -199,6 +203,21 @@ export default function Game() {
   const [yesterday, showYesterday] = useState(false);
   const last = useRef(0);
 
+  const [j] = useState(() => new Journal());
+  const [, refresh] = useState(0);
+  const [account, go] = useState("");
+  const editing = !!(account || j.choices);
+  j.changed = () => refresh((n) => n + 1);
+  j.apply = (x, saved) => {
+    const next = restore(JSON.stringify(x.state));
+    prior.current = next;
+    last.current = next.sales;
+    set(next);
+    found(saved);
+  };
+  const profile = editing ? (
+    <Profile j={j} s={s} mode={account} go={go} />
+  ) : null;
   function play(cue: number) {
     if (s.sound && menu !== "Pausa" && menu !== "¿Borrar partida?")
       audio.current.play(cue, s.volume);
@@ -215,21 +234,32 @@ export default function Game() {
   }
   useEffect(() => {
     try {
-      const raw =
-        localStorage.getItem(key) ?? localStorage.getItem("arca.tycoon.v1");
-      found(!!raw);
-      const saved = restore(raw);
-      prior.current = saved;
-      last.current = saved.sales;
-      set(saved);
+      j.active = true;
+      j.boot();
+      const waiting = window.setTimeout(() => start(true), 1800);
+      void j
+        .session()
+        .catch(() => {})
+        .finally(() => {
+          clearTimeout(waiting);
+          if (j.active) start(true);
+        });
+      const retry = () => void j.flush();
+      window.addEventListener("online", retry);
+      j.cleanup = () => {
+        clearTimeout(waiting);
+        j.active = false;
+        clearTimeout(j.timer);
+        window.removeEventListener("online", retry);
+      };
     } catch {
       warn(true);
+      start(true);
     }
     for (let i = 0; i < 8; i++) {
       const img = new Image();
       img.src = "/elarcagame/stride" + i + ".webp";
     }
-    start(true);
     const fx = audio.current;
     const visibility = () => {
       if (document.hidden) fx.stop();
@@ -237,23 +267,30 @@ export default function Game() {
     document.addEventListener("visibilitychange", visibility);
     return () => {
       document.removeEventListener("visibilitychange", visibility);
+      j.cleanup();
       fx.close();
     };
   }, []);
   useEffect(() => {
-    if (home || !ready || menu) return;
+    if (home || !ready || menu || editing) return;
 
     const id = setInterval(() => {
       if (!document.hidden) set((old) => advance(old, "tick"));
     }, 50);
     return () => clearInterval(id);
-  }, [ready, menu, home]);
+  }, [ready, menu, home, editing]);
   useEffect(() => {
-    if (!ready || home) return;
+    if (!ready || home || editing) return;
     function save() {
       if (original) return;
       try {
-        localStorage.setItem(key, JSON.stringify(s));
+        j.save(
+          s,
+          !!menu ||
+            old.sales !== s.sales ||
+            old.money !== s.money ||
+            old.bag.length !== s.bag.length,
+        );
       } catch {
         warn(true);
       }
@@ -291,6 +328,8 @@ export default function Game() {
     prior.current = s;
     last.current = s.sales;
     if (
+      old.money !== s.money ||
+      old.bag.length !== s.bag.length ||
       s.delivery !== old.delivery ||
       s.challenge !== old.challenge ||
       s.clock % 40 === 0 ||
@@ -301,9 +340,9 @@ export default function Game() {
       save();
     window.addEventListener("pagehide", save);
     return () => window.removeEventListener("pagehide", save);
-  }, [s, ready, menu, original, home]);
+  }, [s, ready, menu, original, home, editing]);
   useEffect(() => {
-    if (home) return;
+    if (home || editing) return;
     function press(e: KeyboardEvent) {
       if (e.key === "Escape") open(menu ? "" : "Pausa");
       if (menu && e.key === "Tab") {
@@ -347,11 +386,50 @@ export default function Game() {
   if (home)
     return (
       <main id="tycoon">
+        {profile}
         <Welcome
+          profile={
+            <>
+              <div className="joinRow">
+                {!j.uid && (
+                  <>
+                    <button
+                      onClick={() => {
+                        j.started = true;
+                        go("Crear cuenta");
+                      }}
+                    >
+                      Crear cuenta
+                    </button>
+                    <button
+                      onClick={() => {
+                        j.started = true;
+                        go("Iniciar sesión");
+                      }}
+                    >
+                      Iniciar sesión
+                    </button>
+                  </>
+                )}
+              </div>
+              <button
+                className="myNoe"
+                onClick={() => {
+                  j.started = true;
+                  go("Mi perfil");
+                }}
+              >
+                <Avatar look={j.look} />
+                Mi perfil · {j.look.alias}
+              </button>
+              <small role="status">{j.status}</small>
+            </>
+          }
           ready={ready}
           s={s}
           saved={exists}
           enter={(fresh, prepare) => {
+            j.started = true;
             if (s.sound) audio.current.unlock();
             if (fresh) {
               const freshState = {
@@ -362,6 +440,14 @@ export default function Game() {
               };
               prior.current = freshState;
               last.current = 0;
+              j.look = {
+                ...j.look,
+                week: 1,
+                paid: false,
+                baseline: 0,
+                decor: 0,
+              };
+              j.save(freshState, true);
               set(freshState);
             }
             if (prepare) setMenu("Agenda");
@@ -400,7 +486,9 @@ export default function Game() {
         ? "2/2 · Toca la burbuja verde para entregar."
         : s.job
           ? "Voy a recoger la Tukola…"
-          : "1/2 · Soy Noé. Toca la nevera para recoger una Tukola."
+          : "1/2 · Soy " +
+            j.look.alias +
+            ". Toca la nevera para recoger una Tukola."
     : s.lesson === 2 && pair
       ? readyFor(s.bag, pair.items)
         ? "Toca el pedido doble para cobrar 45."
@@ -480,8 +568,10 @@ export default function Game() {
       onKeyDownCapture={() => {
         if (s.sound) audio.current.unlock();
       }}
+      data-light={Math.min(j.look.decor, stage)}
       className={(s.low ? "simple " : "") + (menu ? "paused" : "")}
     >
+      {profile}
       <svg
         width="0"
         height="0"
@@ -660,7 +750,7 @@ export default function Game() {
                     {art("tukola", freeStock(s, 0) ? "" : "soldOut")}
                     {s.sales >= 3 &&
                       art("agua", freeStock(s, 5) ? "" : "soldOut")}
-                    {has(8) && art("faro", freeStock(s, 6) ? "" : "soldOut")}
+                    {has(8) && art("cristal", freeStock(s, 6) ? "" : "soldOut")}
                   </span>
                 )}
                 {i === 0 && has(8) && (
@@ -727,8 +817,26 @@ export default function Game() {
             data-y={s.pos.y}
           >
             <div style={{ transform: "scaleX(" + s.face + ")" }}>
-              {art(pose)}
-              {!!s.outfit && art(pose, "uniform shirt" + s.outfit)}
+              {j.look.custom ? (
+                <Avatar
+                  look={j.look}
+                  pose={pose}
+                  action={
+                    s.wait
+                      ? s.job?.kind === "give"
+                        ? "Cobrar"
+                        : s.challenge
+                          ? "Reparar"
+                          : "Recoger"
+                      : ""
+                  }
+                />
+              ) : (
+                art(pose)
+              )}
+              {!j.look.custom &&
+                !!s.outfit &&
+                art(pose, "uniform shirt" + s.outfit)}
             </div>
             {s.wait > 6 && (
               <b className="workingTime">{Math.ceil(s.wait / 20)} s</b>
@@ -898,7 +1006,9 @@ export default function Game() {
             <span className="guideFace">{art(face(greeting.id))}</span>
           )}
           {help && !s.bag.length && (
-            <span className="guideFace">{art("noe")}</span>
+            <span className="guideFace">
+              <Avatar look={j.look} />
+            </span>
           )}
           <span role="status" aria-live="polite">
             {message}
@@ -1322,14 +1432,20 @@ export default function Game() {
               )}
               {menu === "Pausa" && (
                 <>
+                  {!original && (
+                    <button className="myNoe" onClick={() => go("Mi perfil")}>
+                      <Avatar look={j.look} />
+                      Mi perfil · {j.look.alias}
+                    </button>
+                  )}
                   <p>
-                    Partida local · Cienfuegos, Cuba
+                    <span role="status">{j.status}</span> · Cienfuegos, Cuba
                     <br />
                     Atiende pronto para ganar propinas. La reputación atrae más
                     visitas. En hora punta hay menos tiempo.
                     <br />
-                    Teclas 1–5 para recoger, 6 para Ciego Montero y 7 para Faro.
-                    Espacio entrega. Esc para pausar.
+                    Teclas 1–5 para recoger, 6 para Ciego Montero y 7 para
+                    Cristal. Espacio entrega. Esc para pausar.
                   </p>
                   <button onClick={() => set({ ...s, sound: !s.sound })}>
                     Sonido · {s.sound ? "Sí" : "No"}
@@ -1411,6 +1527,13 @@ export default function Game() {
               {menu === "¿Borrar partida?" && (
                 <button
                   onClick={() => {
+                    j.look = {
+                      ...j.look,
+                      week: 1,
+                      paid: false,
+                      baseline: 0,
+                      decor: 0,
+                    };
                     set(initial());
                     open("Pausa");
                   }}

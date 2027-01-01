@@ -9,21 +9,8 @@ import {
   type State,
 } from "./engine";
 
-export const classic = {
-  alias: "Noé",
-  skin: 0,
-  hair: 0,
-  color: 0,
-  suit: 0,
-  extra: 0,
-  custom: false,
-  decor: 0,
-  week: 0,
-  baseline: 0,
-  paid: false,
-};
-export type Look = typeof classic;
-export type Snapshot = { schema: 1; at: number; look: Look; state: State };
+import { classic, type Snapshot } from "./identity";
+export { classic, type Look, type Snapshot } from "./identity";
 const num = z.number().int().min(0).max(1e10);
 const text = z.string().max(512);
 const bit = z.boolean();
@@ -111,6 +98,10 @@ const state = z.strictObject({
   policy: choice(2),
   skill: choice(2),
   tier: choice(2),
+  prep: choice(2),
+  port: choice(2),
+  decision: choice(2),
+  chapter: choice(20),
   activeEvent: choice(7),
   eventStatus: choice(2),
   outfit: choice(3),
@@ -120,7 +111,7 @@ const state = z.strictObject({
     .strictObject({ product: choice(6), size: choice(2), due: num, id: num })
     .nullable(),
   manifest: z.array(num).length(3),
-  priority: z.array(choice(4)).length(2),
+  priority: z.array(choice(2)).length(2),
   launches: z.array(choice(6)).max(20),
   receipts: z.array(receipt).max(5),
   stock: z.array(choice(1000000)).length(7),

@@ -47,6 +47,8 @@ async function serve(req: NextRequest) {
         req.headers.get("content-type") !== "application/json"))
   )
     return send(403);
+  if (!process.env.TYCOON_MONGO_URI)
+    return send(read ? 401 : 503, { unavailable: true });
   if (read && !token) return send(401);
   let body;
   if (!read) {

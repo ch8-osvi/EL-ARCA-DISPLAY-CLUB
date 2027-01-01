@@ -143,8 +143,11 @@ for (let t = 0; t < 360000; t++) {
   tick();
   if (t % 997 === 996) s = restore(JSON.stringify(s));
   if (t % 120 === 0) {
-    assert.equal(s.bins.reduce((a,b)=>a+b,0),s.stock[2]);
-    assert.ok(s.bins.every((_,i)=>rackFree(s,i)>=0));
+    assert.equal(
+      s.bins.reduce((a, b) => a + b, 0),
+      s.stock[2],
+    );
+    assert.ok(s.bins.every((_, i) => rackFree(s, i) >= 0));
     for (let i = 0; i < 3; i++) {
       const demand = s.orders
         .flatMap((o) => o.items)
@@ -183,7 +186,7 @@ tick(200);
 assert.ok(s.orders.length > 0);
 
 s = initial(false);
-s.sales=2;
+s.sales = 2;
 act("policy", 2);
 doJob("take", 0);
 doJob("give", 1);
@@ -389,7 +392,7 @@ assert.equal(restore(JSON.stringify(legacy)).lesson, 0);
 for (const policy of [0, 1, 2]) {
   for (const id of [6, 7, 8]) {
     s = initial(false);
-    s.orders = [{ ...s.orders[2], id, policy, legacyPrice:true, time: 300 }];
+    s.orders = [{ ...s.orders[2], id, policy, legacyPrice: true, time: 300 }];
     s.delay = 800;
     s.next = id + 1;
     const base = quote(s.orders[0]);
@@ -404,4 +407,3 @@ for (const policy of [0, 1, 2]) {
 console.log(
   "OK · Guía, recarga, acciones durante entrega y nueve ventas de accesorios",
 );
-

@@ -55,8 +55,8 @@ export const products = [
     y: 200,
   },
   {
-    name: "Cerveza Faro 0,0",
-    art: "faro",
+    name: "Cerveza Cristal",
+    art: "cristal",
     station: "fridge",
     cost: 14,
     price: 32,
@@ -72,7 +72,7 @@ export function artSrc(name: string) {
     "cable",
     "mica",
     "agua",
-    "faro",
+    "cristal",
   ].includes(name);
   return "/elarcagame/" + name + (vector ? ".svg" : ".webp");
 }
@@ -234,7 +234,7 @@ export const upgrades = [
   { name: "Ampliar el mostrador", cost: 400 },
   { name: "Sucursal de Jagua", cost: 560 },
   { name: "Vitrina iluminada · +10 % de paciencia", cost: 100 },
-  { name: "Nevera doble · Faro 0,0 y 3 Tukolas", cost: 90 },
+  { name: "Nevera doble · Cristal y 3 Tukolas", cost: 90 },
   { name: "Jardín interior · +1 de propina rápida", cost: 120 },
   { name: "Almacén · 5 de cada artículo", cost: 145 },
   { name: "Generador · mantiene el taller en apagones", cost: 135 },
@@ -649,6 +649,7 @@ export function restore(raw: string | null) {
           ? v.receipts.slice(0, 5).map((r: Receipt) => ({
               ...r,
               label: String(r.label)
+                .replaceAll("Faro 0,0", "Cristal")
                 .replaceAll("Refresco", "Tukola")
                 .replaceAll("Agua Perla", "Agua Ciego Montero")
                 .replaceAll("Confitura", "Pelly")
@@ -2017,6 +2018,16 @@ export function challengePlan(
   };
 }
 export function reaction(o: Order, quality: number, paid: boolean) {
+  if (paid && o.id % 3 === 0 && o.role) {
+    const replies = {
+      regular: "¡Como cada mañana!",
+      express: "¡Llego a la guagua!",
+      urgent: "¡Salvaste mi turno!",
+      screen: "¡Se ve de lujo!",
+      trade: "¡Directo al Malecón!",
+    };
+    return replies[o.role];
+  }
   const lines = !paid
     ? ["Vuelvo luego", "Se me va la lancha"]
     : quality === 12

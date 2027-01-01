@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440">
+<defs>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#fce6ce"/><stop offset="1" stop-color="#bf9377"/></linearGradient>
+<linearGradient id="ledge" x2="0" y2="1"><stop stop-color="#59443d"/><stop offset="1" stop-color="#201a1d"/></linearGradient>
+<linearGradient id="light" x2="1" y2="1"><stop stop-color="#783f25" stop-opacity=".5"/><stop offset=".45" stop-color="#ffdda5" stop-opacity=".1"/><stop offset="1" stop-color="#72381c" stop-opacity=".25"/></linearGradient>
+<pattern id="tile" width="22" height="22" patternUnits="userSpaceOnUse">
+<path fill="#cb815b" stroke="#fae1b7" stroke-width=".6" d="M0 0H22V22H0z"/>
+<circle cx="11" cy="11" r="10" fill="#d68a60" stroke="#ffdeb2" stroke-width="2"/>
+<circle cx="11" cy="11" r="7" fill="#b76540" stroke="#ffe4b8" stroke-dasharray="1 1.3" stroke-width="2"/>
+<circle cx="11" cy="11" r="5" fill="#d78e65" stroke="#f5c490" stroke-width=".7"/>
+<path d="m0 0 5 1-4 4zM22 0l-5 1 4 4zM0 22l5-1-4-4zM22 22l-5-1 4-4z" fill="#8d4c35"/>
+</pattern>
+<pattern id="wood" width="24" height="5" patternUnits="userSpaceOnUse"><path fill="#edb679" d="M0 0H24V5H0z"/><path d="M0 4h24" stroke="#bd7b44" stroke-width=".4"/></pattern>
+</defs>
+<path fill="url(#tile)" d="M45 32H354V110H392V430H7V256H20V110H45Z"/>
+<path fill="url(#light)" d="M45 32H354V110H392V430H7V256H20V110H45Z"/>
+<path fill="url(#wall)" stroke="#463631" stroke-width="3" d="M45 5H354V64H45Z"/>
+<path fill="url(#wall)" stroke="#634334" stroke-width="2" d="M20 110H105V151H20zM274 110H390V151H274z"/>
+<path d="M20 109H100M274 109H391" stroke="url(#ledge)" stroke-width="6"/>
+<path d="M18 257V109H45V5H354V109H390L396 433H53M8 433V257H18" fill="none" stroke="url(#ledge)" stroke-width="8" stroke-linejoin="round"/>
+<path d="M55 50H98V91H55zM295 47H343V104H295z" fill="url(#wood)" stroke="#894922" stroke-width="2"/>
+<path d="M56 92H99V98H56zM295 104H344V109H295z" fill="#985b31"/>
+<path fill="#e7cdb2" stroke="#644939" stroke-width="1" d="M170 56H242V76H170z"/>
+<path stroke="#442e21" stroke-width="4" d="M173 77V90M239 77V90"/>
+<path d="M54 382H394V432H54Z" fill="url(#wall)" stroke="#382a25" stroke-width="5"/>
+<path d="M108 383H303V430H108Z" fill="#684329" fill-opacity=".53" stroke="#362720" stroke-width="3"/>
+<path d="M120 384L108 405V428H129L154 384ZM166 384L140 429H147L174 384Z" fill="#fff" opacity=".22"/>
+<g fill="#fff0cf" text-anchor="middle" font-family="Arial" font-size="15" font-weight="bold" letter-spacing="2"><text x="207" y="414">EL ARCA</text></g>
+<path stroke="#ffe7aa" d="M193 400Q205 391 217 400M193 397Q205 388 217 397M193 394Q205 385 217 394" fill="none" stroke-width="1.6"/>
+<path d="M5 435H397" stroke="#835235" stroke-width="5"/>
+<path d="M31 411V385M22 394L31 384L40 394" fill="none" stroke="#ffe5ba" stroke-width="3"/>
+</svg>

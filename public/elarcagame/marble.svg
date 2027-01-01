@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150">
+<defs>
+<linearGradient id="front" x2="0" y2="1"><stop stop-color="#936449"/><stop offset=".25" stop-color="#ffe8c8"/><stop offset=".83" stop-color="#eac099"/><stop offset=".9" stop-color="#fff4ac"/><stop offset="1" stop-color="#a45813"/></linearGradient>
+<linearGradient id="stone" x2=".75" y2="1"><stop stop-color="#fff7ea"/><stop offset=".42" stop-color="#c3ada3"/><stop offset=".77" stop-color="#f4e5dc"/><stop offset="1" stop-color="#bca599"/></linearGradient>
+<pattern id="veins" width="75" height="44" patternUnits="userSpaceOnUse"><path d="M0 31L15 26 19 14 30 13 50 0M23 44L44 26 52 25 75 11M44 26L54 18 57 11 71 0M19 14L17 0" fill="none" stroke="#fff" opacity=".62" stroke-width=".8"/></pattern>
+<path id="surface" d="M7 8H218Q225 8 225 16L230 82H313V110H194Q184 110 184 100V31H6Q1 31 2 25L3 13Q3 8 7 8Z"/>
+</defs>
+<path fill="url(#front)" stroke="#aa6536" d="M2 25H196V65H8Q2 65 2 60ZM185 96H314V144H193Q185 144 185 135Z"/>
+<use href="#surface" fill="url(#stone)" stroke="#fff8ed" stroke-width="1.5"/><use href="#surface" fill="url(#veins)"/>
+<text x="104" y="53" text-anchor="middle" fill="#673317" font-family="Arial" font-weight="bold" font-size="12" letter-spacing="1">EL ARCA</text>
+<path d="M49 53Q60 45 71 53M49 50Q60 42 71 50M49 47Q60 39 71 47" stroke="#ad6625" fill="none" stroke-width="1.7"/>
+<g transform="translate(163 1)"><rect width="28" height="19" rx="3" fill="#332727" stroke="#ffe5ba"/><rect x="10" y="16" width="9" height="8" rx="1" fill="#4b3b31"/><rect x="31" y="10" width="13" height="13" rx="2" fill="#312b2a"/><path stroke="#70cdf0" stroke-width="3" d="M34 14h7"/></g>
+</svg>

@@ -1,0 +1,1147 @@
+#tycoon {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse, #674731, #211610 73%);
+  display: grid;
+  place-items: center;
+  color: #402419;
+  font:
+    650 16px var(--font-outfit),
+    sans-serif;
+  touch-action: manipulation;
+  user-select: none;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+#tycoon * {
+  box-sizing: border-box;
+}
+#tycoon .cabinet {
+  position: relative;
+  width: min(100vw, 64dvh, 100%);
+  max-height: 100%;
+  aspect-ratio: 400/620;
+  background: linear-gradient(125deg, #fff2e5, #e6bca8);
+  box-shadow: 0 0 60px #12090399;
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 4cqw;
+}
+#tycoon img {
+  object-fit: contain;
+  pointer-events: none;
+  max-width: 100%;
+  max-height: 100%;
+}
+#tycoon button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  touch-action: manipulation;
+}
+#tycoon button:disabled {
+  cursor: default;
+}
+#tycoon button:active:not(:disabled) {
+  scale: 0.96;
+}
+#tycoon header,
+#tycoon footer,
+#tycoon strong,
+#tycoon button,
+#tycoon .line,
+#tycoon .rear,
+#tycoon .rear span,
+#tycoon .station b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+}
+#tycoon header,
+#tycoon footer {
+  height: 10%;
+  gap: 1.3cqw;
+  padding: 0 2cqw;
+  font-size: 4cqw;
+}
+#tycoon header > *,
+#tycoon footer button,
+#tycoon .hint,
+#tycoon .station b {
+  background: linear-gradient(#573520, #24150f);
+  color: #ffe7b0;
+  border: 0.45cqw solid #e8ae57;
+  border-radius: 3cqw;
+  box-shadow:
+    0 0.8cqw 1cqw #62371366,
+    inset 0 0.45cqw #ffffff30;
+}
+#tycoon header > * {
+  padding: 1cqw 1.6cqw;
+  line-height: 1.05;
+  text-align: center;
+  min-height: 10cqw;
+}
+#tycoon header img {
+  width: 6cqw;
+}
+#tycoon header strong {
+  font-size: 4.6cqw;
+}
+#tycoon header .brand {
+  font-size: 4.8cqw;
+  letter-spacing: 0.1cqw;
+  padding: 1.5cqw 2cqw;
+}
+#tycoon small {
+  display: block;
+  font-size: 3cqw;
+}
+#tycoon .brand small {
+  letter-spacing: 1cqw;
+  color: #ffc56d;
+}
+
+#tycoon header button {
+  font-size: 3.4cqw;
+  min-width: 8cqw;
+}
+#tycoon header button:first-of-type {
+  background: #ffedcf;
+  color: #472b1a;
+  flex-direction: column;
+  min-width: 15cqw;
+}
+#tycoon header .brand {
+  white-space: nowrap;
+  font-size: 4.15cqw;
+  padding: 2cqw;
+}
+#tycoon header strong {
+  font-size: 4.2cqw;
+}
+#tycoon .room {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 400/440;
+  background: url(/elarcagame/salon.webp) center/100% 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+#tycoon .room > * {
+  position: absolute;
+  pointer-events: none;
+}
+#tycoon .room button {
+  pointer-events: auto;
+}
+#tycoon .counter {
+  width: 80%;
+  left: 18%;
+  top: 45%;
+  z-index: 264;
+  filter: drop-shadow(0 1cqw 0.8cqw #5a321666);
+}
+#tycoon .glass {
+  left: 39%;
+  top: 23%;
+  width: 27%;
+  height: 12%;
+  background:
+    linear-gradient(
+      118deg,
+      #fff4 12%,
+      #fff8 13% 20%,
+      #fff1 21% 59%,
+      #fff6 60% 65%,
+      #fff2 66%
+    ),
+    linear-gradient(#b4d4df33, #712f0c55);
+  border: 1cqw solid #38251c;
+  box-shadow:
+    0 2cqw #ad632a,
+    0 3cqw #79401c;
+  z-index: 155;
+}
+#tycoon .glass:before {
+  content: "";
+  position: absolute;
+  inset: 0 49%;
+  background: #463326;
+}
+#tycoon .column {
+  background: linear-gradient(90deg, #151316, #5d4841, #241c1b, #120e10);
+  height: 14%;
+  width: 5%;
+  top: 20%;
+  z-index: 156;
+  box-shadow:
+    0 1cqw #1f1818,
+    0 1.8cqw #a66b2d;
+  border-radius: 1cqw;
+}
+#tycoon .column:before,
+#tycoon .column:after {
+  content: "";
+  position: absolute;
+  left: -12%;
+  width: 124%;
+  height: 23%;
+  border-radius: 0.7cqw;
+  background: linear-gradient(#564442, #21191b);
+  box-shadow: 0 0.6cqw #f6b346;
+}
+#tycoon .column:after {
+  bottom: 0;
+  height: 10%;
+  box-shadow: 0 0.6cqw #181517;
+}
+#tycoon .left {
+  left: 27%;
+}
+#tycoon .right {
+  left: 66%;
+}
+#tycoon .station {
+  filter: drop-shadow(0 0.9cqw 0.7cqw #3a140974);
+}
+#tycoon .station > img {
+  height: 100%;
+  width: 100%;
+  object-fit: fill;
+}
+#tycoon .station b {
+  position: absolute;
+  bottom: -2cqw;
+  min-width: 10cqw;
+  padding: 0.4cqw 1.3cqw;
+  font-size: 3cqw;
+}
+#tycoon .station b img {
+  height: 4cqw;
+}
+#tycoon .st0 {
+  left: 10%;
+  top: 25%;
+  width: 13%;
+  height: 18%;
+  z-index: 190;
+}
+#tycoon .st1 {
+  left: 24%;
+  top: 32%;
+  width: 11%;
+  height: 11%;
+  z-index: 190;
+}
+#tycoon .st2 {
+  left: 86%;
+  top: 31%;
+  width: 10%;
+  height: 20%;
+  z-index: 230;
+}
+#tycoon .st3 {
+  left: 74%;
+  top: 11%;
+  width: 14%;
+  height: 10%;
+  z-index: 100;
+}
+#tycoon .st4 {
+  left: 43%;
+  top: 6%;
+  width: 16%;
+  height: 12%;
+  z-index: 85;
+}
+#tycoon .st3 b,
+#tycoon .st4 b {
+  bottom: auto;
+  top: -4cqw;
+  white-space: nowrap;
+}
+#tycoon .st4 b {
+  left: -14cqw;
+  top: 0;
+}
+#tycoon .st3 b {
+  top: -8cqw;
+}
+#tycoon .rail {
+  display: flex;
+  justify-content: space-between;
+  left: 20%;
+  top: 78%;
+  width: 45%;
+  z-index: 365;
+  border-top: 1cqw solid #452115;
+}
+#tycoon .rail i {
+  height: 6cqw;
+  width: 1.3cqw;
+  background: linear-gradient(90deg, #834916, #ffdd81, #a6621e);
+  box-shadow: 0 1cqw #703611;
+}
+#tycoon .rail i:before {
+  content: "";
+  display: block;
+  background: radial-gradient(circle at 30% 30%, #fff9c9, #cd730f 55%, #6d3808);
+  width: 3cqw;
+  height: 3cqw;
+  border-radius: 50%;
+  margin: -2cqw 0 0 -0.85cqw;
+}
+#tycoon .extension {
+  left: 12%;
+  top: 47%;
+  height: 12%;
+  width: 7%;
+  background: linear-gradient(#f6ece6 40%, #cc9872 41%, #ffe4b9);
+  border-radius: 1cqw;
+  z-index: 260;
+}
+#tycoon .noe,
+#tycoon .visitor,
+#tycoon .staff {
+  width: 12%;
+  height: 16%;
+  transform: translate(-50%, -100%);
+  transition:
+    left 50ms linear,
+    top 50ms linear;
+  filter: drop-shadow(0 0.8cqw 0.5cqw #52271660);
+}
+#tycoon .noe > div,
+#tycoon .noe img,
+#tycoon .visitor > img,
+#tycoon .staff img {
+  height: 100%;
+  width: 100%;
+  object-position: center bottom;
+}
+#tycoon .noe > div {
+  transition: transform 0.12s;
+}
+#tycoon .noe > div img {
+  transform-origin: 50% 95%;
+  animation: breathe 2s ease-in-out infinite alternate;
+}
+#tycoon .moving > div img,
+#tycoon .arriving > img {
+  animation: step 0.3s linear infinite;
+}
+#tycoon .working > div img {
+  animation: lean 0.45s ease-in-out infinite alternate;
+}
+#tycoon .noe > span {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  top: 46%;
+  right: -2cqw;
+  background: #362019dd;
+  color: white;
+  border-radius: 2cqw;
+  padding: 0.3cqw 1cqw;
+  font-size: 3cqw;
+}
+#tycoon .noe > span img {
+  height: 5cqw;
+}
+@keyframes step {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  25%,
+  75% {
+    transform: translateY(-0.9cqw);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes lean {
+  to {
+    transform: rotate(9deg) scaleY(0.94);
+  }
+}
+@keyframes breathe {
+  to {
+    transform: scaleY(0.975);
+  }
+}
+#tycoon .target {
+  transform: translate(-50%, -50%);
+  border: 0.7cqw solid white;
+  border-radius: 50%;
+  width: 7cqw;
+  height: 4cqw;
+  box-shadow: 0 0 2cqw #ffd65c;
+  background: #f6bd5777;
+}
+#tycoon .visitor {
+  height: 14%;
+  width: 11%;
+}
+#tycoon .visitor > img {
+  transform: scaleX(-1);
+}
+#tycoon .v3 > img,
+#tycoon .v0 > img {
+  filter: sepia(0.44) saturate(0.8);
+}
+#tycoon .bubble {
+  position: absolute;
+  background: #fff7eb;
+  bottom: 96%;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 11.7cqw;
+  min-width: 12cqw;
+  gap: 0.2cqw;
+  padding: 1.4cqw 0.8cqw;
+  border-radius: 6cqw;
+  border: 0.5cqw solid #ab6732;
+  box-shadow: 0 0.5cqw 1cqw #421c1455;
+}
+#tycoon .bubble span img {
+  height: 7.5cqw;
+  max-width: 6cqw;
+}
+#tycoon .bubble i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 1cqw;
+  border-radius: 1cqw;
+}
+#tycoon .bubble.got {
+  border-color: #2c9739;
+  background: #daffbc;
+  box-shadow: 0 0 2cqw #ffec60;
+}
+#tycoon .profit {
+  position: absolute;
+  top: 0;
+  display: flex;
+  color: #ffe175;
+  font-size: 6cqw;
+  text-shadow: 0 0.5cqw #642900;
+  animation: cash 1.8s forwards;
+}
+#tycoon .profit img {
+  width: 6cqw;
+}
+@keyframes cash {
+  to {
+    transform: translateY(-40cqw);
+    opacity: 0;
+  }
+}
+#tycoon .paused * {
+  animation-play-state: paused !important;
+}
+#tycoon .hint {
+  width: 94%;
+  margin: 2% auto 0;
+  height: 6%;
+  font-size: 3.2cqw;
+}
+#tycoon footer {
+  height: 10%;
+}
+#tycoon footer button {
+  flex: 1;
+  height: 72%;
+  font-size: 3.7cqw;
+}
+#tycoon footer img {
+  height: 8cqw;
+  max-width: 9cqw;
+}
+#tycoon .veil {
+  position: absolute;
+  inset: 0;
+  background: #261000ac;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  font-size: 4cqw;
+}
+#tycoon .veil section {
+  background: #fff1da;
+  width: 91%;
+  padding: 5cqw;
+  border: 1cqw solid #ce903f;
+  border-radius: 6cqw;
+  text-align: center;
+}
+#tycoon h2 {
+  font-size: 6cqw;
+  font-weight: 800;
+}
+#tycoon .line {
+  margin: 3cqw 0;
+  justify-content: space-between;
+  text-align: left;
+}
+#tycoon .line img {
+  height: 13cqw;
+  width: 11cqw;
+}
+#tycoon .veil button {
+  background: #fbd48b;
+  border-radius: 3cqw;
+  padding: 3cqw;
+  margin: 2cqw auto;
+  box-shadow: 0 0.8cqw #b77430;
+}
+#tycoon .veil .line button {
+  margin: 0;
+}
+#tycoon .veil button:disabled {
+  opacity: 0.5;
+}
+#tycoon .veil .resume {
+  background: #462914;
+  color: #fff1cd;
+  width: 100%;
+}
+#tycoon .reward img {
+  height: 40cqw;
+  margin: auto;
+  animation: lit 0.5s infinite alternate;
+}
+#tycoon.simple * {
+  filter: none !important;
+  animation-duration: 0.01s !important;
+}
+#tycoon .veil section {
+  max-height: 94%;
+  overflow-y: auto;
+}
+#tycoon .hint b {
+  border-right: 1px solid #e9c788;
+  padding-right: 1cqw;
+}
+#tycoon footer button:nth-child(2) {
+  background: #fff0d7;
+  color: #392219;
+}
+#tycoon .cabinet {
+  border-radius: 16px;
+}
+
+#tycoon .moving > div img {
+  animation: none;
+}
+#tycoon .timepiece {
+  top: 3.5%;
+  left: 14%;
+  font-size: 2.5cqw;
+  line-height: 1.12;
+  text-align: center;
+  color: #4f2b19;
+  font-weight: 800;
+  text-shadow: 0 0.25cqw #fff7;
+  z-index: 105;
+}
+#tycoon .timepiece small {
+  font-size: 2.2cqw;
+  letter-spacing: 0.1cqw;
+}
+#tycoon .timepiece.rush {
+  color: #992a00;
+}
+#tycoon .staff > div {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.1s;
+}
+#tycoon .staff.arriving img {
+  animation: step 0.35s infinite;
+}
+#tycoon .staff b,
+#tycoon .workingTime {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -3cqw;
+  white-space: nowrap;
+  border-radius: 2cqw;
+  padding: 0.45cqw 1.4cqw;
+  color: white;
+  background: #196559;
+  font-size: 2.7cqw;
+}
+#tycoon .workingTime {
+  background: #623510;
+}
+#tycoon .visitor {
+  width: 11.7%;
+  height: 15%;
+}
+#tycoon .visitor > img {
+  transform: none;
+}
+#tycoon .visitor.leaving > img {
+  scale: -1 1;
+}
+#tycoon .bubble {
+  bottom: 86%;
+  min-width: 11cqw;
+  height: 10.6cqw;
+}
+#tycoon .bubble em {
+  position: absolute;
+  top: -2.4cqw;
+  right: -1cqw;
+  font-size: 2.45cqw;
+  padding: 0.2cqw 1cqw;
+  background: #245a54;
+  color: white;
+  border-radius: 2cqw;
+  font-style: normal;
+}
+#tycoon .bubble.handled {
+  background: #ceeee2;
+  border-color: #217367;
+}
+#tycoon .bubble.onway {
+  background: #fff1b7;
+  border-color: #ecae37;
+}
+#tycoon .bubble.urgent {
+  animation: urgent 0.65s infinite alternate;
+}
+@keyframes urgent {
+  to {
+    border-color: #b83c24;
+    box-shadow: 0 0 2cqw #de5224;
+  }
+}
+#tycoon .selected > img {
+  filter: drop-shadow(0 0 1.5cqw #fff674);
+}
+#tycoon .station.scarce b {
+  background: #98220f;
+  color: white;
+}
+#tycoon .contents {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.35cqw;
+}
+#tycoon .contents span img {
+  width: 3.5cqw;
+  height: 5cqw;
+}
+#tycoon .hint {
+  line-height: 1.12;
+  gap: 1.4cqw;
+  padding: 0 2cqw;
+}
+#tycoon .hint span:last-child {
+  font-size: 3.05cqw;
+}
+#tycoon .veil section {
+  background: linear-gradient(#fffbef, #fbe7cc);
+  box-shadow:
+    0 3cqw 9cqw #1d0e0588,
+    inset 0 0 0 0.4cqw #fff;
+  padding: 4cqw;
+  font-size: 3.7cqw;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+#tycoon .veil h2 {
+  margin-bottom: 2cqw;
+  color: #54311e;
+}
+#tycoon .veil .line {
+  border-bottom: 0.3cqw solid #b8804d42;
+  padding-bottom: 1.8cqw;
+  margin: 1.8cqw 0;
+  gap: 2cqw;
+}
+#tycoon .veil .line > span {
+  flex: 1;
+}
+#tycoon .veil small {
+  font-size: 3.1cqw;
+  font-weight: 550;
+  color: #785036;
+}
+#tycoon .veil .line img {
+  height: 10cqw;
+  width: 9cqw;
+}
+#tycoon .veil button {
+  padding: 2.4cqw 3cqw;
+  margin: 2.5cqw auto;
+  min-height: 10.5cqw;
+}
+#tycoon .veil button[aria-pressed="true"] {
+  background: #176c59;
+  color: #fff;
+  box-shadow: 0 0.8cqw #124535;
+}
+#tycoon .dailyGoal,
+#tycoon .daily {
+  padding: 2.5cqw;
+  border-radius: 3cqw;
+  background: #f3dfc1;
+  margin: 2cqw 0;
+}
+#tycoon .dailyGoal progress {
+  height: 1.5cqw;
+  width: 90%;
+  accent-color: #449263;
+}
+#tycoon .daily {
+  text-align: left;
+}
+#tycoon .daily strong {
+  justify-content: space-between;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  color: #462819;
+  margin-bottom: 1cqw;
+}
+#tycoon .daily strong span {
+  color: #126c50;
+}
+#tycoon .veil button.resume {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-bottom: 1cqw;
+}
+#tycoon .visitor .profit {
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  #tycoon * {
+    animation: none !important;
+  }
+}
+
+#tycoon .timepiece {
+  top: 3%;
+  left: 12%;
+  width: 16%;
+  padding: 0.85cqw 0.1cqw;
+  background: linear-gradient(120deg, #fff2d1, #ffe3b7);
+  box-shadow: 0 0.4cqw 1cqw #4d1b0077;
+  border: 0.35cqw solid #aa6e2e;
+  border-radius: 1.6cqw;
+  line-height: 1.2;
+  font-size: 2.6cqw;
+}
+#tycoon .timepiece.rush {
+  background: #8a310f;
+  color: #fff2d1;
+  text-shadow: none;
+}
+#tycoon .timepiece small {
+  font-size: 2.5cqw;
+}
+#tycoon .room:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 3s;
+  opacity: 0;
+  background: linear-gradient(145deg, #ffa83759, #59143c40);
+  mask: url(/elarcagame/salon.webp) center/100% 100%;
+}
+#tycoon .room.evening:after {
+  opacity: 0.85;
+}
+#tycoon .room.midday:after {
+  opacity: 0.55;
+  background: linear-gradient(115deg, #ffffda6b 20%, #fff0 65%);
+}
+#tycoon .veil img.moneyIcon {
+  width: 4.5cqw;
+  height: 4.5cqw;
+  display: inline-block;
+  vertical-align: middle;
+}
+#tycoon .veil .resume {
+  position: static;
+}
+#tycoon .daily {
+  padding: 1.8cqw 2cqw;
+}
+#tycoon .veil .line {
+  padding-bottom: 1.1cqw;
+  margin: 1.1cqw 0;
+}
+#tycoon header .longCash {
+  font-size: 3.2cqw;
+}
+#tycoon .counter {
+  height: 33.5%;
+  object-fit: fill;
+}
+#tycoon .staff:after,
+#tycoon .noe:after,
+#tycoon .visitor:after {
+  content: "";
+  position: absolute;
+  width: 62%;
+  height: 9%;
+  bottom: 0;
+  left: 19%;
+  z-index: -1;
+  border-radius: 50%;
+  background: #6837125c;
+  filter: blur(0.4cqw);
+}
+#tycoon .noe > span {
+  top: 38%;
+}
+#tycoon .noe {
+  height: 17%;
+  width: 13.5%;
+}
+#tycoon .visitor {
+  height: 15%;
+  width: 11.8%;
+}
+#tycoon .bubble {
+  bottom: 89%;
+}
+#tycoon footer button {
+  white-space: nowrap;
+}
+#tycoon .veil .line > button {
+  white-space: nowrap;
+}
+#tycoon .pricing {
+  display: flex;
+  gap: 1cqw;
+}
+#tycoon .pricing button {
+  flex: 1;
+  font-size: 3.3cqw;
+  padding: 1cqw;
+}
+#tycoon .bubble .deadline {
+  position: absolute;
+  bottom: -2.6cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #971f12;
+  border: 0.28cqw solid #fff6de;
+  border-radius: 3cqw;
+  padding: 0.1cqw 1cqw;
+  font-size: 2.8cqw;
+  font-weight: 800;
+  line-height: 1.1;
+  color: white;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  z-index: 2;
+}
+
+#tycoon button:focus-visible,
+#tycoon summary:focus-visible {
+  outline: 3px solid #06757d;
+  outline-offset: 3px;
+}
+#tycoon .veil section:focus {
+  outline: none;
+}
+#tycoon button.coach {
+  outline: 0.8cqw solid #12885c;
+  outline-offset: 0.5cqw;
+  animation: coach 1s alternate infinite;
+}
+@keyframes coach {
+  to {
+    box-shadow:
+      0 0 0 2.2cqw #fff7b582,
+      0 0 4cqw #fff6b2;
+  }
+}
+#tycoon .guideFace {
+  height: 7cqw;
+  width: 6cqw;
+  flex-shrink: 0;
+  overflow: hidden;
+  align-self: end;
+}
+#tycoon .guideFace img {
+  width: 100%;
+  height: 13cqw;
+  max-height: none;
+}
+#tycoon footer button:disabled {
+  opacity: 0.62;
+}
+#tycoon .station:disabled {
+  filter: saturate(0.6);
+}
+#tycoon .bubble .ticket,
+#tycoon .sequence {
+  display: flex;
+  align-items: center;
+  gap: 0.4cqw;
+  position: absolute;
+  left: 50%;
+  top: -3.8cqw;
+  transform: translateX(-50%);
+  font-size: 3.1cqw;
+  line-height: 1.05;
+  white-space: nowrap;
+  border: 0.3cqw solid #efbb66;
+  border-radius: 3cqw;
+  background: #3c2417;
+  color: #ffecbf;
+  padding: 0.4cqw 1.1cqw;
+  box-shadow: 0 0.4cqw 0.8cqw #44230e55;
+}
+#tycoon .bubble .ticket img {
+  height: 3.2cqw;
+  width: 3.2cqw;
+}
+#tycoon .sequence {
+  font-size: 3.5cqw;
+  min-width: 5cqw;
+  justify-content: center;
+  background: #155d50;
+  color: white;
+  left: 6%;
+  top: -0.7cqw;
+}
+#tycoon .bubble em {
+  top: auto;
+  right: auto;
+  bottom: -2.1cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+#tycoon .bubble:has(.deadline) em {
+  top: 0.6cqw;
+  bottom: auto;
+  left: 95%;
+  transform: translateX(-56%);
+  font-size: 2.15cqw;
+}
+#tycoon .bubble {
+  min-width: 11.5cqw;
+  max-width: 14cqw;
+  height: 11.3cqw;
+  bottom: 85%;
+}
+#tycoon .bubble span img {
+  max-width: 5.3cqw;
+}
+#tycoon .bubble.got {
+  border-color: #09814a;
+}
+#tycoon .room .profit {
+  z-index: 540;
+  top: 56%;
+  font-size: 4.8cqw;
+  color: #fff1ae;
+  background: #60310b;
+  border-radius: 2cqw;
+  padding: 0.5cqw 1cqw;
+  align-items: center;
+  animation: payRise 1.8s both;
+}
+#tycoon .room .profit img {
+  width: 4.4cqw;
+}
+@keyframes payRise {
+  0% {
+    transform: translateY(3cqw) scale(0.8);
+  }
+  20%,
+  65% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-9cqw);
+    opacity: 0;
+  }
+}
+#tycoon .award {
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 0.6cqw solid #ffc967;
+  border-radius: 4cqw;
+  background: linear-gradient(#216855, #0c4434);
+  color: white;
+  padding: 2cqw;
+  font-size: 4cqw;
+  z-index: 650;
+  display: flex;
+  gap: 1cqw;
+  align-items: center;
+  white-space: nowrap;
+  box-shadow: 0 1cqw 4cqw #432a1b55;
+}
+#tycoon .award img {
+  width: 6cqw;
+}
+#tycoon .balanceFlash {
+  animation: payout 0.45s ease-out;
+}
+@keyframes payout {
+  40% {
+    transform: scale(1.08);
+    filter: brightness(1.5);
+  }
+}
+#tycoon .salesLog {
+  text-align: left;
+  border-radius: 2.5cqw;
+  padding: 2cqw;
+  background: #fffbf2;
+  margin: 1.5cqw 0;
+}
+#tycoon .salesLog summary {
+  font-weight: 800;
+  cursor: pointer;
+}
+#tycoon .salesLog div {
+  padding: 1.5cqw 0;
+  border-bottom: 0.25cqw dashed #ddc7a3;
+}
+#tycoon .salesLog div b {
+  font-size: 3.4cqw;
+  color: #175441;
+}
+#tycoon .veil .line > b {
+  text-align: right;
+  font-size: 3.4cqw;
+  max-width: 46%;
+}
+#tycoon .veil .line span {
+  overflow-wrap: anywhere;
+}
+#tycoon .lessonText {
+  padding: 2cqw;
+  color: #145c44;
+  font-size: 3.3cqw;
+  background: #e1f0df;
+  border-radius: 2cqw;
+}
+#tycoon .hint span[role="status"] {
+  min-width: 0;
+  line-height: 1.15;
+  font-size: 3.15cqw;
+}
+#tycoon .arriving > img {
+  animation: customerStep 0.45s infinite;
+  transform-origin: 50% 90%;
+}
+@keyframes customerStep {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  25%,
+  75% {
+    transform: translateY(-0.65cqw);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+#tycoon .working > div img {
+  animation: reach 0.34s ease-in-out;
+}
+@keyframes reach {
+  50% {
+    transform: translateX(1cqw) rotate(10deg) scaleY(0.92);
+  }
+}
+#tycoon .noe > span {
+  animation: bagIn 0.3s ease-out;
+}
+@keyframes bagIn {
+  from {
+    transform: translateY(-2cqw);
+    opacity: 0;
+  }
+}
+#tycoon .room .station.selected > img {
+  animation: pickGlow 0.7s ease-in-out infinite alternate;
+}
+@keyframes pickGlow {
+  to {
+    filter: drop-shadow(0 0 2cqw #feee85) brightness(1.14);
+  }
+}
+#tycoon .veil .resume {
+  position: sticky;
+  bottom: 0;
+  box-shadow:
+    0 0.8cqw #bb8544,
+    0 0 1.5cqw #fff2dd;
+}
+@media (prefers-reduced-motion: reduce) {
+  #tycoon * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+#tycoon .brand.demoBrand small {
+  letter-spacing: 0.3cqw;
+  color: #9ef5ca;
+}
+#tycoon .veil button:focus-visible {
+  outline-offset: -0.2cqw;
+}
+#tycoon .bubble:disabled {
+  opacity: 0.88;
+}
+#tycoon .bubble.got:not(.coach):after {
+  content: "✓";
+  position: absolute;
+  right: -1cqw;
+  top: 0.3cqw;
+  line-height: 4.1cqw;
+  width: 4.1cqw;
+  background: #17633f;
+  color: #fff;
+  font-size: 3cqw;
+  border-radius: 50%;
+}
+#tycoon .station b {
+  font-variant-numeric: tabular-nums;
+}
+#tycoon .veil .line > span {
+  min-width: 0;
+}
+#tycoon .veil .line > b small {
+  font-size: 3cqw;
+}
+#tycoon header button {
+  min-height: 10.5cqw;
+}
+#tycoon summary {
+  min-height: 8cqw;
+}
+#tycoon .salesLog div small {
+  line-height: 1.35;
+}
+#tycoon .room .visitor .ticket {
+  z-index: 2;
+}
+#tycoon .room .station.coach {
+  border-radius: 2cqw;
+}

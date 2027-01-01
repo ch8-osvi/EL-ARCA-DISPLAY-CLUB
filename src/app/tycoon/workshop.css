@@ -1,0 +1,542 @@
+#tycoon .station .snackRow {
+  position: absolute;
+  top: 20%;
+  left: 6%;
+  width: 88%;
+  height: 45%;
+  display: flex;
+  justify-content: center;
+}
+#tycoon .station .snackRow img {
+  width: 47%;
+  object-fit: contain;
+}
+#tycoon .station .coldRow img {
+  min-width: 0;
+}
+#tycoon .warehouse {
+  font-size: max(13px, 3.55cqw);
+  text-align: left;
+}
+#tycoon .warehouse article {
+  background: #fff8e9;
+  border: 1px solid #e7c58c;
+  border-radius: 3cqw;
+  margin: 2cqw auto;
+  padding: 3cqw;
+  box-shadow: 0 2px 2px #863b1214;
+}
+#tycoon .warehouse article.current {
+  border: 2px solid #176c59;
+}
+#tycoon .warehouse .stockInfo {
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+}
+#tycoon .stockInfo img {
+  width: 11cqw;
+  height: 12cqw;
+  object-fit: contain;
+}
+#tycoon .warehouse article strong {
+  font-size: max(14px, 4cqw);
+}
+#tycoon .warehouse small {
+  display: block;
+  font-size: max(12px, 3.25cqw);
+  margin: 1cqw 0;
+  line-height: 1.35;
+  color: #573525;
+}
+#tycoon .warehouse b {
+  color: #15624d;
+}
+#tycoon .warehouse .short {
+  color: #912f17;
+}
+#tycoon .warehouse article button {
+  width: 100%;
+  margin-bottom: 1cqw;
+}
+#tycoon .warehouse .line button {
+  max-width: 36%;
+  white-space: normal;
+  line-height: 1.25;
+  font-size: max(12px, 3.25cqw);
+}
+#tycoon .warehouse summary {
+  cursor: pointer;
+  padding: 3cqw 1cqw;
+  font-weight: 800;
+}
+#tycoon .warehouse .till {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  text-align: center;
+  background: #43251a;
+  color: #ffe5a7;
+  border-radius: 2cqw;
+  padding: 2cqw;
+  font-weight: 800;
+}
+#tycoon .till span {
+  display: block;
+  font-size: max(12px, 3.25cqw);
+  color: white;
+}
+#tycoon .sample {
+  width: 11cqw;
+  height: 12cqw;
+  flex: none;
+  vertical-align: middle;
+}
+#tycoon .bubble .sample {
+  width: 5cqw;
+  height: 6cqw;
+}
+#tycoon .bubble:has(span:nth-of-type(3)) .sample {
+  width: 3.8cqw;
+}
+#tycoon .veil .retailChoices button {
+  flex-direction: column;
+  min-width: 0;
+  gap: 1cqw;
+  padding-inline: 0.6cqw;
+}
+#tycoon .warehouse button,
+#tycoon .warehouse summary {
+  scroll-margin-block: 19cqw;
+  min-height: 44px;
+}
+#tycoon .warehouse .line button {
+  min-height: 44px;
+}
+#tycoon .retailChoices .sample {
+  display: block;
+  margin: 0 auto 1cqw;
+}
+#tycoon .clientCard .sample {
+  width: 14cqw;
+  height: 16cqw;
+}
+#tycoon .rackList {
+  margin: 2cqw auto;
+  width: 100%;
+  text-align: left;
+}
+#tycoon .rackList summary {
+  cursor: pointer;
+  font-weight: 800;
+  padding: 3cqw;
+  background: #f6d296;
+  color: #452812;
+  border-radius: 2cqw;
+}
+#tycoon .rackList .benchOptions {
+  margin: 2cqw auto;
+}
+#tycoon .rackList .line span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#tycoon .spoken {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#tycoon .bench .skillLabel {
+  color: #106557;
+  letter-spacing: 0.05em;
+  font-weight: 750;
+  margin-bottom: 1.5cqw;
+}
+#tycoon .station .coldRow {
+  position: absolute;
+  top: 34%;
+  right: 11%;
+  width: 78%;
+  height: 31%;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: end;
+  background: linear-gradient(#102533, #5c8795);
+  border-bottom: 0.55cqw solid #cedce1;
+  border-radius: 0.6cqw;
+}
+#tycoon .station .coldRow img {
+  width: 46%;
+  height: 99%;
+  filter: drop-shadow(0 0.25cqw 0.3cqw #011b);
+}
+#tycoon .station .coldRow .soldOut {
+  opacity: 0.34;
+}
+#tycoon .room .profit.tipped {
+  background: #0d624c;
+  box-shadow: 0 0.6cqw #083e32;
+}
+#tycoon .profit small {
+  position: absolute;
+  top: 95%;
+  left: 50%;
+  translate: -50% 0;
+  background: #ffdfa3;
+  padding: 0.25cqw 1cqw;
+  white-space: nowrap;
+  border-radius: 1cqw;
+  color: #41220f;
+  text-shadow: none;
+  font-size: 2.65cqw;
+}
+#tycoon .profit i {
+  position: absolute;
+  top: -3cqw;
+  left: -2cqw;
+  animation: shine22 0.85s ease-out forwards;
+  font-style: normal;
+}
+#tycoon .profit img {
+  animation: flip22 0.62s ease-out;
+}
+#tycoon .victory {
+  color: #07634d;
+  animation: pop22 0.45s;
+}
+#tycoon .closing {
+  background: linear-gradient(135deg, #173f3e, #106456);
+  color: #fff8cf;
+  padding: 4cqw;
+  border-radius: 3cqw;
+}
+#tycoon .closing p {
+  margin: 2cqw 0;
+}
+#tycoon .veil .closing small {
+  color: #e7fff3;
+}
+#tycoon .closing button {
+  color: #392009;
+}
+#tycoon .bench .benchOptions button[aria-label^="Sello"] {
+  font-family: Arial, sans-serif;
+  font-size: 4cqw;
+  padding-inline: 1cqw;
+  letter-spacing: 0.08em;
+}
+@keyframes flip22 {
+  0% {
+    transform: translateY(1.4cqw) rotateY(0);
+  }
+  55% {
+    transform: translateY(-2cqw) rotateY(270deg);
+  }
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+@keyframes shine22 {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    transform: translate(-2cqw, -2cqw);
+    opacity: 0;
+  }
+}
+@keyframes pop22 {
+  from {
+    transform: scale(0.85);
+    opacity: 0.4;
+  }
+  65% {
+    transform: scale(1.08);
+  }
+}
+
+#tycoon .bubble .repairBadge {
+  display: block;
+  width: 6cqw;
+  height: 7cqw;
+}
+#tycoon .toolHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1cqw;
+  margin-bottom: 2cqw;
+}
+#tycoon .workMat {
+  position: relative;
+  isolation: isolate;
+  border-radius: 3cqw;
+  overflow: hidden;
+  box-shadow:
+    0 0.7cqw #ad7b44,
+    0 1.1cqw 2cqw #2d180e32;
+  background: radial-gradient(#275965, #112d3d);
+  margin: 1cqw 0 3cqw;
+  touch-action: none;
+}
+#tycoon .workMat svg {
+  display: block;
+  width: 100%;
+}
+#tycoon .workMat .dragGlass,
+#tycoon .workMat .millPoint {
+  position: absolute;
+  touch-action: none;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  box-shadow: none;
+  padding: 0;
+}
+#tycoon .workMat .dragGlass {
+  top: 17%;
+  left: 74%;
+  width: 23%;
+  height: 61%;
+  background: transparent;
+  cursor: grab;
+  border: 2px dashed #8dffe5;
+}
+#tycoon .workMat .millPoint {
+  width: 12cqw;
+  height: 12cqw;
+  transform: translate(-50%, -50%);
+  border: solid 0.5cqw white;
+  border-radius: 50%;
+  background: #38231d;
+  color: white;
+  font-size: 4cqw;
+  font-weight: 800;
+}
+#tycoon .millPoint[aria-current="true"] {
+  background: #006257;
+  box-shadow: 0 0 0 1.1cqw #88edcb66;
+}
+#tycoon .millPoint:disabled {
+  opacity: 0.55;
+}
+#tycoon .workMat .seat {
+  animation: seatPiece 0.48s ease-out forwards;
+}
+@keyframes seatPiece {
+  0% {
+    transform: translate(306px, 93px);
+  }
+  80% {
+    transform: translate(179px, 99px);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(179px, 99px);
+    opacity: 0;
+  }
+}
+#tycoon .workMat .trace {
+  animation: drawPath 0.55s ease-out;
+}
+@keyframes drawPath {
+  from {
+    stroke-dasharray: 0 800;
+  }
+  to {
+    stroke-dasharray: 800 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tycoon .workMat .seat {
+    display: none;
+  }
+}
+#tycoon .workMat .boot {
+  animation: powerUp 0.6s ease-out;
+  transform-origin: center;
+}
+@keyframes powerUp {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+#tycoon .veil .bench p {
+  font-size: 3.65cqw;
+  line-height: 1.28;
+  margin: 1.5cqw 0;
+}
+#tycoon .veil .bench button:not(.millPoint):not(.dragGlass) {
+  margin: 1.7cqw auto;
+  min-height: 42px;
+}
+#tycoon .bench .oops {
+  color: #ab3721;
+}
+#tycoon .veil .drink {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  background: #fff7e7;
+  border: 1px solid #c6955e;
+  gap: 4cqw;
+  padding: 2cqw 5cqw;
+}
+#tycoon .drink img {
+  height: 12cqw;
+  width: 9cqw;
+}
+#tycoon .drink small,
+#tycoon .parts small {
+  display: block;
+}
+#tycoon .parts {
+  padding: 2cqw;
+  background: #eed4ae;
+  border-radius: 2.5cqw;
+}
+#tycoon .parts summary {
+  cursor: pointer;
+  padding: 2.5cqw 0;
+}
+#tycoon .parts summary:focus-visible {
+  outline: 3px solid #116854;
+}
+#tycoon .desktopDesk {
+  display: none;
+}
+@media (min-width: 960px) and (min-height: 600px) {
+  #tycoon {
+    grid-template-columns: minmax(204px, 310px) min(61dvh, 46vw, 640px) minmax(
+        204px,
+        310px
+      );
+    gap: clamp(14px, 2vw, 30px);
+    justify-content: center;
+    padding: 0 2vw;
+    background: radial-gradient(
+      ellipse at 50% 44%,
+      #855a39,
+      #402517 76%,
+      #301910
+    );
+  }
+  #tycoon .cabinet {
+    width: 100%;
+    border-radius: 22px;
+  }
+  #tycoon .desktopDesk {
+    display: flex;
+    flex-direction: column;
+    align-self: center;
+    max-height: 93dvh;
+    overflow: auto;
+    scrollbar-width: thin;
+    gap: clamp(8px, 1.7vh, 16px);
+    color: #ffebc7;
+    text-align: left;
+    padding: clamp(14px, 1.5vw, 22px);
+    border-radius: 22px;
+    border: 1px solid #91633b;
+    background: linear-gradient(155deg, #56331f, #28150e);
+    box-shadow:
+      0 14px 34px #16060060,
+      inset 0 1px 0 #ffe0a533;
+    font-size: clamp(14px, 1.2vw, 17px);
+    line-height: 1.3;
+  }
+  #tycoon .desktopDesk h2,
+  #tycoon .desktopDesk h3,
+  #tycoon .desktopDesk p {
+    margin: 0;
+  }
+  #tycoon .desktopDesk h2 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: clamp(18px, 1.65vw, 25px);
+  }
+  #tycoon .desktopDesk h2 span,
+  #tycoon .desktopDesk h3 {
+    color: #ffcc73;
+  }
+  #tycoon .desktopDesk h3 {
+    font-size: 1.05em;
+  }
+  #tycoon .deskBlock {
+    border-top: 1px solid #ffe0ac40;
+    padding-top: 12px;
+    display: grid;
+    gap: 8px;
+  }
+  #tycoon .desktopDesk p,
+  #tycoon .deskLine {
+    font-size: 0.92em;
+    font-weight: 450;
+  }
+  #tycoon .desktopDesk small {
+    font-size: 0.88em;
+    line-height: 1.3;
+  }
+  #tycoon .desktopDesk .slip b {
+    color: #7b4116;
+  }
+  #tycoon .desktopDesk small,
+  #tycoon .deskLine {
+    display: flex;
+    justify-content: space-between;
+  }
+  #tycoon .desktopDesk progress {
+    width: 100%;
+    height: 9px;
+    accent-color: #eeb047;
+  }
+  #tycoon .deskDate {
+    font-size: 0.77em;
+    letter-spacing: 0.13em;
+    color: #e9b578;
+  }
+  #tycoon .desktopDesk button {
+    display: grid;
+    text-align: left;
+    background: #ffe9bf;
+    color: #502915;
+    justify-content: stretch;
+    padding: 11px 14px;
+    gap: 4px;
+    border-radius: 13px;
+    font-size: 0.94em;
+    box-shadow: 0 3px #c28d4c;
+  }
+  #tycoon .desktopDesk .slip strong {
+    display: block;
+    font-size: 1.04em;
+  }
+  #tycoon .desktopDesk button.prepared {
+    background: #a6ecd0;
+    color: #104033;
+    box-shadow: 0 3px #489478;
+  }
+  #tycoon .desktopDesk button:disabled {
+    opacity: 1;
+    cursor: default;
+  }
+  #tycoon .deskBlock button {
+    text-align: center;
+    background: #fac76a;
+  }
+}

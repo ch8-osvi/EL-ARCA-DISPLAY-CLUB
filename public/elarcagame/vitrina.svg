@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 512">
+<defs>
+ <linearGradient id="trim" x2=".1" y2="1"><stop stop-color="#f9cd6e"/><stop offset=".3" stop-color="#985016"/><stop offset=".55" stop-color="#ffedb9"/><stop offset="1" stop-color="#c58730"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#100f10"/><stop offset=".44" stop-color="#293138"/><stop offset="1" stop-color="#6c5044"/></linearGradient>
+ <g id="cell"><rect x="-25" width="51" height="75" rx="8" stroke="#0e1116" stroke-width="5"/><rect x="-20" y="6" width="21" height="22" rx="6" fill="#1b151b"/><circle cx="-12" cy="13" r="4" fill="#c6ddfa"/><circle cx="-5" cy="21" r="4" fill="#6ca3c5"/><path d="M-36 73H36l-6 10h-60Z" fill="#e4b55c"/></g>
+</defs>
+<rect x="623" y="371" width="468" height="116" rx="11" fill="url(#glass)" stroke="url(#trim)" stroke-width="10"/>
+<path d="M633 384h449" stroke="#ffecac" stroke-width="7"/>
+<g transform="translate(0 397)"><use href="#cell" x="690" fill="#fbb256"/><use href="#cell" x="772" fill="#83b6e8"/><use href="#cell" x="856" fill="#b9a9e1"/><use href="#cell" x="941" fill="#d9f3e6"/><use href="#cell" x="1023" fill="#f78567"/></g>
+<path d="M644 480l74-94h42l-70 94m160 0 74-94h18l-69 94m105 0 72-94h29l-72 94" fill="#fff" opacity=".22"/>
+<path d="M12 124h605v96H12Z" stroke="#282023" stroke-width="9" fill="none"/>
+<path d="M15 129h599M11 215h604" stroke="url(#trim)" stroke-width="6"/>
+<path d="M554 9h85v51h-85Z" fill="#17474c"/><path d="M563 49l22-15 15 5 26-21" stroke="#83fbdc" stroke-width="5" fill="none"/>
+<g transform="translate(122 52) rotate(-6) scale(.8 .65)"><use href="#cell" fill="#7bced6"/></g>
+<path d="M195 47h113m-113 14h88m-88 14h93" stroke="#fffbe5" stroke-width="7"/>
+</svg>

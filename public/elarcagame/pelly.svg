@@ -1,0 +1,7 @@
+<svg viewBox="0 0 68 80" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="bag"><stop stop-color="#eb8e0a"/><stop offset=".3" stop-color="#fff45a"/><stop offset=".75" stop-color="#ffda0a"/><stop offset="1" stop-color="#ff960a"/></linearGradient></defs>
+<path d="M4 3h60l-3 12q7 23 0 48l3 14H4l3-14q-7-25 0-48Z" fill="url(#bag)" stroke="#ad2710" stroke-width="3"/>
+<path d="M5 4h58l-2 8H7ZM7 68h54l2 8H5Z" fill="#e52d13"/>
+<text transform="translate(34 35) rotate(-8)" fill="#171007" stroke="#fff8ca" stroke-width="3" paint-order="stroke" font-family="Arial,sans-serif" font-weight="900" font-size="25" letter-spacing="-2" text-anchor="middle">Pelly</text>
+<path d="M10 42q26-2 47-11" stroke="#df2212" fill="none" stroke-width="3"/>
+<g fill="none" stroke-linecap="round"><path d="M15 51q6 12 16 8m-2-11 14 7m11-12-4 15" stroke="#b8480e" stroke-width="9"/><path d="M15 50q6 12 16 8m-2-11 14 7m11-12-4 15" stroke="#ff9920" stroke-width="6"/><path d="M15 49l4 5m11-8 7 4m16-8-2 6" stroke="#ffe584" stroke-width="2"/></g></svg>
